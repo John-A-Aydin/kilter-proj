@@ -15,6 +15,7 @@ repository root.
 | [`generation_baselines.py`](generation_baselines.py) | How do the two compare with the transformer, scored by the same code? | [`results/generation_baselines/`](../results/generation_baselines/) |
 | [`hold_embeddings.py`](hold_embeddings.py) | What does the chosen model learn about holds in each role? | [`results/hold_embeddings/`](../results/hold_embeddings/) |
 | [`tag_conditioning.py`](tag_conditioning.py) | Does conditioning on style tags from climb names and descriptions help the model, and does turning a tag on change what it sets? | [`results/tag_conditioning/`](../results/tag_conditioning/) |
+| [`attention_climb.py`](attention_climb.py) | Where does the website's model look when it reads one climb, Drawing the Priest? | [`results/attention_climb/`](../results/attention_climb/) |
 | [`hold_label_probes.py`](hold_label_probes.py) | Do the chosen model's hold representations already encode the hand-labeled hold types and grip directions? And the LSTM generator's? | [`results/hold_label_probes/`](../results/hold_label_probes/), [`results/hold_label_probes_lstm/`](../results/hold_label_probes_lstm/) |
 | [`grade_climbs.py`](grade_climbs.py) | Does the model help predict a climb's grade? | [`results/grade_climbs/`](../results/grade_climbs/) |
 | [`bert_grader.py`](bert_grader.py) | How well does a BERT-style encoder trained only for grading do, on the same split? | [`results/bert_grader/`](../results/bert_grader/) |
@@ -364,6 +365,56 @@ Role separation is not learned. What training adds is that a hold's representati
 comes to depend on its role, nearby holds grow similar, and foot use is stored in the
 hold vectors, mostly through the learned geometry network. The foot share comes from
 the training climbs, so this shows what the model stored, not that it generalizes.
+
+## Attention on one climb
+
+```bash
+.venv/bin/python experiments/attention_climb.py                                  # Drawing the Priest, 40°
+.venv/bin/python experiments/attention_climb.py --name "Drawing the Priest" --angle 45
+```
+
+What does the model look at when it reads a climb? The widget below shows the attention of
+`null_rule_16_tags` (seed 43), the model this website runs, on **Drawing the Priest** at 40°
+(V6, 76,158 ascents). The script finds that checkpoint by the hash the website's model was
+exported from. The climb is in the historical split's test set, so the model never trained on it.
+It is read with its real grade and its style tags (it has none) in the three given-hold modes the
+model is scored in: from nothing, given the starts, and given the starts plus every other foot.
+
+The model has 6 layers of 6 heads. In each head, every token spreads one unit of attention over
+itself and the tokens before it, `softmax(Q Kᵀ / √d)` with the causal mask, and mixes their values
+by those weights. The script recomputes the weights from each layer's input and checks that they
+rebuild the layer's real output, so they are exactly what the model uses.
+
+How to read it:
+
+- **Heatmap.** Row *i* is the token just read; its cells are how much it attends to each earlier
+  token. The model then predicts token *i* + 1. The color uses a square-root scale, so small weights
+  stay visible. Underlined tokens are given; the model predicts only after SEP.
+- **Board.** The selected row on the climb: the hold just read is ringed, and each hold it
+  attends to gets a line and a halo sized by the weight. Attention to BOS and SEP, which are not
+  holds, is listed under the board. Below it, the real next token and the model's probability for it.
+- **Every layer and head.** The grid shows all 36 heads at once; click one to show it, or pick
+  "All" or "Mean" to average.
+
+<!-- chart: attention-climb -->
+
+From nothing, the model gives this climb 26.2 nats, against 44.5 for the average test climb; given
+the starts, 19.2, and given the starts and two of its feet, 17.3. A few patterns stand out, for this
+climb:
+
+- **Layer 1 is local.** Heads 3 and 4 put 85% to 88% of each hold's attention on the hold itself,
+  and head 2 puts 58% on the hold just before it (in canonical order, the previous hold of the same
+  role, or the last one of the role before).
+- **Later layers lean on BOS.** From layer 2 on, many heads send a large share of their attention
+  to BOS, up to 55% in some heads. Transformers often use the first token as a resting place
+  when a head has nothing useful to add, so a large weight on BOS is better read as "this head is
+  mostly idle here" than as information about BOS.
+- **Given holds are read.** With the starts and two feet given, the holds the model places spend
+  16% to 27% of their attention on the given holds, depending on the layer.
+
+Attention weights show where information can flow, not what the model does with it: each head's
+values are mixed and passed through the rest of the network, so a large weight does not mean that
+hold decided the prediction. These are one climb's patterns, not averages over many climbs.
 
 ## Hold labels in the learned representations
 

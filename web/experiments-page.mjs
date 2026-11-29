@@ -171,6 +171,8 @@ export async function chartData(root = repo) {
     // Style-tag figures, drawn by src/tag-figures.mjs from tagData() below.
     ...Object.fromEntries(TAG_FIGURES.map(view => [`tags-${view}`, { kind: 'tags', view }])),
     'grading-confusion': await gradingConfusion(root),
+    // The attention widget, drawn by src/attention.mjs.
+    'attention-climb': await attentionData(root),
     'grading-error': {
       title: 'Grade prediction error by true grade',
       subtitle: 'Test mean absolute error in grades, mean of three seeds; V13 and above have under 20 climbs and are left out',
@@ -210,6 +212,26 @@ export async function tagData(root = repo) {
     correlation: finite(steering.stat_correlation_with_real, 'correlation'),
   };
 }
+// A board hold's outline, as the climb tool draws it (Boardsesh artwork at the same scale), with its center.
+function boardHold(id, x, y, outlines) {
+  const shape = { cx: x * BOARD_WIDTH, cy: (1 - y) * BOARD_HEIGHT, r: BOARD_WIDTH / 144 * 4, outline: outlines[id] };
+  if (!shape.outline) throw new Error(`No outline for hold ${id}`);
+  return { id: Number(id), d: outlinePath(shape).replace(/(\.\d)\d+/g, '$1'),
+    cx: Math.round(shape.cx * 10) / 10, cy: Math.round(shape.cy * 10) / 10 };
+}
+
+const boardOutlines = async () =>
+  JSON.parse(await readFile(path.join(web, 'public/vendor/boardsesh/kilter-original-12x12.json'), 'utf8')).outlines;
+
+// The attention widget's data: experiments/attention_climb.py's output, with every board hold's outline.
+export const ATTENTION_CLIMB = 'results/attention_climb/drawing_the_priest_40.json';
+export async function attentionData(root = repo) {
+  const data = JSON.parse(await readFile(path.join(root, ATTENTION_CLIMB), 'utf8'));
+  const outlines = await boardOutlines();
+  return { kind: 'attention', model: data.model, climb: data.climb, modes: data.modes,
+    board: data.board.map(hold => boardHold(hold.id, hold.x, hold.y, outlines)) };
+}
+
 // Representations with a held-out prediction for every hold in holds.csv.
 const PROBE_REPRESENTATIONS = ['position', 'usage', 'identity', 'hold_vector', 'context'];
 // The models whose hold representations were probed: key, results folder, and name.
@@ -220,8 +242,7 @@ export const PROBE_MODELS = [['transformer', 'hold_label_probes', 'Transformer']
 // each probe's held-out prediction (seed 43). The outline is the Boardsesh artwork the climb tool
 // draws, placed with the same scale. Each model also brings its scores, recall and confusion.
 export async function probeData(root = repo) {
-  const { outlines } = JSON.parse(await readFile(path.join(web, 'public/vendor/boardsesh/kilter-original-12x12.json'), 'utf8'));
-  const r = BOARD_WIDTH / 144 * 4;
+  const outlines = await boardOutlines();
   const number = (row, key) => {
     const value = Number(row[key]);
     if (row[key] === undefined || row[key] === '' || !Number.isFinite(value)) throw new Error(`holds.csv: ${key} is not a number for hold ${row.hold}`);
@@ -246,11 +267,8 @@ export async function probeData(root = repo) {
     }
   }
   const holds = firstRows.map((row, i) => {
-    const shape = { cx: Number(row.x) * BOARD_WIDTH, cy: (1 - Number(row.y)) * BOARD_HEIGHT, r, outline: outlines[row.hold] };
-    if (!shape.outline) throw new Error(`No outline for hold ${row.hold}`);
     return {
-      id: Number(row.hold), d: outlinePath(shape).replace(/(\.\d)\d+/g, '$1'),
-      cx: Math.round(shape.cx * 10) / 10, cy: Math.round(shape.cy * 10) / 10,
+      ...boardHold(row.hold, Number(row.x), Number(row.y), outlines),
       type: row.type, grip: row.grip ? row.grip.split(';').map(Number) : [],
       uses: ['hand', 'foot', 'start', 'finish'].map(role => number(row, `uses_${role}`)),
       pc: Object.fromEntries(loaded.map(({ key, rows }) => [key, [number(rows[i], 'pc1'), number(rows[i], 'pc2')]])),

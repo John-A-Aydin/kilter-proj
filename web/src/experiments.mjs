@@ -122,6 +122,10 @@ if (source) {
     const spec = charts[figure.dataset.chart];
     if (spec?.kind === 'probe') probes.push([figure, spec.view]);
     else if (spec?.kind === 'tags') tags.push([figure, spec.view]);
+    else if (spec?.kind === 'attention') import('./attention.mjs').then(({ renderAttention }) => {
+      renderAttention(figure, spec);
+      document.body.dataset.attentionReady = 'true';
+    });
     else if (spec?.kind === 'grading') import('./grading-figure.mjs').then(({ renderGradingFigure }) => {
       renderGradingFigure(figure, spec);
       document.body.dataset.gradingReady = 'true';

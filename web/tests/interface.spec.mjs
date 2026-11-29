@@ -382,7 +382,7 @@ test('the experiments tab renders the write-up and interactive charts, and links
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Experiments');
   await expect(page.locator('#model-comparison')).toBeVisible();
   // Line charts: holds by grade, the two generation-baseline charts, and grading error.
-  await expect(page.locator('figure[data-chart]:not([data-chart^="probe-"]):not([data-chart^="tags-"]) svg')).toHaveCount(4);
+  await expect(page.locator('figure[data-chart]:not([data-chart^="probe-"]):not([data-chart^="tags-"]):not([data-chart^="attention-"]) svg')).toHaveCount(4);
   const generation = page.locator('figure[data-chart="generation-holds-by-grade"]');
   await expect(generation.locator('.series-line')).toHaveCount(4);
   await expect(generation.locator('.chart-legend')).toContainText('XGBoost');
@@ -413,6 +413,38 @@ test('the experiments tab renders the write-up and interactive charts, and links
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Climb tool' }).click();
   await expect(page.locator('#model-status-text')).toHaveText('Model ready', { timeout: 60000 });
+  expect(errors).toEqual([]);
+});
+
+test('the attention widget switches modes, layers and heads, and follows the selected token on the board', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/experiments.html');
+  await expect(page.locator('body')).toHaveAttribute('data-attention-ready', 'true');
+  const widget = page.locator('figure[data-chart="attention-climb"]');
+  await expect(widget.locator('figcaption')).toContainText('Drawing the Priest');
+  await expect(widget.locator('.attention-label')).toHaveCount(16);
+  await expect(widget.locator('.attention-thumb')).toHaveCount(36);
+  await expect(widget.locator('.attention-role-ring')).toHaveCount(14);
+  // By default the last hand is selected, and its next token is the finish.
+  await expect(widget.locator('.probe-board-head strong')).toHaveText('Reading hand 1361');
+  await expect(widget.locator('.attention-prediction')).toContainText('finish 1395');
+  await widget.locator('.attention-heatmap').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(widget.locator('.probe-board-head strong')).toHaveText('Reading finish 1395');
+  await widget.locator('.attention-label', { hasText: 'S 1146' }).click();
+  await expect(widget.locator('.attention-prediction')).toContainText('real next token is start 1163');
+  // Changing what is given changes the token order, so the selection returns to the last hand.
+  await widget.getByRole('button', { name: 'Starts + feet given' }).click();
+  await expect(widget.locator('.attention-label text.given')).toHaveCount(4);
+  await expect(widget.locator('.probe-board-head strong')).toHaveText('Reading hand 1361');
+  await widget.locator('.attention-label', { hasText: 'F 1084' }).click();
+  await expect(widget.locator('.attention-prediction')).toContainText('everything up to SEP is given');
+  await widget.getByRole('button', { name: 'Layer 4, head 6' }).click();
+  await expect(widget.getByRole('group', { name: 'Layer', exact: true }).locator('button[aria-pressed="true"]')).toHaveText('4');
+  await expect(widget.getByRole('group', { name: 'Head', exact: true }).locator('button[aria-pressed="true"]')).toHaveText('6');
+  await widget.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(widget.locator('.attention-thumb.selected')).toHaveCount(6);
   expect(errors).toEqual([]);
 });
 

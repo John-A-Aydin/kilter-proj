@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
-import { GENERATION_SERIES, GRADING_METHODS, PROBE_FIGURES, PROBE_MODELS, REPOSITORY, TAG_FIGURES, chartData, gradingConfusion, parseCsv, probeData, renderMarkdown, repositoryLink, tagData } from '../experiments-page.mjs';
+import { GENERATION_SERIES, GRADING_METHODS, PROBE_FIGURES, PROBE_MODELS, attentionData, REPOSITORY, TAG_FIGURES, chartData, gradingConfusion, parseCsv, probeData, renderMarkdown, repositoryLink, tagData } from '../experiments-page.mjs';
 import { niceTicks } from '../src/experiments.mjs';
 import { SCALE_MAX, agreement, cellMix, count } from '../src/grading-figure.mjs';
 import { angleError, shareWithin } from '../src/probes.mjs';
@@ -46,6 +46,33 @@ test('the generation charts compare real climbs with all three generators at eve
     assert.deepEqual(chart.x, [2, 5, 8, 11]);
     for (const series of chart.series) assert.ok(series.values.every(v => v >= 0 && v <= 40), `${name}: ${series.name}`);
   }
+});
+
+test('the attention data has one causal distribution per token, layer and head, in every mode', async () => {
+  const data = await attentionData();
+  assert.equal(data.climb.name, 'Drawing the Priest');
+  assert.equal(data.board.length, 476);
+  const holds = new Set(data.board.map(h => h.id));
+  assert.ok(data.climb.holds.every(h => holds.has(h.hold)));
+  assert.deepEqual(Object.keys(data.modes), ['scratch', 'starts', 'starts_feet']);
+  for (const [name, mode] of Object.entries(data.modes)) {
+    const n = mode.tokens.length;
+    assert.equal(n, data.climb.holds.length + 2, name);
+    assert.equal(mode.attention.length, data.model.layers);
+    assert.equal(mode.predictions.length, n);
+    for (const layer of mode.attention) {
+      assert.equal(layer.length, data.model.heads);
+      for (const head of layer) head.forEach((row, query) => {
+        assert.equal(row.length, query + 1);
+        assert.ok(Math.abs(row.reduce((a, b) => a + b, 0) - 1) < 0.002, `${name} row ${query}`);
+      });
+    }
+    // Every token after SEP is predicted, and nothing before it.
+    const sep = mode.tokens.findIndex(t => t.kind === 'SEP');
+    mode.predictions.forEach((p, i) => assert.equal(p === null, i < sep, `${name} position ${i}`));
+  }
+  const readme = await readFile(new URL('../../experiments/README.md', import.meta.url), 'utf8');
+  assert.match(readme, /<!-- chart: attention-climb -->/);
 });
 
 test('axis ticks are round and cover the data', () => {
