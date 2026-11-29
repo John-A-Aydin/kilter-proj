@@ -21,6 +21,7 @@ wireframe = [
 ]
 experiments = [
     "lightgbm>=4,<5",
+    "xgboost>=3,<4",
 ]
 
 [tool.uv.sources]

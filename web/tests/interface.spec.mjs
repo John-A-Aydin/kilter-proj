@@ -381,7 +381,11 @@ test('the experiments tab renders the write-up and interactive charts, and links
   await expect(page).toHaveURL(/experiments\.html$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Experiments');
   await expect(page.locator('#model-comparison')).toBeVisible();
-  await expect(page.locator('figure[data-chart]:not([data-chart^="probe-"]):not([data-chart^="tags-"]) svg')).toHaveCount(2);
+  // Line charts: holds by grade, the two generation-baseline charts, and grading error.
+  await expect(page.locator('figure[data-chart]:not([data-chart^="probe-"]):not([data-chart^="tags-"]) svg')).toHaveCount(4);
+  const generation = page.locator('figure[data-chart="generation-holds-by-grade"]');
+  await expect(generation.locator('.series-line')).toHaveCount(4);
+  await expect(generation.locator('.chart-legend')).toContainText('XGBoost');
   await expect(page.locator('body')).toHaveAttribute('data-grading-ready', 'true');
   const grading = page.locator('figure[data-chart="grading-confusion"]');
   await expect(grading.locator('.grading-cell')).toHaveCount(17 * 17);

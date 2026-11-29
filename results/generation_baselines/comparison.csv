@@ -1,0 +1,7 @@
+model,split,likelihood.real.selection_nll_rules,likelihood.real.scratch_rules,likelihood.real.starts_rules,likelihood.real.starts_feet_rules,likelihood.real.scratch,likelihood.real.starts,likelihood.real.starts_feet,likelihood.null.selection_nll_rules,samples.scratch.legacy_valid_v1,samples.scratch.starts_below_finishes,samples.scratch.explicit_feet_present,samples.scratch.novel_vs_train,samples.scratch.holds_drop_V2_to_V11,samples.scratch_unconstrained.schema_valid,samples.given_starts_feet.legacy_valid_v1,samples.given_starts_feet.starts_below_finishes
+transformer,validation,37.1438,44.6957,37.5978,29.138,77.0484,68.1263,47.1017,37.6462,0.9499,0.9956,0.9528,0.9985,2.8521,0.0029,0.9717,0.9927
+transformer,test,37.0072,44.5751,37.4329,29.0138,77.1729,68.2173,47.1048,37.5153,0.9398,0.991,0.9454,0.9993,2.6764,0.0041,0.9758,0.9917
+lstm,validation,37.5273,45.0673,37.8578,29.657,82.1498,74.0575,51.0567,37.9914,0.9477,0.9891,0.9564,0.9978,2.2719,0.0007,0.9775,0.9942
+lstm,test,37.3912,44.9614,37.7104,29.5017,82.2666,74.118,50.978,37.8582,0.944,0.9889,0.953,0.9986,2.7081,0.0,0.9675,0.9862
+xgboost,validation,40.4672,48.0755,40.8383,32.4879,48.4199,41.1288,32.7596,40.8589,0.9615,0.9942,0.9651,0.9993,1.1396,0.9158,0.9746,0.9913
+xgboost,test,40.3758,48.0091,40.733,32.3853,48.3579,41.0265,32.6553,40.775,0.9627,0.9959,0.9654,0.9993,1.4543,0.9108,0.9772,0.9903

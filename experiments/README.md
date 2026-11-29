@@ -10,6 +10,9 @@ repository root.
 | --- | --- | --- |
 | [`compare_models.py`](compare_models.py) | How do the baseline and each model variant compare over three seeds, on validation? | [`results/model_selection/`](../results/model_selection/), and the historical [`results/compare_models/`](../results/compare_models/) |
 | [`final_test.py`](final_test.py) | How do the models chosen on validation score on test? Opens a test set once, on record. | `results/final_test/` |
+| [`lstm_generator.py`](lstm_generator.py) | How well does an LSTM generate climbs, with the transformer's task, data, recipe and decoding rules? | [`results/lstm_generator/`](../results/lstm_generator/) |
+| [`xgboost_generator.py`](xgboost_generator.py) | How well do gradient-boosted trees generate climbs, on the same task and data and with the same decoding rules? | [`results/xgboost_generator/`](../results/xgboost_generator/) |
+| [`generation_baselines.py`](generation_baselines.py) | How do the two compare with the transformer, scored by the same code? | [`results/generation_baselines/`](../results/generation_baselines/) |
 | [`hold_embeddings.py`](hold_embeddings.py) | What does the chosen model learn about holds in each role? | [`results/hold_embeddings/`](../results/hold_embeddings/) |
 | [`tag_conditioning.py`](tag_conditioning.py) | Does conditioning on style tags from climb names and descriptions help the model, and does turning a tag on change what it sets? | [`results/tag_conditioning/`](../results/tag_conditioning/) |
 | [`hold_label_probes.py`](hold_label_probes.py) | Do the chosen model's hold representations already encode the hand-labeled hold types and grip directions? | [`results/hold_label_probes/`](../results/hold_label_probes/) |
@@ -179,6 +182,165 @@ Labels like these would matter more for holds with few climbs, or for a board
 the model has not seen. The labels model was not served. The next section
 tests the explanation directly: [`null_rule_16`'s hold representations already
 encode most of the labels](#hold-labels-in-the-learned-representations).
+
+## Generation baselines: an LSTM and gradient-boosted trees
+
+```bash
+.venv/bin/python experiments/lstm_generator.py        # sweep on validation, then the chosen one on three seeds
+.venv/bin/python experiments/xgboost_generator.py     # needs the experiments extra: uv pip install --python .venv/bin/python -e ".[experiments]"
+.venv/bin/python experiments/generation_baselines.py  # scores null_rule_16 the same way and compares all three
+```
+
+How much of `null_rule_16`'s performance comes from the transformer itself? These two baselines
+change only the model. Everything else is the transformer's:
+
+- **Task and data.** The same 303,547 training and 16,936 validation rows (checked against
+  `null_rule_16`'s data fingerprint), the same `BOS <given> SEP <rest> EOS` sequences in canonical
+  order, the given set drawn from the same mixture by kilter's own `Collator`, and half the rows
+  with a null grade.
+- **Decoding constraints and scoring.** Each baseline is a next-token model over the transformer's
+  vocabulary, `model(tokens, conditions) → logits`, so kilter's own code scores it unchanged:
+  `kilter.experiment.evaluate` for nats per climb, with the decoding rules (`nll_rules`) and without,
+  and `kilter.sampling.generate`, whose decoding rules are `allowed_tokens`, for samples, checked by
+  `kilter.quality`. The samples use the grade and angle cells and prompts of the quality report,
+  50 per cell. To check that the sampling loop is the same one, `generation_baselines.py` scores
+  `null_rule_16` with it and requires that every check of every sample method equals its run's own
+  `quality_validation.json`. All three seeds match exactly.
+- **Protocol.** As for the [grading baselines](#models-trained-for-grading): every configuration in
+  the script's sweep is trained on seed 42, the one with the lowest validation
+  `selection_nll_rules` (the criterion `null_rule_16` was chosen by) is trained on seeds 43 and 44,
+  and only then is test scored. Each round of the sweep was chosen after reading the previous
+  round's validation scores. On the historical split, test numbers are development numbers, as
+  elsewhere on this page.
+
+The two models:
+
+- **LSTM** ([`lstm_model.py`](lstm_model.py)). The transformer with its attention blocks replaced by
+  a stacked LSTM: the same tied token embeddings (hold embedding + MLP of the hold's geometry +
+  role), the same segment embedding and condition network, and no position embedding. It trains
+  with `null_rule_16`'s whole recipe, read from its config: the decoding rules in the loss, AdamW,
+  warmup and cosine decay, batch 256, and the checkpoint with the best validation score.
+- **XGBoost** ([`xgboost_model.py`](xgboost_model.py)). Trees cannot read a sequence, so each next
+  token is predicted from 29 hand-made features of the context (grade, angle, holds per role given
+  and placed, where the hands and feet placed so far are, the last placed hold) plus a bag of the
+  context's 1,904 (hold, role) tokens. The next token is factored exactly into two classifiers,
+  `p(token) = p(role or EOS) × p(hold | role)`: a 5-class role head and a 476-class hold head that
+  takes the role as a feature. The hold head uses vector-leaf trees, one tree per round whose leaves
+  hold all 476 scores. On a 40,000-climb pilot, one tree per class reached 3.70 nats per hold after
+  120 rounds against 3.77 for vector leaves, but scored 10 to 40 times slower, and scoring a
+  position needs the hold head for all four roles.
+
+The training rows of the trees come from the same `Collator`, one given set and one null-grade
+draw per climb (the transformer draws new ones every epoch). The role head trains on every
+training climb. The hold head trains on 80,000 of them (765,000 rows), because its gradients take
+476 numbers per row: 100,000 climbs fill a 16 GB GPU, and that configuration ran out of memory at
+round 2,000, still improving. Unlike the two neural models, the trees are not trained with the
+decoding rules in the loss; they are only scored with them.
+
+### Sweeps
+
+Validation `selection_nll_rules` on seed 42, nats per climb; every row is in
+`results/<script>/sweep.csv`:
+
+| Model | Step | Validation |
+| --- | --- | ---: |
+| LSTM | Start: width 384, 2 layers (2.87M parameters, the transformer has 2.86M), `null_rule_16`'s 16 epochs | 37.71 |
+| | Width 512; learning rate 2e-3 | 37.80; 37.87 |
+| | Width 320, 3 layers (2.84M) | 37.62 |
+| | Every run overfit and stopped early (best epoch 6 to 10 of 16), so: dropout 0.25, or width 512 with dropout 0.3 | 37.69; 37.83 |
+| | 10 epochs, so the schedule anneals by the best epoch; with dropout 0.25 too | 37.54; 37.87 |
+| | From 10 epochs: 8 epochs, dropout 0.05, width 256 with 4 layers | 37.53 to 37.78 |
+| | From 10 epochs: width 384, 3 layers (4.05M) (**chosen**) | 37.49 |
+| XGBoost | Tried first: 100,000 climbs, learning rate 0.1. Ran out of GPU memory at round 2,000 | |
+| | Start: 80,000 climbs, depth 6, learning rate 0.2 (961 rounds) | 40.74 |
+| | Learning rate 0.1 (2,014 rounds) (**chosen**) | 40.44 |
+| | Learning rate 0.2, half the features per tree | 40.78 |
+
+The LSTM overfits sooner than the transformer, whose best epochs were 12 to 15 of 16. A shorter
+schedule helped and more dropout did not. The last LSTM rounds moved validation by about 0.05 nats,
+which is the spread between seeds. The trees gained 0.3 nats from the slower learning rate, at
+twice the rounds; a further round was not tried, since each hold head takes about 50 minutes and
+the gap to the neural models is ten times larger.
+
+### Results
+
+Nats per held-out climb with the decoding rules (`nll_rules`), real grade unless noted. Mean over
+seeds 42, 43 and 44, ± standard deviation:
+
+| Model | Validation mean | Test scratch | Test starts | Test starts + feet | Test mean | Test mean, null grade |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `null_rule_16` (transformer) | 37.14 ± 0.05 | 44.58 | 37.43 | 29.01 | 37.01 ± 0.04 | 37.52 |
+| LSTM | 37.53 ± 0.04 | 44.96 | 37.71 | 29.50 | 37.39 ± 0.04 | 37.86 |
+| XGBoost | 40.47 ± 0.03 | 48.01 | 40.73 | 32.39 | 40.38 ± 0.02 | 40.77 |
+
+**The transformer is best in every mode, by a small margin over the LSTM.** The LSTM is 0.38 nats
+per climb behind on test, and every one of its seeds is behind every transformer seed (37.36 to
+37.44 against 36.99 to 37.05). The gap is largest when completing a climb from its starts and
+some feet (0.49 nats), where the model has to fit holds around given ones later in the canonical
+order. One likely reason: attention can look straight back at any given hold, while the LSTM has
+to carry them in its state. With a null grade the gap is 0.34.
+
+**The trees are 3.4 nats per climb behind the transformer.** From nothing and without rules they
+score 48.36, 2.1 better than the [original baseline](../docs/baseline.md) (50.45). Their features
+say where the climb is, but likely too little about how its holds relate, beyond the bag of tokens. Trained without the
+rules, they need them less: the rules improve their test mean by only 0.3 nats (40.68 without),
+and 91% of their samples from nothing are schema-valid without rules. The transformer and the
+LSTM are trained with the rules in the loss, so their rules-off scores (64 and 69 nats) and
+rules-off samples (under 1% schema-valid) mean nothing.
+
+Samples on test, 50 per grade and angle cell (459 climbs per seed), with the decoding rules. Shares
+are means over seeds; "Holds drop" is mean holds at V2 minus at V11:
+
+| | Real test climbs | Transformer | LSTM | XGBoost |
+| --- | ---: | ---: | ---: | ---: |
+| From nothing: `legacy_valid_v1` | 96.1% | 94.0% | 94.4% | 96.3% |
+| From nothing: starts below finishes | 99.2% | 99.1% | 98.9% | 99.6% |
+| From nothing: a foot-only hold | 96.7% | 94.5% | 95.3% | 96.5% |
+| From nothing: hand holds new to training | 95.2% | 98.8% | 98.3% | 99.8% |
+| From nothing: holds drop, V2 to V11 | 2.18 | 2.68 | 2.71 | 1.45 |
+| Completing starts + feet: `legacy_valid_v1` | | 97.6% | 96.7% | 97.7% |
+
+Every sample of all three is schema-valid and finished with EOS, which the decoding rules
+guarantee, and almost every one (99.9% or more) is new to training. On the structural checks the
+three are alike, and close to real climbs. Where they differ is how the climb responds to the
+grade. Real climbs lose 2.2 holds from V2 to V11; the neural models' samples lose 2.7 and the
+trees' 1.5, varying from 1.1 to 2.0 between seeds. The largest vertical gap between hand holds
+behaves the same way: from V2 to V11 it grows from 0.17 to 0.23 of the board's height in real
+climbs, 0.16 to 0.22 for both neural models, and only 0.18 to 0.21 for the trees.
+
+<!-- chart: generation-holds-by-grade -->
+
+<!-- chart: generation-feet-by-grade -->
+
+So the transformer's lead over the LSTM is small and consistent, and both are well ahead of a
+model that sees the context only through hand-made features. Most of what `null_rule_16` gets
+right comes from the task, the data and the training recipe it shares with the LSTM; the
+transformer's architecture adds the last 0.4 nats per climb, with fewer parameters.
+
+**Compute**, on one RTX 4060 Ti:
+
+| Model | Whole sweep | Chosen configuration, per seed |
+| --- | ---: | ---: |
+| Transformer (`null_rule_16`) | | 25 minutes (16 epochs) |
+| LSTM | 2.3 hours (12 runs, four at a time on the GPU) | 7 to 11 minutes (10 epochs, two or four at a time) |
+| XGBoost | 2.4 hours (4 runs, one failed), one at a time | 50 minutes, almost all of it the hold head (about 2,200 rounds) |
+
+Scoring one seed on one split, likelihood and samples together, takes 1 to 3 minutes for each model.
+
+### Caveats
+
+- The LSTM chosen has 4.05M parameters, against the transformer's 2.86M. The best one of the
+  transformer's size, `d320_l3_epochs_10_dropout_0.05` (2.84M), scored 0.05 nats worse on validation.
+- The trees' hold head sees about a quarter of the training climbs (80,000 of 303,547), and one
+  given set per climb, where the neural models draw a new one every epoch (16 for the
+  transformer, 10 for the LSTM). A larger GPU, or training on the CPU, would let them
+  use more; the round-2,000 loss of the 100,000-climb run (3.565 nats per hold, against 3.586 at
+  80,000) suggests more data helps them a little.
+- As everywhere on the historical split, the test set was open during the transformer's
+  development, so test numbers are development numbers. Both baselines were chosen on validation.
+- `summary.json` in [`results/generation_baselines/`](../results/generation_baselines/) has every
+  number for every seed; `results/lstm_generator/` and `results/xgboost_generator/` have each
+  sweep and the chosen runs.
 
 ## Hold representations
 

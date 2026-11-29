@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
-import { GRADING_METHODS, PROBE_FIGURES, REPOSITORY, TAG_FIGURES, chartData, gradingConfusion, parseCsv, probeData, renderMarkdown, repositoryLink, tagData } from '../experiments-page.mjs';
+import { GENERATION_SERIES, GRADING_METHODS, PROBE_FIGURES, REPOSITORY, TAG_FIGURES, chartData, gradingConfusion, parseCsv, probeData, renderMarkdown, repositoryLink, tagData } from '../experiments-page.mjs';
 import { niceTicks } from '../src/experiments.mjs';
 import { SCALE_MAX, agreement, cellMix, count } from '../src/grading-figure.mjs';
 import { angleError, shareWithin } from '../src/probes.mjs';
@@ -35,6 +35,16 @@ test('every chart the experiments README places exists, with finite values for e
       assert.equal(series.values.length, chart.x.length);
       assert.ok(series.values.every(Number.isFinite), `${name}: ${series.name}`);
     }
+  }
+});
+
+test('the generation charts compare real climbs with all three generators at every sampled grade', async () => {
+  const charts = await chartData();
+  for (const name of ['generation-holds-by-grade', 'generation-feet-by-grade']) {
+    const chart = charts[name];
+    assert.deepEqual(chart.series.map(s => s.name), GENERATION_SERIES.map(([, label]) => label));
+    assert.deepEqual(chart.x, [2, 5, 8, 11]);
+    for (const series of chart.series) assert.ok(series.values.every(v => v >= 0 && v <= 40), `${name}: ${series.name}`);
   }
 });
 

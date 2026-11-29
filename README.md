@@ -13,7 +13,10 @@ against **50.45** for the [baseline](docs/baseline.md), with no decoding rules (
 over three seeds). Completing a real climb's starts plus every other foot passes the
 structural checks 98% of the time, against 11% for the baseline. Those checks (no
 repeated hold, 1–2 starts and finishes, starts below finishes, at least one foot) are
-not evidence that a climb is climbable. See
+not evidence that a climb is climbable. Two generation baselines trained on the same task
+and data, and decoded with the same rules, trail the chosen transformer `null_rule_16`
+(37.01 test nats per climb, mean over the three given-hold modes): an LSTM scores 37.39 and
+XGBoost 40.38 ([generation baselines](experiments/README.md#generation-baselines-an-lstm-and-gradient-boosted-trees)). See
 [docs/model.md](docs/model.md) for the model and [experiments/](experiments/README.md)
 for every result. The website serves `null_rule_16_tags`: `null_rule_16` with style tags
 read from climb names and descriptions, which you can ask for when generating.
@@ -28,7 +31,7 @@ read from climb names and descriptions, which you can ask for when generating.
 | [`kilter/`](kilter/) | The climb transformer: data encoding, model, training, sampling, evaluation, web export |
 | [`kilter/baseline/`](kilter/baseline/) | The original transformer, kept as the comparison baseline |
 | [`configs/`](configs/) | Training configs (`climb.toml`, `climb_null_grade.toml`, `baseline.toml`, `null_rule_16.toml`, and `null_rule_16_tags.toml`, the recipe the website serves) |
-| [`experiments/`](experiments/README.md) | One script per experiment |
+| [`experiments/`](experiments/README.md) | One script per experiment, including the LSTM and XGBoost generation baselines |
 | [`results/`](results/) | Each experiment's committed outputs, in `results/<script name>/` |
 | [`docs/`](docs/) | Write-ups of the [model](docs/model.md) and the [baseline](docs/baseline.md) |
 | [`tests/`](tests/) | Python tests for both models |
