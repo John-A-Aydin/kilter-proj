@@ -78,6 +78,8 @@ export const GRADING_METHODS = [
   ['mean_at_angle', 'Training mean at that angle'], ['bag_linear', 'Bag of holds, ridge'],
   ['untrained_mlp', 'Untrained model, MLP head'], ['bag_mlp', 'Bag of holds, MLP head (main baseline)'],
   ['model_linear', 'null_rule_16, ridge'], ['bayes', 'null_rule_16, Bayes over grades'], ['model_mlp', 'null_rule_16, MLP head'],
+  // The frozen LSTM generator, read the same three ways.
+  ['lstm_linear', 'LSTM generator, ridge'], ['lstm_bayes', 'LSTM generator, Bayes over grades'], ['lstm_mlp', 'LSTM generator, MLP head'],
   // Trained for grading by their own scripts: trees, an encoder from scratch, and the generator fine-tuned.
   ['lightgbm', 'LightGBM, bag of holds + geometry'], ['bert', 'BERT-style encoder, trained for grading'],
   ['finetuned', 'null_rule_16, fine-tuned for grading'],
@@ -86,6 +88,7 @@ export const GRADING_METHODS = [
 // Short names for the method buttons.
 const GRADING_SHORT = { mean_at_angle: 'Mean at angle', bag_linear: 'Bag, ridge', untrained_mlp: 'Untrained, MLP',
   bag_mlp: 'Bag, MLP', model_linear: 'Model, ridge', bayes: 'Model, Bayes', model_mlp: 'Model, MLP',
+  lstm_linear: 'LSTM, ridge', lstm_bayes: 'LSTM, Bayes', lstm_mlp: 'LSTM, MLP',
   lightgbm: 'LightGBM', bert: 'BERT', finetuned: 'Fine-tuned' };
 
 // Predicted against true grade for every grading method and test subset, from

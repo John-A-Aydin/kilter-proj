@@ -7,6 +7,9 @@ Trained model, against baselines that see the same climb and angle:
 - ``untrained``: the same heads on an untrained copy of the model.
 - ``model``: the frozen model, always read with a null grade so the label cannot leak in.
 - ``bayes``: no new training. p(climb | grade, angle) from the model, with a prior per angle.
+- ``lstm``, ``lstm_bayes``: the same heads and Bayes grader on the frozen LSTM generator chosen in
+  experiments/lstm_generator.py (seeds 42 to 44), read the same way: its final layer norm, with a
+  null grade. It trained on the same rows and task as ``null_rule_16``.
 
 Three graders are trained by their own scripts on the same rows and split, and read from
 results/<script>/test_predictions.npz when that file exists (refused if it was made for different
@@ -88,7 +91,9 @@ COMPARISONS = tuple((name, MAIN_BASELINE) for name in
     ("model_mlp", "bayes"), ("model_mlp", "model_linear"), ("model_mlp", "untrained_mlp"),
     ("bert", MAIN_BASELINE), ("finetuned", MAIN_BASELINE), ("lightgbm", MAIN_BASELINE),
     # What the frozen generator leaves behind, what freezing it costs, and what starting from it gives.
-    ("model_mlp", "bert"), ("model_mlp", "finetuned"), ("finetuned", "bert"), ("model_mlp", "lightgbm"))
+    ("model_mlp", "bert"), ("model_mlp", "finetuned"), ("finetuned", "bert"), ("model_mlp", "lightgbm"),
+    # The frozen LSTM generator: against the main baseline, and against the transformer read the same way.
+    ("lstm_mlp", MAIN_BASELINE), ("lstm_mlp", "model_mlp"), ("lstm_bayes", "bayes"))
 # Methods trained by their own scripts: name -> results folder.
 EXTERNAL = {"bert": "bert_grader", "finetuned": "finetune_grader", "lightgbm": "lightgbm_grader"}
 
@@ -371,6 +376,22 @@ def train_and_predict(arrays, board, y, angles, train_angles, checkpoints, devic
     bag, bag_angle = zip(*(bag_of_holds(arrays, split, board.vocab_size) for split in (TRAIN, VALIDATION, TEST)))
     prior = angle_prior(arrays)
     choices, predictions = {}, {}
+    from generators import load_data as generation_data
+    from lstm_model import load as load_lstm
+    lstm_data = generation_data()
+    if not np.array_equal(lstm_data["arrays"]["row_ids"], arrays["row_ids"]) or not np.array_equal(
+            lstm_data["arrays"]["splits"], arrays["splits"]):
+        raise ValueError("The LSTM generator was trained on different rows or splits")
+    lstm_runs = {run["seed"]: run["run"] for run in
+                 json.loads((ROOT / "results" / "lstm_generator" / "summary.json").read_text())["runs"]}
+
+    def bayes(model, legal):
+        """Posterior mean grade on test, with the temperature chosen on validation MSE."""
+        validation_likelihood = grade_likelihoods(model, legal, arrays, VALIDATION, device)
+        temperature = min(TEMPERATURES, key=lambda t: np.mean(
+            (posterior_mean(validation_likelihood, prior, angles[VALIDATION], t) - y[VALIDATION].numpy()) ** 2))
+        test_likelihood = grade_likelihoods(model, legal, arrays, TEST, device)
+        return posterior_mean(test_likelihood, prior, angles[TEST], temperature), {"temperature": temperature}
 
     def record(name, predicted, choice=None):
         predictions.setdefault(name, []).append(predicted)
@@ -390,13 +411,13 @@ def train_and_predict(arrays, board, y, angles, train_angles, checkpoints, devic
         model, board, config, _ = load_run(checkpoint, device)
         legal = LegalTokens(board, config.data.max_holds, device)
         heads("model", [representations(model, arrays, split, device) for split in (TRAIN, VALIDATION, TEST)], seed)
-        validation_likelihood = grade_likelihoods(model, legal, arrays, VALIDATION, device)
-        temperature = min(TEMPERATURES, key=lambda t: np.mean(
-            (posterior_mean(validation_likelihood, prior, angles[VALIDATION], t) - y[VALIDATION].numpy()) ** 2))
-        test_likelihood = grade_likelihoods(model, legal, arrays, TEST, device)
-        record("bayes", posterior_mean(test_likelihood, prior, angles[TEST], temperature), {"temperature": temperature})
+        record("bayes", *bayes(model, legal))
         reset(model, seed)
         heads("untrained", [representations(model, arrays, split, device) for split in (TRAIN, VALIDATION, TEST)], seed)
+        # The LSTM generator, read exactly as the transformer is.
+        lstm = load_lstm(ROOT / lstm_runs[seed], lstm_data, device)
+        heads("lstm", [representations(lstm, arrays, split, device) for split in (TRAIN, VALIDATION, TEST)], seed)
+        record("lstm_bayes", *bayes(lstm, LegalTokens(board, lstm_data["max_holds"], device)))
         print(json.dumps({"seed": seed, **{n: rmse(v[-1], truth) for n, v in predictions.items()}}), flush=True)
     return predictions, choices
 
