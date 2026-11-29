@@ -430,7 +430,7 @@ test('the hold-label probe figures draw both boards, switch probes and views, an
   await boards.getByRole('button', { name: 'Position', exact: true }).click();
   await expect(note).not.toHaveText(holdVector);
   await boards.getByRole('button', { name: 'Grip direction' }).click();
-  await expect(note).toHaveText(/^\d+ of 476 within 45°$/);
+  await expect(note).toHaveText(/^\d+ of 441 within 45°$/);
   await expect(boards.locator('.probe-arrow').first()).toBeAttached();
   await boards.getByRole('button', { name: 'Type', exact: true }).click();
   const pinch = boards.getByRole('button', { name: /^Pinch \d+$/ });

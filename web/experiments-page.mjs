@@ -232,7 +232,8 @@ export async function probeData(root = repo) {
   }));
   const [{ summary: first, rows: firstRows }] = loaded;
   // The holds, labels, uses, seeds and folds must be the same, or the models are not comparable.
-  const shared = row => [row.hold, row.type, row.grip, row.uses_hand, row.uses_foot, row.uses_start, row.uses_finish].join('|');
+  const shared = row => [row.hold, row.type, row.grip, row.kickboard, row.uses_hand, row.uses_foot, row.uses_start, row.uses_finish,
+    row.hold_vector_grip === ''].join('|');
   for (const { key, summary, rows } of loaded) {
     if (rows.length !== firstRows.length || rows.some((row, i) => shared(row) !== shared(firstRows[i]))) {
       throw new Error(`hold_label_probes: ${key} has different holds, labels or uses`);
@@ -250,10 +251,11 @@ export async function probeData(root = repo) {
       type: row.type, grip: row.grip ? row.grip.split(';').map(Number) : [],
       uses: ['hand', 'foot', 'start', 'finish'].map(role => number(row, `uses_${role}`)),
       pc: Object.fromEntries(loaded.map(({ key, rows }) => [key, [number(rows[i], 'pc1'), number(rows[i], 'pc2')]])),
-      // Only holds with exactly one labeled grip direction have a grip prediction.
+      kickboard: row.kickboard === '1',
+      // Holds outside the grip task (the kickboard foot chips) have no grip prediction.
       pred: Object.fromEntries(loaded.map(({ key, rows }) => [key, Object.fromEntries(PROBE_REPRESENTATIONS.map(name => [name, {
         type: rows[i][`${name}_type`], p: number(rows[i], `${name}_type_probability`),
-        grip: row.grip && !row.grip.includes(';') ? number(rows[i], `${name}_grip`) : null,
+        grip: rows[i][`${name}_grip`] === '' ? null : number(rows[i], `${name}_grip`),
       }]))])),
     };
   });

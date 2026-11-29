@@ -124,6 +124,8 @@ function modelSwitch(data, redraw) {
 }
 
 const modelName = data => data.models[shown.model].name;
+// Holds with a grip prediction: every hold but the kickboard foot chips (experiments/hold_label_probes.py).
+const inGripTask = hold => hold.pred[shown.model].hold_vector.grip !== null;
 
 // ---------- probe scores: both models, one row per representation, three tasks ----------
 function scores(figure, data) {
@@ -296,8 +298,10 @@ function boards(figure, data) {
         } else {
           path.style.fill = 'var(--probe-idle)';
           path.style.opacity = 1;
+          // Holds outside the grip task (the kickboard foot chips) get no arrow on either board.
+          if (prediction.grip === null) continue;
           if (side === 'left') for (const direction of hold.grip) arrow(marks, hold, direction, false);
-          else if (prediction.grip !== null) {
+          else {
             const error = angleError(prediction.grip, hold.grip[0]);
             judged++;
             if (error <= 45) within++;
@@ -311,7 +315,7 @@ function boards(figure, data) {
       panels.left.note.textContent = `${data.holds.length} holds`;
       panels.right.note.textContent = `${right} of ${data.holds.length} right`;
     } else {
-      panels.left.note.textContent = 'every labeled direction';
+      panels.left.note.textContent = `${data.holds.filter(inGripTask).length} labeled directions`;
       panels.right.note.textContent = `${within} of ${judged} within 45°`;
     }
     renderLegend();
@@ -334,7 +338,8 @@ function boards(figure, data) {
       legend.append(legendKey('Probe got it wrong', 'ring'));
     } else {
       legend.append(legendKey('Direction you pull, 0° is up', 'arrow'), legendKey('Prediction more than 45° off', 'arrow off'),
-        html('span', { class: 'probe-note' }, 'A pinch\'s direction is 90° to the pull, either way.'));
+        html('span', { class: 'probe-note' }, `A pinch's direction is 90° to the pull, either way. `
+          + `The ${data.holds.length - data.holds.filter(inGripTask).length} kickboard foot chips are not in the grip task.`));
     }
   }
 
@@ -364,6 +369,7 @@ function holdTip(data, hold, rep) {
     + tipRow('Probability of your label', percent(p.p))
     + tipRow('Grip labeled', hold.grip.length ? hold.grip.map(g => `${g}°`).join(', ') : 'none');
   if (p.grip !== null) out += tipRow('Grip predicted', `${p.grip.toFixed(0)}°, ${angleError(p.grip, hold.grip[0]).toFixed(0)}° off`);
+  else if (hold.grip.length) out += tipRow('Grip predicted', 'not in the grip task (kickboard)');
   return `${out}<em>Training uses ${total.toLocaleString()}: hand ${hold.uses[0].toLocaleString()}, foot ${hold.uses[1].toLocaleString()}, `
     + `start ${hold.uses[2].toLocaleString()}, finish ${hold.uses[3].toLocaleString()}</em>`;
 }
@@ -505,9 +511,10 @@ function projection(figure, data) {
 
 // ---------- grip: cumulative angular error ----------
 function grip(figure, data) {
-  const single = data.holds.filter(hold => hold.grip.length === 1);
+  const single = data.holds.filter(inGripTask);
   caption(figure, 'How close each grip probe gets, seed 43',
-    `Share of the ${single.length} holds predicted within a given angle of the labeled direction. Higher and further left is better.`);
+    `Share of the ${single.length} holds in the grip task (all but the kickboard foot chips) predicted within a given angle `
+    + 'of the labeled direction. Higher and further left is better.');
   const series = () => {
     const errors = name => single.map(h => angleError(h.pred[shown.model][name].grip, h.grip[0]));
     return [

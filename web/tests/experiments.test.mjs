@@ -74,6 +74,9 @@ test('the README places every probe figure, and the probe data covers every hold
   assert.equal(data.holds.length, 476);
   assert.equal(new Set(data.holds.map(h => h.id)).size, 476);
   assert.equal(data.holds.filter(h => h.grip.length === 1).length, 476);
+  // Every hold has a labeled direction, but the 35 kickboard foot chips are left out of the grip task.
+  assert.equal(data.holds.filter(h => h.kickboard).length, 35);
+  assert.ok(data.holds.filter(h => h.kickboard).every(h => h.type === 'foot'));
   const representations = ['position', 'usage', 'identity', 'hold_vector', 'context'];
   for (const hold of data.holds) {
     assert.match(hold.d, /^M[\d.]+,[\d.]+(L[\d.]+,[\d.]+)+Z$/);
@@ -83,7 +86,8 @@ test('the README places every probe figure, and the probe data covers every hold
       assert.deepEqual(Object.keys(hold.pred[model]), representations);
       for (const prediction of Object.values(hold.pred[model])) {
         assert.ok(data.types.includes(prediction.type) && prediction.p >= 0 && prediction.p <= 1);
-        assert.ok(Number.isFinite(prediction.grip));
+        assert.equal(prediction.grip === null, hold.kickboard);
+        if (prediction.grip !== null) assert.ok(Number.isFinite(prediction.grip));
       }
     }
     // Position and usage counts do not depend on the model, so their predictions agree.

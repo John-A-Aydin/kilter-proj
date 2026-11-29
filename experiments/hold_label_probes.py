@@ -11,7 +11,8 @@ Tasks (all scored on held-out holds):
   over types of per-type recall. Chance is 1 / 5 whatever the class sizes.
 - hand_type: the same without foot chips (306 holds, chance 1 / 4). Foot chips are easy: most
   are screw-on holds, and the screw-on flag is a position input.
-- grip: each hold's one labeled direction (all 476 holds), scored by the mean angle between
+- grip: each hold's one labeled direction (441 holds: all but the 35 kickboard foot chips, see
+  ``in_grip_task``), scored by the mean angle between
   predicted and labeled directions, |((p - l + 180) mod 360) - 180| degrees. For pinches the
   label is 90 degrees to the pull, either way, which this score treats as a single direction.
 
@@ -92,6 +93,16 @@ LEARNED = ("untrained", "identity", "hold_vector", "context")
 PENALTIES = (0.01, 0.1, 1.0, 10.0, 100.0)
 PCA_DIMS = 20
 FOLDS = 5
+
+
+def in_grip_task(label, on_kickboard):
+    """Whether a hold is in the grip task: one labeled direction, and not on the kickboard.
+
+    The kickboard's two rows (KB1 and KB2) are all foot chips, pushed with the feet against a
+    near-vertical board, and their labeled directions scatter (10 of the 35 point straight down).
+    They are left out of the grip task for every representation and both models.
+    """
+    return len(label["grip"]) == 1 and not on_kickboard
 
 
 def standardize(features, dims=PCA_DIMS):
@@ -297,11 +308,12 @@ def main():
         hold_labels = [labels["holds"][str(h)] for h in board.holds]
         kind = np.array([TYPES.index(h["type"]) for h in hold_labels])
         hand = np.flatnonzero(kind != TYPES.index("foot"))
-        single = np.flatnonzero([len(h["grip"]) == 1 for h in hold_labels])
+        single = np.flatnonzero([in_grip_task(h, bool(board.kickboard[i])) for i, h in enumerate(hold_labels)])
         grip = np.array([h["grip"][0] for h in hold_labels])[single]
         z = {name: standardize(values) for name, values in features.items()}
         rng = np.random.default_rng(seed)
-        seed_results = {"holds": len(board.holds), "hand_holds": len(hand), "single_grip_holds": len(single)}
+        seed_results = {"holds": len(board.holds), "hand_holds": len(hand), "single_grip_holds": len(single),
+                        "grip_excluded_kickboard_holds": int(sum(len(h["grip"]) == 1 for h in hold_labels) - len(single))}
         predictions = {}
         for name in REPRESENTATIONS:
             type_runs = classify(z[name], kind, len(TYPES), rng, args.repeats)
