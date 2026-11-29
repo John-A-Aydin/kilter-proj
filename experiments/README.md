@@ -15,7 +15,7 @@ repository root.
 | [`generation_baselines.py`](generation_baselines.py) | How do the two compare with the transformer, scored by the same code? | [`results/generation_baselines/`](../results/generation_baselines/) |
 | [`hold_embeddings.py`](hold_embeddings.py) | What does the chosen model learn about holds in each role? | [`results/hold_embeddings/`](../results/hold_embeddings/) |
 | [`tag_conditioning.py`](tag_conditioning.py) | Does conditioning on style tags from climb names and descriptions help the model, and does turning a tag on change what it sets? | [`results/tag_conditioning/`](../results/tag_conditioning/) |
-| [`hold_label_probes.py`](hold_label_probes.py) | Do the chosen model's hold representations already encode the hand-labeled hold types and grip directions? | [`results/hold_label_probes/`](../results/hold_label_probes/) |
+| [`hold_label_probes.py`](hold_label_probes.py) | Do the chosen model's hold representations already encode the hand-labeled hold types and grip directions? And the LSTM generator's? | [`results/hold_label_probes/`](../results/hold_label_probes/), [`results/hold_label_probes_lstm/`](../results/hold_label_probes_lstm/) |
 | [`grade_climbs.py`](grade_climbs.py) | Does the model help predict a climb's grade? | [`results/grade_climbs/`](../results/grade_climbs/) |
 | [`bert_grader.py`](bert_grader.py) | How well does a BERT-style encoder trained only for grading do, on the same split? | [`results/bert_grader/`](../results/bert_grader/) |
 | [`finetune_grader.py`](finetune_grader.py) | How much does freezing the model cost for grading, against fine-tuning it end to end? | [`results/finetune_grader/`](../results/finetune_grader/) |
@@ -369,6 +369,7 @@ the training climbs, so this shows what the model stored, not that it generalize
 
 ```bash
 .venv/bin/python experiments/hold_label_probes.py
+.venv/bin/python experiments/hold_label_probes.py --model lstm   # the LSTM generator's representations
 ```
 
 Adding the hand labels as features did not improve `null_rule_16`
@@ -387,8 +388,8 @@ seeds (42, 43 and 44) are probed, and every number is their mean.
 
 | Task | Holds | Target | Score |
 | --- | ---: | --- | --- |
-| Hand-hold type | 306 | edge, jug, pinch or sloper | balanced accuracy, chance 25% |
-| All five types | 476 | the four above or foot chip | balanced accuracy, chance 20% |
+| Hand-hold type | 306 | edge, jug, pinch or sloper | balanced accuracy (chance 25%) and macro-F1 |
+| All five types | 476 | the four above or foot chip | balanced accuracy (chance 20%) and macro-F1 |
 | Grip direction | 476 | each hold's one labeled direction | mean angle between predicted and labeled direction |
 
 Balanced accuracy is the mean over types of the share of that type predicted
@@ -396,6 +397,13 @@ correctly (its recall), so each type counts equally: the 9 slopers weigh as much
 the 195 edges, and always guessing "edge" scores exactly chance. Hand-hold type is
 the main test. A foot chip is easy to find without learning anything, because 153 of
 the 170 are screw-on holds and the screw-on flag is one of the model's position inputs.
+
+Macro-F1 also counts each type equally, but it charges for false alarms too. A type's F1
+is `2 TP / (2 TP + FP + FN)`, the harmonic mean of its precision (how many holds predicted
+as that type are that type) and its recall, and macro-F1 is the mean over types. Predicting
+"sloper" for many holds finds the 9 slopers but costs precision, which balanced accuracy
+does not see. Macro-F1 has no fixed chance level, since it depends on the class sizes and
+on how often a probe guesses each type, so the shuffled-label probe is its baseline.
 
 The angle between two directions is `|((p − l + 180) mod 360) − 180|` degrees, so it
 runs from 0° (exact) to 180° (opposite). Every hold has exactly one labeled direction.
@@ -443,7 +451,8 @@ and scoring.
 4. **Score on held-out holds: cross-validation.** The holds are split into 5 folds.
    Each fold is predicted by a probe fit on the other 4. Type folds are stratified, so
    every fold has the same mix of types. The whole 5-fold run is repeated 5 times with
-   new random folds, and the scores are averaged.
+   new random folds, and the scores are averaged. Type probes are scored by balanced
+   accuracy and by macro-F1, each computed on one repeat's held-out predictions.
 5. **Choose the penalty without the test fold: nested cross-validation.** For every
    outer fold, `λ` is picked from 0.01, 0.1, 1, 10 and 100 by a 4-fold
    cross-validation on that fold's training holds only. The pick maximizes balanced
@@ -457,17 +466,17 @@ and scoring.
 
 Mean ± standard deviation over the three seeds:
 
-| Representation | Hand-hold type | All five types | Grip error | Grip within 45° |
-| --- | ---: | ---: | ---: | ---: |
-| Position | 21.6 ± 0.6% | 36.7 ± 0.8% | 44.1 ± 0.3° | 60.7% |
-| Usage counts | 53.9 ± 0.2% | 60.5 ± 1.0% | 41.6 ± 0.1° | 59.8% |
-| Untrained model | 21.7 ± 5.5% | 21.4 ± 4.1% | 43.9 ± 0.2° | 60.9% |
-| Hold embedding | 74.8 ± 3.5% | 72.4 ± 1.2% | 30.4 ± 0.7° | 77.7% |
-| Hold vector | 77.9 ± 0.9% | 81.7 ± 0.6% | 34.4 ± 0.6° | 71.6% |
-| In-context state | 51.4 ± 6.8% | 59.0 ± 4.1% | 35.8 ± 0.9° | 70.3% |
-| Chance | 25% | 20% | | |
-| Shuffled labels, mean (95th percentile) | 25.0% (32.2%) | 20.4% (26.3%) | 43.8° | |
-| Constant average direction | | | 41.9° | |
+| Representation | Hand-hold type | Hand-hold macro-F1 | All five types | All five macro-F1 | Grip error | Grip within 45° |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Position | 21.6 ± 0.6% | 20.0 ± 0.5% | 36.7 ± 0.8% | 35.7 ± 0.6% | 44.1 ± 0.3° | 60.7% |
+| Usage counts | 53.9 ± 0.2% | 34.7 ± 0.5% | 60.5 ± 1.0% | 44.6 ± 0.4% | 41.6 ± 0.1° | 59.8% |
+| Untrained model | 21.7 ± 5.5% | 20.6 ± 1.8% | 21.4 ± 4.1% | 21.3 ± 1.4% | 43.9 ± 0.2° | 60.9% |
+| Hold embedding | 74.8 ± 3.5% | 66.7 ± 2.0% | 72.4 ± 1.2% | 64.8 ± 0.5% | 30.4 ± 0.7° | 77.7% |
+| Hold vector | 77.9 ± 0.9% | 67.6 ± 0.8% | 81.7 ± 0.6% | 73.3 ± 0.1% | 34.4 ± 0.6° | 71.6% |
+| In-context state | 51.4 ± 6.8% | 41.1 ± 6.1% | 59.0 ± 4.1% | 51.5 ± 4.4% | 35.8 ± 0.9° | 70.3% |
+| Chance | 25% | | 20% | | | |
+| Shuffled labels, mean (95th percentile) | 25.0% (32.2%) | 20.9% (23.8%) | 20.4% (26.3%) | 16.7% (19.3%) | 43.8° | |
+| Constant average direction | | | | | 41.9° | |
 
 These results use the labels of 2026-11-26, with one grip direction for every hold. No
 type changed, but the type scores still move a little: each seed's probes share one random
@@ -489,6 +498,12 @@ The hold embedding, which has no position input, does about as well as the full 
 vector. The information sits in what each hold learned for itself, not in the
 geometry network. The in-context state is weaker and varies more between seeds: after
 the position average is removed, it mixes the hold with whatever surrounds it.
+
+Macro-F1 ranks the representations the same way, but every score is lower, mostly
+because of slopers. The type weights make the probes guess sloper often, so they find most
+of the 9 slopers but raise many false alarms: the hold vector's sloper F1 is 34%, against
+83% for edges and 87% for pinches. Usage counts lose the most (from 54% to 35% for
+hand-hold type), since their good sloper recall came mostly from guessing sloper.
 
 On the boards below, each hold on the right is colored by the probe's prediction made
 while that hold was held out, for seed 43 (the `null_rule_16` seed the website served before style tags). Ringed holds
@@ -522,6 +537,46 @@ slightly understates what the representations hold.
 
 <!-- chart: probe-grip -->
 
+### The LSTM's representations
+
+The [LSTM generator](#generation-baselines-an-lstm-and-gradient-boosted-trees) builds its
+tokens the same way as the transformer: a learned per-hold embedding, plus the same
+geometry network, plus a role vector, and it has a final layer norm after its recurrent
+layers. So every representation above has an LSTM counterpart, and the same probes read
+it (`--model lstm`, the configuration chosen on validation, seeds 42, 43 and 44). The
+controls are the same, except the untrained network. The chosen LSTM is 384 wide where the
+transformer is 192; both are cut to their top 20 principal components first.
+
+| Representation | Model | Hand-hold type | Hand-hold macro-F1 | All five types | All five macro-F1 | Grip error | Grip within 45° |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Untrained model | transformer | 21.7 ± 5.5% | 20.6 ± 1.8% | 21.4 ± 4.1% | 21.3 ± 1.4% | 43.9 ± 0.2° | 60.9% |
+| | LSTM | 23.8 ± 1.4% | 22.0 ± 0.5% | 26.1 ± 2.0% | 25.5 ± 1.6% | 43.6 ± 0.0° | 61.2% |
+| Hold embedding | transformer | 74.8 ± 3.5% | 66.7 ± 2.0% | 72.4 ± 1.2% | 64.8 ± 0.5% | 30.4 ± 0.7° | 77.7% |
+| | LSTM | 74.3 ± 0.9% | 66.0 ± 1.3% | 75.6 ± 0.5% | 68.6 ± 1.4% | 23.4 ± 0.3° | 87.0% |
+| Hold vector | transformer | 77.9 ± 0.9% | 67.6 ± 0.8% | 81.7 ± 0.6% | 73.3 ± 0.1% | 34.4 ± 0.6° | 71.6% |
+| | LSTM | 72.3 ± 1.7% | 64.4 ± 2.4% | 77.5 ± 1.1% | 70.7 ± 1.4% | 24.0 ± 1.0° | 86.2% |
+| In-context state | transformer | 51.4 ± 6.8% | 41.1 ± 6.1% | 59.0 ± 4.1% | 51.5 ± 4.4% | 35.8 ± 0.9° | 70.3% |
+| | LSTM | 56.9 ± 2.2% | 47.1 ± 2.6% | 64.1 ± 1.8% | 54.8 ± 1.6% | 41.3 ± 0.4° | 65.5% |
+| Shuffled labels, mean | LSTM | 24.2% | 20.6% | 20.0% | 16.7% | 43.8° | |
+
+**Both models learn hold type about equally well.** The LSTM's hold embedding matches the
+transformer's on hand-hold type (74% against 75% balanced accuracy, 66% against 67%
+macro-F1), and its seeds agree more closely. On the four type scores, its hold vector is
+2.6 to 5.6 points behind, and its in-context state 3.3 to 6.0 points ahead. Pinches are again the easiest hand-hold type
+(93% recall for the hold vector) and slopers the hardest (50%, against 67% for the
+transformer, though with 9 slopers that is one or two holds).
+
+**The LSTM's hold vectors hold grip direction much better.** Its hold embedding is off by
+23.4° on average, against 30.4° for the transformer, and puts 87% of holds within 45° of the
+labeled direction, against 78%. The three seeds agree to within a degree. A likely reason:
+the LSTM can pass what it knows about a hold forward only through its running state, so more
+of how a hold is used has to be stored in the hold's own vector, while attention can look
+back at the hold when it needs to. Its in-context state, on the other hand, carries almost no
+direction (41.3°, about the 41.9° of always guessing the average).
+
+So the 0.4 nats per climb the LSTM gives up to the transformer do not show up as missing
+knowledge about holds.
+
 ### Caveats
 
 - The labels are one person's, made while looking at the board artwork. The model
@@ -533,10 +588,12 @@ slightly understates what the representations hold.
 - Usage counts and the model both come from the same training climbs, and the labels
   were made after training. Nothing about the labels leaked into the model.
 
-The script writes `summary.json` (every score for every seed, with per-type recall
+The script writes `summary.json` (every score for every seed, with per-type recall, F1
 and confusion matrices) and `holds.csv` (each hold's labels, usage counts, the
 projection, and the held-out predictions of seed 43) to
-[`results/hold_label_probes/`](../results/hold_label_probes/).
+[`results/hold_label_probes/`](../results/hold_label_probes/), and the LSTM's to
+[`results/hold_label_probes_lstm/`](../results/hold_label_probes_lstm/). The figures above
+show the transformer.
 
 ## Style tags from climb names and descriptions
 

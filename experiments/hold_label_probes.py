@@ -43,6 +43,9 @@ Algorithms:
 5. Penalty: lambda in {0.01, 0.1, 1, 10, 100}, picked separately for each outer fold by 4-fold
    cross-validation on that fold's training holds only (best balanced accuracy, or lowest mean
    angle error). The outer test fold never influences its own probe.
+   Type probes are also scored by macro-F1: each type's F1 (the harmonic mean of its precision and
+   recall) averaged over types, so rare types count as much as common ones. It has no fixed chance
+   level, so the shuffled-label probe below is its baseline.
 6. Nulls: the hold_vector probe refit on labels shuffled across holds (20 times per seed, one
    cross-validation repeat each), and for grip a constant guess of the average labeled direction.
 
@@ -51,7 +54,14 @@ confusion matrices, nulls, and their means over seeds) and holds.csv (each hold'
 counts, hold-vector projection, and held-out predictions of seed 43, the seed the website serves).
 The experiments page draws its figures from these two files.
 
+With ``--model lstm`` the same probes read the LSTM generator chosen in
+experiments/lstm_generator.py (seeds 42 to 44), which builds its tokens the same way (a learned
+per-hold embedding plus the same geometry network) and has a final LayerNorm after its recurrent
+layers, so every representation means the same thing. Its outputs go to
+results/hold_label_probes_lstm/.
+
     .venv/bin/python experiments/hold_label_probes.py
+    .venv/bin/python experiments/hold_label_probes.py --model lstm
 """
 import argparse
 import csv
@@ -72,7 +82,7 @@ from kilter.experiment import load_run  # noqa: E402
 from kilter.hold_labels import read_hold_labels  # noqa: E402
 from kilter.sampling import LegalTokens  # noqa: E402
 
-MODEL = "null_rule_16"
+MODELS = ("null_rule_16", "lstm")
 SEEDS = (42, 43, 44)
 PLOT_SEED = 43
 TYPES = ("jug", "edge", "sloper", "pinch", "foot")
@@ -141,6 +151,24 @@ def balanced_accuracy(labels, predicted, classes):
     return float(np.mean([(predicted[labels == c] == c).mean() for c in range(classes) if (labels == c).any()]))
 
 
+def f1_scores(labels, predicted, classes):
+    """Each class's F1, 2 TP / (2 TP + FP + FN), the harmonic mean of its precision and recall.
+
+    0 for a class present but never predicted correctly; NaN for a class absent from ``labels``.
+    """
+    scores = np.full(classes, np.nan)
+    for c in range(classes):
+        if (labels == c).any():
+            hits = ((predicted == c) & (labels == c)).sum()
+            scores[c] = 2 * hits / ((predicted == c).sum() + (labels == c).sum())
+    return scores
+
+
+def macro_f1(labels, predicted, classes):
+    """Mean F1 over the classes present, so each type counts equally, as in balanced accuracy."""
+    return float(np.nanmean(f1_scores(labels, predicted, classes)))
+
+
 def angle_error(a, b):
     """Absolute angle between directions in degrees, 0 to 180."""
     return np.abs((a - b + 180) % 360 - 180)
@@ -204,10 +232,9 @@ def regress_direction(z, angles, rng, repeats):
     return runs
 
 
-def representations(checkpoint, arrays, board, rows, device, seed):
-    """Every representation for one seed's checkpoint, plus each hold's context reads and role counts."""
-    model, _, config, _ = load_run(checkpoint, device)
-    legal = LegalTokens(board, config.data.max_holds, device)
+def representations(model, arrays, board, rows, device, seed, max_holds):
+    """Every representation for one seed's model, plus each hold's context reads and role counts."""
+    legal = LegalTokens(board, max_holds, device)
     n = len(board.holds)
     with torch.no_grad():
         identity = model.hold.weight.cpu().numpy()
@@ -227,26 +254,46 @@ def representations(checkpoint, arrays, board, rows, device, seed):
             "hold_vector": hold_vector, "context": context}, seen.sum(1), counts
 
 
+def load_transformer(seed, device):
+    """``null_rule_16`` on ``seed``: the model, its board, encoded rows, hold budget, and where it came from."""
+    checkpoints = json.loads((ROOT / "results" / "compare_models" / "checkpoints.json").read_text())
+    run = checkpoints[f"null_rule_16_s{seed}"]["run"]
+    model, board, config, _ = load_run(ROOT / run / "best.pt", device)
+    return model, board, load_arrays(prepare(config.data)[0]), config.data.max_holds, run
+
+
+def load_lstm(seed, device):
+    """The LSTM generator chosen on validation, on ``seed``, with the transformer's rows and board."""
+    from generators import load_data
+    from lstm_model import load
+    summary = json.loads((ROOT / "results" / "lstm_generator" / "summary.json").read_text())
+    run = next(r["run"] for r in summary["runs"] if r["seed"] == seed)
+    data = load_data()
+    return load(ROOT / run, data, device), data["board"], data["arrays"], data["max_holds"], run
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rows", type=int, default=60000, help="Training rows run through the model for context")
     parser.add_argument("--repeats", type=int, default=5, help="Repeats of the 5-fold cross-validation")
     parser.add_argument("--shuffles", type=int, default=20, help="Shuffled-label probes per seed")
     parser.add_argument("--labels", type=Path, default=ROOT / "data" / "hold_labels.csv")
-    parser.add_argument("--output", type=Path, default=ROOT / "results" / "hold_label_probes")
+    parser.add_argument("--model", choices=MODELS, default="null_rule_16",
+                        help="null_rule_16 (the transformer), or lstm (experiments/lstm_generator.py's chosen LSTM)")
+    parser.add_argument("--output", type=Path, help="Default: results/hold_label_probes/, with _lstm for the LSTM")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
     torch.set_num_threads(4)
-    checkpoints = json.loads((ROOT / "results" / "compare_models" / "checkpoints.json").read_text())
+    args.output = args.output or ROOT / "results" / ("hold_label_probes" + ("_lstm" if args.model == "lstm" else ""))
     args.output.mkdir(parents=True, exist_ok=True)
+    load = load_lstm if args.model == "lstm" else load_transformer
 
-    results, per_hold = {}, None
+    results, per_hold, sources = {}, None, {}
     for seed in SEEDS:
-        checkpoint = ROOT / checkpoints[f"{MODEL}_s{seed}"]["run"] / "best.pt"
-        _, board, config, _ = load_run(checkpoint)
+        model, board, arrays, max_holds, source = load(seed, args.device)
         labels = read_hold_labels(args.labels, board)
-        arrays = load_arrays(prepare(config.data)[0])
-        features, contexts, counts = representations(checkpoint, arrays, board, args.rows, args.device, seed)
+        features, contexts, counts = representations(model, arrays, board, args.rows, args.device, seed, max_holds)
+        sources[seed] = source
         hold_labels = [labels["holds"][str(h)] for h in board.holds]
         kind = np.array([TYPES.index(h["type"]) for h in hold_labels])
         hand = np.flatnonzero(kind != TYPES.index("foot"))
@@ -271,6 +318,14 @@ def main():
                                                               for p in hand_runs])),
                 "hand_type_recall": {t: float(np.mean([(p.argmax(1)[kind[hand] == c] == c).mean() for p in hand_runs]))
                                      for c, t in enumerate(HAND_TYPES)},
+                # F1 of each repeat's out-of-fold predictions, averaged over repeats.
+                "type_macro_f1": float(np.mean([macro_f1(kind, p.argmax(1), len(TYPES)) for p in type_runs])),
+                "type_f1": dict(zip(TYPES, np.mean([f1_scores(kind, p.argmax(1), len(TYPES)) for p in type_runs],
+                                                   0).tolist())),
+                "hand_type_macro_f1": float(np.mean([macro_f1(kind[hand], p.argmax(1), len(HAND_TYPES))
+                                                     for p in hand_runs])),
+                "hand_type_f1": dict(zip(HAND_TYPES, np.mean([f1_scores(kind[hand], p.argmax(1), len(HAND_TYPES))
+                                                              for p in hand_runs], 0).tolist())),
                 "grip_mean_error_degrees": float(np.mean([angle_error(p, grip).mean() for p in grip_runs])),
                 "grip_within_45_degrees": float(np.mean([(angle_error(p, grip) <= 45).mean() for p in grip_runs])),
             }
@@ -278,14 +333,17 @@ def main():
             print(json.dumps({"seed": seed, name: {k: v for k, v in seed_results[name].items()
                                                    if not isinstance(v, (dict, list))}}), flush=True)
         # Nulls: the hold_vector probe with labels shuffled across holds, and a constant guess.
-        shuffled_type, shuffled_hand, shuffled_grip = [], [], []
+        # Macro-F1 has no fixed chance level (it depends on the class sizes), so the shuffled probe is its baseline.
+        shuffled_type, shuffled_hand, shuffled_grip, shuffled_type_f1, shuffled_hand_f1 = [], [], [], [], []
         for _ in range(args.shuffles):
             permuted = rng.permutation(kind)
-            shuffled_type.append(balanced_accuracy(permuted, classify(z["hold_vector"], permuted, len(TYPES), rng, 1)[0].argmax(1),
-                                                   len(TYPES)))
+            guess = classify(z["hold_vector"], permuted, len(TYPES), rng, 1)[0].argmax(1)
+            shuffled_type.append(balanced_accuracy(permuted, guess, len(TYPES)))
+            shuffled_type_f1.append(macro_f1(permuted, guess, len(TYPES)))
             hand_permuted = rng.permutation(kind[hand])
-            shuffled_hand.append(balanced_accuracy(hand_permuted, classify(z["hold_vector"][hand], hand_permuted,
-                                                                           len(HAND_TYPES), rng, 1)[0].argmax(1), len(HAND_TYPES)))
+            guess = classify(z["hold_vector"][hand], hand_permuted, len(HAND_TYPES), rng, 1)[0].argmax(1)
+            shuffled_hand.append(balanced_accuracy(hand_permuted, guess, len(HAND_TYPES)))
+            shuffled_hand_f1.append(macro_f1(hand_permuted, guess, len(HAND_TYPES)))
             grip_permuted = rng.permutation(grip)
             shuffled_grip.append(float(angle_error(regress_direction(z["hold_vector"][single], grip_permuted, rng, 1)[0],
                                                    grip_permuted).mean()))
@@ -293,6 +351,7 @@ def main():
         seed_results["null"] = {
             "type_chance": 1 / len(TYPES), "hand_type_chance": 1 / len(HAND_TYPES),
             "type_shuffled": shuffled_type, "hand_type_shuffled": shuffled_hand, "grip_shuffled": shuffled_grip,
+            "type_shuffled_macro_f1": shuffled_type_f1, "hand_type_shuffled_macro_f1": shuffled_hand_f1,
             "grip_constant_mean_direction_error": float(angle_error(mean_direction, grip).mean()),
             "grip_constant_mean_direction": float(mean_direction)}
         results[seed] = seed_results
@@ -317,7 +376,7 @@ def main():
             assert vector.shape[0] == len(per_hold)
 
     names = [*REPRESENTATIONS]
-    summary = {"model": MODEL, "seeds": list(SEEDS), "plot_seed": PLOT_SEED, "types": TYPES, "hand_types": HAND_TYPES,
+    summary = {"model": args.model, "runs": sources, "seeds": list(SEEDS), "plot_seed": PLOT_SEED, "types": TYPES, "hand_types": HAND_TYPES,
                "representations": names, "repeats": args.repeats, "folds": FOLDS, "pca_dims": PCA_DIMS,
                "penalties": PENALTIES, "rows": args.rows, "labels_sha256": labels["sha256"], "by_seed": results}
 
@@ -326,13 +385,20 @@ def main():
         return {"mean": float(np.mean(values)), "std": float(np.std(values, ddof=1)), "values": values}
 
     summary["mean"] = {name: {metric: over_seeds(lambda r: r[name][metric]) for metric in
-                              ("type_balanced_accuracy", "hand_type_balanced_accuracy", "grip_mean_error_degrees",
-                               "grip_within_45_degrees")} for name in names}
+                              ("type_balanced_accuracy", "hand_type_balanced_accuracy", "type_macro_f1",
+                               "hand_type_macro_f1", "grip_mean_error_degrees", "grip_within_45_degrees")}
+                       for name in names}
     summary["mean"]["null"] = {
         "type_shuffled": over_seeds(lambda r: float(np.mean(r["null"]["type_shuffled"]))),
         "type_shuffled_95th": float(np.percentile([v for s in SEEDS for v in results[s]["null"]["type_shuffled"]], 95)),
         "hand_type_shuffled": over_seeds(lambda r: float(np.mean(r["null"]["hand_type_shuffled"]))),
         "hand_type_shuffled_95th": float(np.percentile([v for s in SEEDS for v in results[s]["null"]["hand_type_shuffled"]], 95)),
+        "type_shuffled_macro_f1": over_seeds(lambda r: float(np.mean(r["null"]["type_shuffled_macro_f1"]))),
+        "type_shuffled_macro_f1_95th": float(np.percentile(
+            [v for s in SEEDS for v in results[s]["null"]["type_shuffled_macro_f1"]], 95)),
+        "hand_type_shuffled_macro_f1": over_seeds(lambda r: float(np.mean(r["null"]["hand_type_shuffled_macro_f1"]))),
+        "hand_type_shuffled_macro_f1_95th": float(np.percentile(
+            [v for s in SEEDS for v in results[s]["null"]["hand_type_shuffled_macro_f1"]], 95)),
         "grip_shuffled": over_seeds(lambda r: float(np.mean(r["null"]["grip_shuffled"]))),
         "grip_shuffled_5th": float(np.percentile([v for s in SEEDS for v in results[s]["null"]["grip_shuffled"]], 5)),
         "grip_constant_mean_direction_error": results[SEEDS[0]]["null"]["grip_constant_mean_direction_error"]}
