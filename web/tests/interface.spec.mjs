@@ -442,6 +442,25 @@ test('the hold-label probe figures draw both boards, switch probes and views, an
   await expect(boards.locator('.probe-table tbody tr')).toHaveCount(476);
   for (const view of ['scores', 'projection', 'grip']) await expect(page.locator(`figure[data-chart="probe-${view}"] svg`).first()).toBeVisible();
   await expect(page.locator('figure[data-chart="probe-confusion"] .probe-matrix')).toHaveCount(3);
+  // One model switch moves every switch, and the probes then read the LSTM.
+  const switches = page.locator('.probe-model-switch');
+  await expect(switches).toHaveCount(4);
+  await boards.getByRole('button', { name: 'Hold embedding' }).click();
+  await expect(boards.locator('.probe-board-head strong').nth(1)).toHaveText('Transformer hold embedding probe');
+  await boards.getByRole('button', { name: 'LSTM' }).click();
+  await expect(boards.locator('.probe-board-head strong').nth(1)).toHaveText('LSTM hold embedding probe');
+  await expect(switches.locator('button[aria-pressed="true"]')).toHaveText(['LSTM', 'LSTM', 'LSTM', 'LSTM']);
+  await expect(page.locator('figure[data-chart="probe-confusion"] .probe-matrix strong').first()).toHaveText('LSTM hold embedding');
+  const grip = page.locator('figure[data-chart="probe-grip"]');
+  await expect(grip.locator('.probe-curve')).toHaveCount(6);
+  await expect(grip.locator('.probe-legend')).toContainText('Hold embedding');
+  // The score chart shows both models; macro-F1 has no chance line.
+  const scores = page.locator('figure[data-chart="probe-scores"]');
+  await expect(scores.locator('.probe-ref-label', { hasText: 'chance' })).toHaveCount(2);
+  await scores.getByRole('button', { name: 'Macro-F1' }).click();
+  await expect(scores.locator('.probe-ref-label', { hasText: 'chance' })).toHaveCount(0);
+  await expect(scores.locator('.probe-facet-title').first()).toHaveText('Hand-hold type');
+  await expect(scores.locator('.probe-tick', { hasText: 'macro-F1, 306 holds' })).toHaveCount(1);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   expect(errors).toEqual([]);

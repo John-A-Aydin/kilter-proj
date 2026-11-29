@@ -368,7 +368,7 @@ def main():
                        "type": TYPES[kind[i]], "grip": ";".join(f"{d:g}" for d in hold_labels[i]["grip"]),
                        **{f"uses_{role}": int(counts[i, r]) for r, role in enumerate(ROLE_NAMES)},
                        "context_reads": int(contexts[i]), "pc1": float(projection[i, 0]), "pc2": float(projection[i, 1])}
-                for name in ("position", "usage", "hold_vector", "context"):
+                for name in ("position", "usage", "identity", "hold_vector", "context"):
                     row[f"{name}_type"] = TYPES[int(predictions[name]["type"][i].argmax())]
                     row[f"{name}_type_probability"] = float(predictions[name]["type"][i, kind[i]])
                     row[f"{name}_grip"] = (float(predictions[name]["grip"][single_index[i]]) if i in single_index else "")

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
-import { GENERATION_SERIES, GRADING_METHODS, PROBE_FIGURES, REPOSITORY, TAG_FIGURES, chartData, gradingConfusion, parseCsv, probeData, renderMarkdown, repositoryLink, tagData } from '../experiments-page.mjs';
+import { GENERATION_SERIES, GRADING_METHODS, PROBE_FIGURES, PROBE_MODELS, REPOSITORY, TAG_FIGURES, chartData, gradingConfusion, parseCsv, probeData, renderMarkdown, repositoryLink, tagData } from '../experiments-page.mjs';
 import { niceTicks } from '../src/experiments.mjs';
 import { SCALE_MAX, agreement, cellMix, count } from '../src/grading-figure.mjs';
 import { angleError, shareWithin } from '../src/probes.mjs';
@@ -66,26 +66,39 @@ test('CSV rows parse the same with Windows line endings, as Python writes them',
   assert.deepEqual(parseCsv('a,b\n1,2\n'), [{ a: '1', b: '2' }]);
 });
 
-test('the README places every probe figure, and the probe data covers every hold', async () => {
+test('the README places every probe figure, and the probe data covers every hold for both models', async () => {
   const readme = await readFile(new URL('../../experiments/README.md', import.meta.url), 'utf8');
   for (const view of PROBE_FIGURES) assert.match(readme, new RegExp(`<!-- chart: probe-${view} -->`));
   const data = await probeData();
+  assert.deepEqual(data.modelOrder, PROBE_MODELS.map(([key]) => key));
   assert.equal(data.holds.length, 476);
   assert.equal(new Set(data.holds.map(h => h.id)).size, 476);
+  assert.equal(data.holds.filter(h => h.grip.length === 1).length, 476);
+  const representations = ['position', 'usage', 'identity', 'hold_vector', 'context'];
   for (const hold of data.holds) {
     assert.match(hold.d, /^M[\d.]+,[\d.]+(L[\d.]+,[\d.]+)+Z$/);
     assert.ok(data.types.includes(hold.type));
-    for (const prediction of Object.values(hold.pred)) {
-      assert.ok(data.types.includes(prediction.type) && prediction.p >= 0 && prediction.p <= 1);
-      // Exactly the single-direction holds carry a finite grip prediction.
-      assert.equal(prediction.grip !== null, hold.grip.length === 1);
-      if (prediction.grip !== null) assert.ok(Number.isFinite(prediction.grip));
+    for (const model of data.modelOrder) {
+      assert.ok(hold.pc[model].every(Number.isFinite));
+      assert.deepEqual(Object.keys(hold.pred[model]), representations);
+      for (const prediction of Object.values(hold.pred[model])) {
+        assert.ok(data.types.includes(prediction.type) && prediction.p >= 0 && prediction.p <= 1);
+        assert.ok(Number.isFinite(prediction.grip));
+      }
     }
+    // Position and usage counts do not depend on the model, so their predictions agree.
+    for (const name of ['position', 'usage']) assert.deepEqual(hold.pred.lstm[name], hold.pred.transformer[name]);
   }
-  assert.equal(data.holds.filter(h => h.grip.length === 1).length, 476);
-  for (const name of ['position', 'usage', 'untrained', 'identity', 'hold_vector', 'context']) {
-    assert.equal(data.mean[name].hand_type_balanced_accuracy.values.length, 3);
-    assert.equal(data.handRecall[name].length, 3);
+  for (const model of data.modelOrder) {
+    const { mean, handRecall, handF1, confusion } = data.models[model];
+    for (const name of ['position', 'usage', 'untrained', 'identity', 'hold_vector', 'context']) {
+      for (const metric of ['hand_type_balanced_accuracy', 'hand_type_macro_f1', 'type_balanced_accuracy', 'type_macro_f1', 'grip_mean_error_degrees']) {
+        assert.equal(mean[name][metric].values.length, 3, `${model} ${name} ${metric}`);
+      }
+      assert.equal(handRecall[name].length, 3);
+      assert.equal(handF1[name].length, 3);
+      assert.equal(confusion[name].length, data.types.length);
+    }
   }
 });
 
