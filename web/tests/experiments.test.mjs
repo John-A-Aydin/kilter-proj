@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
 import { GENERATION_SERIES, GRADING_METHODS, PROBE_FIGURES, PROBE_MODELS, attentionData, REPOSITORY, TAG_FIGURES, chartData, gradingConfusion, parseCsv, probeData, renderMarkdown, repositoryLink, tagData } from '../experiments-page.mjs';
+import { percent } from '../src/attention.mjs';
 import { niceTicks } from '../src/experiments.mjs';
 import { SCALE_MAX, agreement, cellMix, count } from '../src/grading-figure.mjs';
 import { angleError, shareWithin } from '../src/probes.mjs';
@@ -80,6 +81,14 @@ test('the attention data has one causal distribution per token, layer and head, 
   assert.deepEqual(fresh.climb.same_holds_as, []);
   const readme = await readFile(new URL('../../experiments/README.md', import.meta.url), 'utf8');
   assert.match(readme, /<!-- chart: attention-climb -->/);
+});
+
+test('attention percentages keep small probabilities visible', () => {
+  assert.equal(percent(0.6496), '65.0%');
+  assert.equal(percent(0.0117), '1.2%');
+  assert.equal(percent(0.001), '0.1%');
+  assert.equal(percent(0.0002), '0.02%');
+  assert.equal(percent(0), '0.0%');
 });
 
 test('axis ticks are round and cover the data', () => {

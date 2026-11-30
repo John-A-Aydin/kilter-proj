@@ -17,6 +17,8 @@ const MEAN = 'mean';
 // Darker means more attention. The square root keeps small weights visible next to large ones.
 const shade = weight => `color-mix(in oklab, var(--probe-learned) ${Math.round(Math.sqrt(weight) * 100)}%, var(--probe-cell))`;
 
+// A probability as a percentage: one decimal, or one significant digit below 0.1%, so 0.0002 reads 0.02%, not 0.0%.
+export const percent = p => `${p >= 0.001 || p === 0 ? (p * 100).toFixed(1) : (p * 100).toPrecision(1)}%`;
 const tokenName = token => token.kind === 'hold' ? `${token.role} ${token.hold}` : token.kind;
 const tokenShort = token => token.kind === 'hold' ? `${ROLE_SHORT[token.role]} ${token.hold}` : token.kind;
 const roleColor = token => token.kind === 'hold' ? ROLE_COLORS[token.role] : 'var(--probe-control)';
@@ -212,9 +214,9 @@ export function renderAttention(figure, spec) {
       prediction.innerHTML = `After <strong>${tokenName(token)}</strong> the model predicts nothing: everything up to SEP is given.`;
       return;
     }
-    const top = predicted.top.map(t => `${tokenName(t)} ${(t.p * 100).toFixed(1)}%`).join(', ');
+    const top = predicted.top.map(t => `${tokenName(t)} ${percent(t.p)}`).join(', ');
     prediction.innerHTML = `After reading <strong>${tokenName(token)}</strong>, the real next token is <strong>${tokenName(predicted.next)}</strong>, `
-      + `which the model gives <strong>${(predicted.p_next * 100).toFixed(1)}%</strong> with the decoding rules. Its three likeliest: ${top}.`;
+      + `which the model gives <strong>${percent(predicted.p_next)}</strong> with the decoding rules. Its three likeliest: ${top}.`;
   }
 
   function drawOverview() {

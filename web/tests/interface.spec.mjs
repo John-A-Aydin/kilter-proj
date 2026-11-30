@@ -455,7 +455,7 @@ test('the attention widget switches modes, layers and heads, and follows the sel
   await expect(widget.locator('.attention-prediction')).toContainText('real next token is finish 1386');
   await widget.getByRole('button', { name: 'From nothing' }).click();
   await widget.locator('.attention-label', { hasText: 'S 1146' }).click();
-  await expect(widget.locator('.attention-prediction')).toContainText('real next token is start 1492');
+  await expect(widget.locator('.attention-prediction')).toContainText('real next token is start 1492, which the model gives 0.02%');
   await widget.getByRole('button', { name: 'Drawing the Priest' }).click();
   await expect(widget.locator('.attention-role-ring')).toHaveCount(14);
   expect(errors).toEqual([]);
