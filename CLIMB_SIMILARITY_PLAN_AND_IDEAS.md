@@ -1,8 +1,68 @@
 # Climb similarity: plan and ideas
 
-Draft, 2026-11-22. Goal: given a climb (real or generated), find the climbs most like it,
-using the pretrained climb transformer, and show that it beats simple baselines on
-benchmarks that don't just reward hold overlap.
+Draft, 2026-11-22; evaluation plan added 2026-11-30. **End goal: semantic climb search.** Given a
+climb (real or generated), find the climbs most like it, using the pretrained climb transformer, and
+show that it beats simple baselines on benchmarks that don't just reward hold overlap.
+
+## Evaluation for semantic search (2026-11-30)
+
+The product question is not "does the model encode similarity?" but "when someone searches from a
+climb, are the top results ones they would call similar?" That shapes the evaluation in four ways.
+
+**1. Report every result twice: all results, and results with hand Jaccard < 0.5.** The site already
+finds near-copies with hand Jaccard ([web/src/similar.mjs](web/src/similar.mjs)), and that works. A
+semantic search earns its place only on what Jaccard can't do: climbs that feel alike on different
+holds. A method that wins only on all results is a slower Jaccard.
+
+**2. Ranking metrics on the top 10.** Users see about ten results, so the headline metrics are
+precision@10 and nDCG@10, not recall@100. Also report diversity (the top 10 shouldn't be ten copies
+of one climb) and hubness (no climb should appear in everyone's top 10), plus the ascent-count
+distribution of results (popularity bias).
+
+**3. Proxy benchmarks choose the finalists; human judgements decide.** The current data supports
+these benchmarks (checked against `data/processed/` on 2026-11-30):
+
+| Signal | Size | Independent of hold overlap? | Use |
+| --- | --- | --- | --- |
+| Difficulty at the same angle (B3) | every climb; `difficulty_average` is continuous | Yes | Largest and cleanest. Measures difficulty, not style. |
+| Style tags (B2) | 16,946 climbs with at least one of 21 tags | Partly (some tags follow hold types) | Lift per tag, also on low-overlap neighbours |
+| Setter references (B6) | 223 cued pairs, about 80 with little hold overlap | Mixed | The only direct "these are alike" ground truth; hand-check first |
+| Named variants (B1) | 131 true variants | No | Sanity check: don't lose to Jaccard |
+| Perturbations (B4) | unlimited | Controlled | Same-type vs different-type swap gap: does it see more than shared holds? |
+| Human relevance (B5) | none yet | Yes | Final gate for the best 2–3 methods |
+
+Order of weight: B3 as the headline, then B2, B4, B6, B1, and B5 for the finalists. The final gate
+is **pooled relevance judgements**, the standard evaluation for a search engine: about 100 query
+climbs, the top 10 of each finalist pooled, each result rated by climbers as not, somewhat or very
+similar, giving nDCG@10 per method. That is roughly 100 queries × 20–30 results, a few hours spread
+over 3–5 climbers. The hold labeler ([web/label.html](web/label.html)) is a natural base for the
+rating page.
+
+**4. Queries are not only real climbs.** The site generates climbs, and "find real climbs like this
+generated one" is an obvious use. Generated climbs have no grade, tags or ascents, so the search must
+work from holds alone. The tag-conditioned model gives a free test: generate climbs with one tag on
+(`pinch`, `campus`, `traverse`…), search with them, and measure that tag's lift among the results.
+
+**Grade and angle are filters, not similarity.** A search will usually come with a constraint ("this
+style, at my grade", "at another angle"). Apply grade and angle as filters on the results, so B3
+checks that results respect the filter, rather than defining similarity.
+
+**Checked and ruled out:**
+
+- **Angle response.** Whether a climb gets harder with angle faster or slower than usual is not a
+  stable property at current ascent counts. Of 6,798 climbs with 5+ ascents at 3+ angles, pairs
+  with the same hand holds and different feet correlate at 0.02 (134 pairs), the same as random
+  pairs of similar difficulty (0.00), and a climb's slope from half its angles predicts the other
+  half's at only 0.34. Not a benchmark.
+- **Matching climb names in descriptions without a cue.** 56,604 matches, nearly all coincidences,
+  because many climb names are everyday phrases ("no matching", "heel hook start").
+- **Same setter or same first ascensionist.** 1,674 setters and 1,495 first ascensionists have 20+
+  climbs, but both are confounded with grade and with reused holds. Diagnostic only.
+
+**Data to export.** `description`, `created_at`, `fa_username` and `difficulty_average` exist only in
+the local, uncommitted `data/processed/`. For reproducible benchmarks, commit what they need under
+`data/training/`: the hand-checked reference pairs and a `difficulty_average` column per climb–angle
+row. Style tags are already exported.
 
 ## 1. What "similar" should mean
 
@@ -112,12 +172,33 @@ counts shared holds can't tell them apart.
 
 ### B5. Human judgements (the real target, small)
 
-Blinded triplets: an anchor and two candidates, "Which climbs more like the anchor?" or "neither".
-Candidates come from two different methods' top-5, shown in random order. 100–200 triplets from
-3–5 climbers (the people in [kevin_notes.md](kevin_notes.md)) is enough to separate methods that
-differ clearly. Report the win rate per method pair and inter-rater agreement (Fleiss' κ).
-Do this after B1–B4, comparing only the 2–3 best methods. A "Which is more similar?" page in
-`web/` would make it easy to collect, and should store raw answers with rater IDs.
+Pooled relevance judgements, as for any search engine: about 100 query climbs (validation, mixed
+grades and angles, some generated), the top 10 of each finalist pooled and shown in random order
+without saying which method found them, and each result rated not / somewhat / very similar by 3–5
+climbers (the people in [kevin_notes.md](kevin_notes.md)). Report nDCG@10 and precision@10 per
+method, with bootstrap intervals over queries and inter-rater agreement (Krippendorff's α). Pooling
+lets each judged result score every method that returned it, and results nobody judged count as not
+relevant. Triplets ("which of these two is more like the anchor?") are a cheaper fallback for
+comparing two methods. Do this after B1–B4 and B6, for the 2–3 best methods only. A rating page in
+`web/` should store raw answers with rater IDs.
+
+### B6. Setter references (direct ground truth, small)
+
+Some descriptions say outright that a climb is like another: "Inspired by 'Bad Girls Club Top'",
+"eliminate of Priest Drawn", "Very similar to my v10 called smack talking just easier". A reference
+counts when the description names another climb (multi-word name of 12+ characters, mentioned in
+at most 5 descriptions, naming one climb) with one of these cues in the 40 characters before it: *inspired by, based on,
+version of, variation of, variant of, mirror of, mirrored, replica, tribute to, remix of, mix of,
+homage to, extension of, eliminate of, sit start to/of, easier, harder, like, reminiscent of,
+similar to*. That finds **223 pairs**: 43% share at least half their hand holds (eliminates, sit
+starts), and 36% share less than a fifth. The low-overlap ones (about 80) are the "same feel,
+different holds" case no other benchmark captures directly.
+
+It needs a hand check: some references point to climbs on other boards that share a Kilter climb's
+name ("inspired by TB 'The Lone Foot'"), or to a phrase that happens to be a climb name ("a local
+outdoor boulder"). After checking, commit the pairs (`data/similarity/references.csv`, with the
+rule and each pair's verdict) and report recall@10, recall@100 and MRR, split by overlap, with
+bootstrap intervals: with about 80 low-overlap pairs, they will be wide.
 
 ### Diagnostic (not a benchmark)
 
@@ -259,23 +340,25 @@ features is enough, and the website lookup should stay as it is.
 
 ## 9. Suggested order
 
-1. Build the benchmark data: variant pairs (with a hand-checked sample), tag sets, perturbation
-   generator. Commit the pair list. *(~1 day)*
+1. Build the benchmark data: variant pairs (with a hand-checked sample), the 223 setter references
+   (all hand-checked), tag sets, the `difficulty_average` export, and the perturbation generator.
+   Commit the pair lists. *(~1–2 days)*
 2. Baselines 0–5 and the benchmark harness, with results on validation. *(~1–2 days)*
 3. Frozen model embeddings (5a), all pooling/layer/whitening options, plus the untrained control.
    *(~1 day)*
 4. Diagnostics: how much the model's neighbours overlap with Jaccard's, per band. Decide whether 5b or 5c is worth it.
 5. Predicted-hold profile (5b.1). Cross-completion reranking only if 5a looks promising.
-6. Small human triplet study for the best 2–3 methods.
+6. Pooled relevance judgements (B5) for the best 2–3 methods.
 7. Write up in `experiments/README.md`, open test once, and add to the website if it wins.
 
 ## 10. Open questions
 
-- Which product question matters most: "same style on different holds" or "what to climb next"?
-  That decides whether B2 or B3 is the primary metric.
-- Should similarity be angle-aware by default?
+- What should the search show by default: climbs of the same style on different holds, or what
+  to climb next? That decides whether B2 or B3 is the headline metric.
+- Angle and grade: proposed as filters on the results rather than part of similarity (see the
+  evaluation section); confirm.
 - Feet: the website ignores them. Should the learned similarity also ignore them (hand-only pooling),
   or are feet part of style (heel hooks, body tension)?
 - Does the raw Kilter data have per-user ascent logs? If so, "climbers who sent A also sent B"
-  co-occurrence would be the best overlap-independent ground truth there is. The committed data
-  only has ascent counts.
+  co-occurrence would be the best overlap-independent ground truth there is. The local data has
+  only ascent counts and each climb's first ascensionist.
