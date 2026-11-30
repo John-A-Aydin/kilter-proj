@@ -41,6 +41,9 @@ METHODS = (
     ("transformer", None, f"Transformer (`{REFERENCE}`)"),
     ("lstm", "lstm_generator", "LSTM"),
     ("xgboost", "xgboost_generator", "XGBoost"),
+    # GenClimb, a published generator, retrained on this split (experiments/genclimb_baseline.py): folder:version.
+    ("genclimb", "genclimb_baseline:genclimb", "GenClimb, as published (no angle)"),
+    ("genclimb_angle", "genclimb_baseline:genclimb_angle", "GenClimb with the angle"),
 )
 # kilter.quality's method names for the transformer's own report.
 QUALITY_NAMES = {"real": "real", "scratch": "v2_scratch", "scratch_unconstrained": "v2_scratch_unconstrained",
@@ -80,8 +83,14 @@ def check_reproduces_quality_report(run, evaluation):
 
 
 def baseline_evaluations(folder):
-    """The baseline's per-seed evaluations, from its run folders (summary.json lists them)."""
+    """The baseline's per-seed evaluations, from its run folders (summary.json lists them).
+
+    ``folder:version`` reads one version of a script that trains several (GenClimb's).
+    """
+    folder, _, version = folder.partition(":")
     summary = json.loads((ROOT / "results" / folder / "summary.json").read_text())
+    if version:
+        summary = {"chosen": summary["versions"][version]["config"], "runs": summary["versions"][version]["runs"]}
     evaluations = {}
     for record in summary["runs"]:
         for split in SPLITS:
@@ -101,8 +110,13 @@ def flatten(evaluation):
     """Every reported number of one evaluation, by dotted name."""
     numbers = {}
     likelihood = evaluation["likelihood"]
+    if "selection_nll_rules" not in likelihood:
+        # GenClimb is scored from nothing only, with its real grade.
+        numbers["likelihood.real.scratch_rules"] = likelihood["scratch"]["nll_rules"]
+        numbers["likelihood.real.scratch"] = likelihood["scratch"]["nll_per_climb"]
+        likelihood = {}
     for grade, block in (("real", likelihood), ("null", likelihood.get("null_grade"))):
-        if block is None:
+        if not block:
             continue
         numbers[f"likelihood.{grade}.selection_nll_rules"] = block["selection_nll_rules"]
         numbers[f"likelihood.{grade}.selection_nll"] = block["selection_nll"]
@@ -111,8 +125,9 @@ def flatten(evaluation):
             numbers[f"likelihood.{grade}.{mode}"] = block[mode]["nll_per_climb"]
             numbers[f"likelihood.{grade}.{mode}_token_accuracy"] = block[mode]["token_accuracy"]
     for method, block in evaluation["samples"].items():
-        for check in SAMPLE_CHECKS:
-            numbers[f"samples.{method}.{check}"] = block[check]
+        for check in (*SAMPLE_CHECKS, "well_formed"):
+            if check in block:
+                numbers[f"samples.{method}.{check}"] = block[check]
     return numbers
 
 
@@ -151,7 +166,7 @@ def main():
                                          "grade": int(grade), **{s: values[s] for s in ("count", *STATISTICS)}})
             means = {name: value["mean"] for name, value in block[split].items() if value}
             comparison.append({"model": key, "split": split, **{
-                name: round(means[name], 4) for name in (
+                name: round(means[name], 4) if name in means else "" for name in (
                     "likelihood.real.selection_nll_rules", *(f"likelihood.real.{m}_rules" for m in LIKELIHOOD_MODES),
                     *(f"likelihood.real.{m}" for m in LIKELIHOOD_MODES), "likelihood.null.selection_nll_rules",
                     "samples.scratch.legacy_valid_v1", "samples.scratch.starts_below_finishes",

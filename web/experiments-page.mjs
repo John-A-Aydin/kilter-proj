@@ -223,13 +223,21 @@ function boardHold(id, x, y, outlines) {
 const boardOutlines = async () =>
   JSON.parse(await readFile(path.join(web, 'public/vendor/boardsesh/kilter-original-12x12.json'), 'utf8')).outlines;
 
-// The attention widget's data: experiments/attention_climb.py's output, with every board hold's outline.
-export const ATTENTION_CLIMB = 'results/attention_climb/drawing_the_priest_40.json';
+// The attention widget's data: experiments/attention_climb.py's output for each climb, with every
+// board hold's outline. The widget shows the first climb and offers the others.
+export const ATTENTION_CLIMBS = ['results/attention_climb/drawing_the_priest_40.json',
+  'results/attention_climb/digital_discomfort_45.json'];
 export async function attentionData(root = repo) {
-  const data = JSON.parse(await readFile(path.join(root, ATTENTION_CLIMB), 'utf8'));
+  const files = await Promise.all(ATTENTION_CLIMBS.map(async file => JSON.parse(await readFile(path.join(root, file), 'utf8'))));
+  const [first] = files;
+  // One model and one board, shared by every climb.
+  for (const [i, data] of files.entries()) {
+    if (data.model.checkpoint_sha256 !== first.model.checkpoint_sha256) throw new Error(`${ATTENTION_CLIMBS[i]} was read by another model`);
+    if (JSON.stringify(data.board) !== JSON.stringify(first.board)) throw new Error(`${ATTENTION_CLIMBS[i]} has another board`);
+  }
   const outlines = await boardOutlines();
-  return { kind: 'attention', model: data.model, climb: data.climb, modes: data.modes,
-    board: data.board.map(hold => boardHold(hold.id, hold.x, hold.y, outlines)) };
+  return { kind: 'attention', model: first.model, climbs: files.map(data => ({ climb: data.climb, modes: data.modes })),
+    board: first.board.map(hold => boardHold(hold.id, hold.x, hold.y, outlines)) };
 }
 
 // Representations with a held-out prediction for every hold in holds.csv.

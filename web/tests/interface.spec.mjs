@@ -445,6 +445,19 @@ test('the attention widget switches modes, layers and heads, and follows the sel
   await expect(widget.getByRole('group', { name: 'Head', exact: true }).locator('button[aria-pressed="true"]')).toHaveText('6');
   await widget.getByRole('button', { name: 'All', exact: true }).click();
   await expect(widget.locator('.attention-thumb.selected')).toHaveCount(6);
+  // The second climb, set after the training data: its own caption, holds and tokens.
+  await widget.getByRole('button', { name: 'Digital Discomfort' }).click();
+  await expect(widget.locator('figcaption')).toContainText('Digital Discomfort, 45°, V6');
+  await expect(widget.locator('figcaption')).toContainText('set on November 22, 2026');
+  await expect(widget.locator('.attention-role-ring')).toHaveCount(13);
+  await expect(widget.locator('.attention-label text.given')).toHaveCount(4);
+  await expect(widget.locator('.probe-board-head strong')).toHaveText('Reading hand 1339');
+  await expect(widget.locator('.attention-prediction')).toContainText('real next token is finish 1386');
+  await widget.getByRole('button', { name: 'From nothing' }).click();
+  await widget.locator('.attention-label', { hasText: 'S 1146' }).click();
+  await expect(widget.locator('.attention-prediction')).toContainText('real next token is start 1492');
+  await widget.getByRole('button', { name: 'Drawing the Priest' }).click();
+  await expect(widget.locator('.attention-role-ring')).toHaveCount(14);
   expect(errors).toEqual([]);
 });
 

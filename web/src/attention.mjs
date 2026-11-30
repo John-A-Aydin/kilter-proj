@@ -1,6 +1,7 @@
-// The attention widget on experiments.html: how the website's model reads one climb.
-// experiments-page.mjs embeds results/attention_climb/<climb>.json (experiments/attention_climb.py) as
-// a chart of kind "attention"; experiments.mjs calls renderAttention for <figure data-chart="attention-climb">.
+// The attention widget on experiments.html: how the website's model reads a climb.
+// experiments-page.mjs embeds results/attention_climb/<climb>.json (experiments/attention_climb.py) for
+// each climb as a chart of kind "attention"; experiments.mjs calls renderAttention for
+// <figure data-chart="attention-climb">. With more than one climb, a control switches between them.
 //
 // The heatmap is one layer and head (or their mean): row i is the token just read, and its cells are
 // how much it attends to each earlier token. The board shows the same row on the climb: the hold just
@@ -35,19 +36,35 @@ function matrix(mode, layer, head) {
   return out.map(row => row.map(w => w / count));
 }
 
+// Why the model has not trained on this climb, or that it has.
+function provenance(climb) {
+  if (climb.split === 'new') {
+    const day = new Date(climb.created).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+    return `This climb was set on ${day}, after the catalogue the model was trained on, so the model has never seen it.`;
+  }
+  if (climb.split === 'train') return 'This climb is in the training split, so the model trained on it.';
+  return `This climb is in the ${climb.split} split, so the model never trained on it.`;
+}
+
 export function renderAttention(figure, spec) {
-  const { climb, model } = spec;
-  const state = { mode: 'scratch', layer: 0, head: 1, query: null };
+  const { model } = spec;
+  const state = { climb: 0, mode: 'scratch', layer: 0, head: 1, query: null };
+  const current = () => spec.climbs[state.climb];
   figure.classList.add('probe-figure', 'attention-figure');
   figure.replaceChildren();
-  caption(figure, `How the model reads ${climb.name}, ${climb.angle}°, ${climb.grade}`,
-    `Attention in ${model.name} (seed ${model.seed}), the model this website runs: ${model.layers} layers of ${model.heads} heads. `
-    + `This climb is in the ${climb.split} split, so the model never trained on it. Each row is the token just read; `
-    + 'its cells are how much it looks at each earlier token before predicting the next one. Click a row, a hold or a head, or use the arrow keys.');
-  const mode = () => spec.modes[state.mode];
+  caption(figure, '', '');
+  const [captionTitle, captionText] = figure.querySelector('figcaption').children;
+  const mode = () => current().modes[state.mode];
   const layerOptions = [...Array(model.layers).keys()].map(l => [l, `${l + 1}`]).concat([[MEAN, 'All']]);
   const headOptions = [...Array(model.heads).keys()].map(h => [h, `${h + 1}`]).concat([[MEAN, 'Mean']]);
   const controls = html('div', { class: 'probe-controls' });
+  const climbControl = segmented('Climb', spec.climbs.map(({ climb }, i) => [i, climb.name]), state.climb, value => {
+    state.climb = Number(value);
+    state.query = null;
+    drawClimb();
+    draw();
+  });
+  if (spec.climbs.length > 1) controls.append(climbControl);
   const modeControl = segmented('Climb given', MODES, state.mode, value => { state.mode = value; state.query = null; draw(); });
   const layerControl = segmented('Layer', layerOptions, state.layer, value => { state.layer = value; draw(); });
   const headControl = segmented('Head', headOptions, state.head, value => { state.head = value; draw(); });
@@ -60,25 +77,37 @@ export function renderAttention(figure, spec) {
   const boardHead = html('div', { class: 'probe-board-head' });
   const boardTitle = html('strong'), boardNote = html('span');
   boardHead.append(boardTitle, boardNote);
-  const board = svg('svg', { viewBox: '0 0 1080 1170', role: 'img', 'aria-label': `${climb.name} on the board, with the selected token's attention` });
+  const board = svg('svg', { viewBox: '0 0 1080 1170', role: 'img' });
   svg('rect', { width: 1080, height: 1170, fill: 'var(--probe-board)' }, board);
   // Halos sit under the holds so they never hide a hold's color; lines and the ring of the hold just read go on top.
   const haloLayer = svg('g', {}, board), holdLayer = svg('g', {}, board), ringLayer = svg('g', {}, board);
   const lineLayer = svg('g', {}, board), markLayer = svg('g', {}, board);
   const byId = new Map(spec.board.map(hold => [hold.id, hold]));
-  const climbHolds = new Map(climb.holds.map(h => [h.hold, h.role]));
-  for (const hold of spec.board) {
+  const paths = spec.board.map(hold => {
     const path = svg('path', { d: hold.d, class: 'probe-hold' }, holdLayer);
-    if (climbHolds.has(hold.id)) {
-      path.style.fill = ROLE_COLORS[climbHolds.get(hold.id)];
+    path.addEventListener('click', () => {
+      const index = mode().tokens.findIndex(t => t.hold === hold.id);
+      if (index >= 0) select(index);
+    });
+    return path;
+  });
+  // The parts that belong to the climb shown: caption, hold colors and rings.
+  function drawClimb() {
+    const { climb } = current();
+    captionTitle.textContent = `How the model reads ${climb.name}, ${climb.angle}°, ${climb.grade}`;
+    captionText.textContent = `Attention in ${model.name} (seed ${model.seed}), the model this website runs: ${model.layers} layers of ${model.heads} heads. `
+      + `${provenance(climb)} Each row is the token just read; `
+      + 'its cells are how much it looks at each earlier token before predicting the next one. Click a row, a hold or a head, or use the arrow keys.';
+    board.setAttribute('aria-label', `${climb.name} on the board, with the selected token's attention`);
+    const climbHolds = new Map(climb.holds.map(h => [h.hold, h.role]));
+    ringLayer.replaceChildren();
+    spec.board.forEach((hold, i) => {
+      const role = climbHolds.get(hold.id);
+      paths[i].style.fill = role ? ROLE_COLORS[role] : 'var(--probe-idle)';
+      paths[i].classList.toggle('attention-climb-hold', Boolean(role));
       // A ring in the role's color, as the climb tool and the Kilter app mark a climb's holds.
-      svg('circle', { cx: hold.cx, cy: hold.cy, r: 30, class: 'attention-role-ring', stroke: ROLE_COLORS[climbHolds.get(hold.id)] }, ringLayer);
-      path.classList.add('attention-climb-hold');
-      path.addEventListener('click', () => {
-        const index = mode().tokens.findIndex(t => t.hold === hold.id);
-        if (index >= 0) select(index);
-      });
-    } else path.style.fill = 'var(--probe-idle)';
+      if (role) svg('circle', { cx: hold.cx, cy: hold.cy, r: 30, class: 'attention-role-ring', stroke: ROLE_COLORS[role] }, ringLayer);
+    });
   }
   const specials = html('div', { class: 'attention-specials' });
   const prediction = html('div', { class: 'attention-prediction' });
@@ -217,6 +246,7 @@ export function renderAttention(figure, spec) {
 
   function draw() {
     if (state.query === null || state.query >= mode().tokens.length) state.query = defaultQuery();
+    syncSegment(climbControl, state.climb);
     syncSegment(modeControl, state.mode);
     syncSegment(layerControl, state.layer);
     syncSegment(headControl, state.head);
@@ -226,5 +256,6 @@ export function renderAttention(figure, spec) {
     drawPrediction();
     drawOverview();
   }
+  drawClimb();
   responsive(heatPlot, next => { width = next; draw(); });
 }
