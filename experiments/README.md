@@ -12,7 +12,8 @@ repository root.
 | [`final_test.py`](final_test.py) | How do the models chosen on validation score on test? Opens a test set once, on record. | `results/final_test/` |
 | [`lstm_generator.py`](lstm_generator.py) | How well does an LSTM generate climbs, with the transformer's task, data, recipe and decoding rules? | [`results/lstm_generator/`](../results/lstm_generator/) |
 | [`xgboost_generator.py`](xgboost_generator.py) | How well do gradient-boosted trees generate climbs, on the same task and data and with the same decoding rules? | [`results/xgboost_generator/`](../results/xgboost_generator/) |
-| [`generation_baselines.py`](generation_baselines.py) | How do the two compare with the transformer, scored by the same code? | [`results/generation_baselines/`](../results/generation_baselines/) |
+| [`genclimb_baseline.py`](genclimb_baseline.py) | How does GenClimb, a published Kilter climb generator, do when retrained on the same split and scored the same way? | [`results/genclimb_baseline/`](../results/genclimb_baseline/) |
+| [`generation_baselines.py`](generation_baselines.py) | How do these baselines compare with the transformer, scored by the same code? | [`results/generation_baselines/`](../results/generation_baselines/) |
 | [`hold_embeddings.py`](hold_embeddings.py) | What does the chosen model learn about holds in each role? | [`results/hold_embeddings/`](../results/hold_embeddings/) |
 | [`tag_conditioning.py`](tag_conditioning.py) | Does conditioning on style tags from climb names and descriptions help the model, and does turning a tag on change what it sets? | [`results/tag_conditioning/`](../results/tag_conditioning/) |
 | [`attention_climb.py`](attention_climb.py) | Where does the website's model look when it reads a climb: Drawing the Priest, and Digital Discomfort, set after the training data was collected? | [`results/attention_climb/`](../results/attention_climb/) |
@@ -327,6 +328,91 @@ transformer's architecture adds the last 0.4 nats per climb, with fewer paramete
 | XGBoost | 2.4 hours (4 runs, one failed), one at a time | 50 minutes, almost all of it the hold head (about 2,200 rounds) |
 
 Scoring one seed on one split, likelihood and samples together, takes 1 to 3 minutes for each model.
+
+### GenClimb, a published generator, retrained on this split
+
+```bash
+.venv/bin/python experiments/genclimb_baseline.py   # trains both versions on seeds 42-44, then scores them
+```
+
+[GenClimb](https://github.com/dotmstfa/GenClimb) is a published Kilter climb generator (by Mustafa,
+under a non-commercial MIT license; its trained model is
+[on Hugging Face](https://huggingface.co/stfamod/genclimb-large-quantized)). It is a
+sequence-to-sequence transformer: an encoder reads the board and the grade, and a decoder writes the
+climb as `p<placement> r<role>` token pairs, in the order the Kilter database stores a climb's holds
+(by placement id). The published model was trained on a different set of climbs (at least 5
+ascents, quality 2.6 or more, several board sizes, with each climb repeated once per size), with the
+first 90% in database order for training, and it is quantized to 8 bits. So its own weights cannot
+be scored on this split; [`genclimb_model.py`](genclimb_model.py) reimplements it from its training
+script and [`genclimb_baseline.py`](genclimb_baseline.py) retrains it on exactly the rows and split of
+`null_rule_16`.
+
+Everything about the model and its training is GenClimb's "large" configuration, with no search:
+5 encoder and 5 decoder layers, width 512, 4 heads, feed-forward 1024, dropout 0.15, post-norm, one
+shared embedding scaled by √512 with sinusoidal positions, Adam (not AdamW) at learning rate 1e-4
+with weight decay 0.0125, batch 32, 8 epochs, no schedule (26.8M parameters). Its published configs
+spell the weight decay key `weigh_decay`, which its script cannot read, so the value comes from its
+model card. Only the vocabulary is this project's: its 476 holds, the four Kilter role codes, V
+grades V0 to V16, and its one board. As for every model here, each run keeps the epoch with the
+lowest validation nats per climb (GenClimb keeps its last epoch). Two versions are trained:
+
+- **`genclimb`**, as published: the source is the board and the V grade. GenClimb has no angle input.
+- **`genclimb_angle`**: the wall angle added to the source as one more token, so it is conditioned
+  like every other model here.
+
+**The same decoding rules, carried over.** GenClimb's own site samples with no rules and retries
+when a climb fails a check. Here the transformer's rules are carried over to GenClimb's sequences:
+holds by increasing placement id (the counterpart of canonical order, which every GenClimb training
+climb follows), a role after each hold, at most 2 starts and 2 finishes, EOS only after a start and a
+finish, at most 40 holds, and the same lookahead that keeps a missing start or finish placeable. All
+303,547 training climbs pass these rules, so like the transformer's they remove only continuations
+that no training climb has. GenClimb cannot be given part of a climb, so only the from-nothing mode
+is scored.
+
+Test, from nothing, mean ± standard deviation over seeds 42, 43 and 44. Likelihood is nats per
+climb; the samples are 459 per seed at kilter.quality's grade and angle cells, with the decoding
+rules except in the last column. "Holds drop" is mean holds at V2 minus at V11:
+
+| Model | With rules | Without rules | `legacy_valid_v1` | Starts below finishes | A foot-only hold | Holds drop | Schema-valid without rules |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Real test climbs | | | 96.1% | 99.2% | 96.7% | 2.18 | |
+| Transformer (`null_rule_16`) | 44.58 ± 0.07 | — | 94.0% | 99.1% | 94.5% | 2.68 | — |
+| LSTM | 44.96 ± 0.02 | — | 94.4% | 98.9% | 95.3% | 2.71 | — |
+| XGBoost | 48.01 ± 0.02 | 48.36 ± 0.03 | 96.3% | 99.6% | 96.5% | 1.45 | 91.1% |
+| GenClimb, as published | 55.66 ± 0.26 | 58.18 ± 0.47 | 93.3% | 97.1% | 95.7% | 0.57 | 59.7% |
+| GenClimb with the angle | 55.91 ± 0.49 | 58.46 ± 0.60 | 95.3% | 97.5% | 97.4% | 0.01 | 61.0% |
+
+The transformer and the LSTM are trained with the rules in the loss, so their rules-off numbers
+mean nothing (see [above](#results)).
+
+**GenClimb is far behind every other generator here.** With the decoding rules it scores 55.7 nats
+per climb, 11.1 behind the transformer and 7.7 behind the trees. Without them it scores 58.2, also
+behind the original small [baseline](../docs/baseline.md) (50.45 without rules), which reads holds in
+the same order. Its samples are structurally sound with the rules: 93% to 95% pass the version 1
+checks, against 96% of real climbs. Without them, 89% are well formed and 60% schema-valid; its own
+site rejects such climbs and samples again.
+
+**It barely responds to the grade.** Real climbs lose 2.2 holds from V2 to V11; the transformer's
+samples lose 2.7, GenClimb's 0.6, and the version with the angle none. The model does read its
+source: on 6,000 validation climbs (seed 43), giving every climb a grade 6 off costs 0.9 nats per
+climb (1.2 with the angle), and the encoder's output differs strongly between V2 and V11. A wrong
+angle costs only 0.15 nats, which is why adding the angle changes nothing.
+
+**Why it falls short is not tested here.** Validation stops improving by epoch 3 or 4, at 58 to 59.5
+nats without rules, with the training loss level with it, so more epochs would not close the gap.
+Likely causes are its recipe (a constant learning rate of 1e-4 with no warmup or decay, on a 10-layer
+post-norm encoder-decoder) and its format (a hold and its role as two tokens, no hold geometry, and
+an output layer not tied to the embeddings), against the transformer's 2.86M parameters, geometry
+features, rule loss and schedule.
+
+Caveats:
+
+- This is GenClimb's method retrained on this data, not its published weights, which were trained on
+  other climbs and board sizes and are quantized.
+- Weight decay 0.0125 comes from the model card, since the published configs misspell the key.
+- GenClimb keeps its last epoch; here, as for every model, the best validation epoch is kept.
+- The best epochs vary a lot between seeds (4 to 8), and the seed spread is larger than for the
+  other models (0.26 to 0.49 nats).
 
 ### Caveats
 

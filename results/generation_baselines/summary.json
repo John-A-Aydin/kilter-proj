@@ -1,6 +1,1802 @@
 {
   "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
   "methods": {
+    "genclimb": {
+      "chosen": {
+        "angle": false,
+        "batch_size": 32,
+        "dim": 512,
+        "dropout": 0.15,
+        "epochs": 8,
+        "ff_dim": 1024,
+        "layer_norm_eps": 1e-05,
+        "learning_rate": 0.0001,
+        "name": "genclimb",
+        "num_heads": 4,
+        "num_layers": 5,
+        "weight_decay": 0.0125
+      },
+      "label": "GenClimb, as published (no angle)",
+      "results": "results/genclimb_baseline:genclimb/",
+      "test": {
+        "likelihood.real.scratch": {
+          "max": 58.59523358378614,
+          "mean": 58.17936772947042,
+          "min": 57.662288898983434,
+          "std": 0.47463617238310946,
+          "values": [
+            58.59523358378614,
+            57.662288898983434,
+            58.28058070564168
+          ]
+        },
+        "likelihood.real.scratch_rules": {
+          "max": 55.918374657990725,
+          "mean": 55.656385965801256,
+          "min": 55.40342214371796,
+          "std": 0.25759485476089233,
+          "values": [
+            55.918374657990725,
+            55.40342214371796,
+            55.64736109569509
+          ]
+        },
+        "samples.scratch.constraint_satisfied": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.distinct": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.ended_with_eos": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.explicit_feet_present": {
+          "max": 0.966804979253112,
+          "mean": 0.9571230982019364,
+          "min": 0.941908713692946,
+          "std": 0.013338382795287644,
+          "values": [
+            0.966804979253112,
+            0.941908713692946,
+            0.9626556016597511
+          ]
+        },
+        "samples.scratch.finishes_1_2": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.holds_drop_V2_to_V11": {
+          "max": 1.0172825887111596,
+          "mean": 0.5702028559171411,
+          "min": 0.3360911932340507,
+          "std": 0.38732670768111593,
+          "values": [
+            0.3360911932340507,
+            1.0172825887111596,
+            0.35723478580621304
+          ]
+        },
+        "samples.scratch.legacy_valid_v1": {
+          "max": 0.941908713692946,
+          "mean": 0.9329183955739973,
+          "min": 0.921161825726141,
+          "std": 0.01064647601544999,
+          "values": [
+            0.941908713692946,
+            0.921161825726141,
+            0.9356846473029046
+          ]
+        },
+        "samples.scratch.no_repeated_hold": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.novel_hand_set_vs_train": {
+          "max": 1.0,
+          "mean": 0.9979253112033195,
+          "min": 0.995850622406639,
+          "std": 0.0020746887966804906,
+          "values": [
+            1.0,
+            0.9979253112033195,
+            0.995850622406639
+          ]
+        },
+        "samples.scratch.novel_vs_train": {
+          "max": 1.0,
+          "mean": 0.9986168741355463,
+          "min": 0.9979253112033195,
+          "std": 0.0011978221352481819,
+          "values": [
+            1.0,
+            0.9979253112033195,
+            0.9979253112033195
+          ]
+        },
+        "samples.scratch.schema_valid": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.starts_1_2": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.starts_below_finishes": {
+          "max": 0.975103734439834,
+          "mean": 0.970954356846473,
+          "min": 0.9688796680497925,
+          "std": 0.003593466405744546,
+          "values": [
+            0.9688796680497925,
+            0.975103734439834,
+            0.9688796680497925
+          ]
+        },
+        "samples.scratch.well_formed": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.constraint_satisfied": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.distinct": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.ended_with_eos": {
+          "max": 0.9045643153526971,
+          "mean": 0.8872752420470262,
+          "min": 0.8589211618257261,
+          "std": 0.024751770633711354,
+          "values": [
+            0.8589211618257261,
+            0.9045643153526971,
+            0.8983402489626556
+          ]
+        },
+        "samples.scratch_unconstrained.explicit_feet_present": {
+          "max": 0.9854771784232366,
+          "mean": 0.970954356846473,
+          "min": 0.9439834024896265,
+          "std": 0.02338055533108849,
+          "values": [
+            0.9854771784232366,
+            0.9439834024896265,
+            0.983402489626556
+          ]
+        },
+        "samples.scratch_unconstrained.finishes_1_2": {
+          "max": 0.9585062240663901,
+          "mean": 0.9218533886583679,
+          "min": 0.8858921161825726,
+          "std": 0.03631199334114824,
+          "values": [
+            0.921161825726141,
+            0.9585062240663901,
+            0.8858921161825726
+          ]
+        },
+        "samples.scratch_unconstrained.holds_drop_V2_to_V11": {
+          "max": 1.5628792057363476,
+          "mean": 1.3328736900165463,
+          "min": 1.141386284243426,
+          "std": 0.2133701111040579,
+          "values": [
+            1.5628792057363476,
+            1.2943555800698654,
+            1.141386284243426
+          ]
+        },
+        "samples.scratch_unconstrained.legacy_valid_v1": {
+          "max": 0.5995850622406639,
+          "mean": 0.5636237897648686,
+          "min": 0.5414937759336099,
+          "std": 0.031418580059752545,
+          "values": [
+            0.549792531120332,
+            0.5995850622406639,
+            0.5414937759336099
+          ]
+        },
+        "samples.scratch_unconstrained.no_repeated_hold": {
+          "max": 0.7904564315352697,
+          "mean": 0.7793914246196404,
+          "min": 0.7676348547717843,
+          "std": 0.011426494911381913,
+          "values": [
+            0.7800829875518672,
+            0.7676348547717843,
+            0.7904564315352697
+          ]
+        },
+        "samples.scratch_unconstrained.novel_hand_set_vs_train": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.novel_vs_train": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.schema_valid": {
+          "max": 0.6431535269709544,
+          "mean": 0.5968188105117566,
+          "min": 0.5705394190871369,
+          "std": 0.04024753672738998,
+          "values": [
+            0.5705394190871369,
+            0.6431535269709544,
+            0.5767634854771784
+          ]
+        },
+        "samples.scratch_unconstrained.starts_1_2": {
+          "max": 0.8692946058091287,
+          "mean": 0.7946058091286307,
+          "min": 0.7531120331950207,
+          "std": 0.06481535000752413,
+          "values": [
+            0.7614107883817427,
+            0.8692946058091287,
+            0.7531120331950207
+          ]
+        },
+        "samples.scratch_unconstrained.starts_below_finishes": {
+          "max": 0.9585062240663901,
+          "mean": 0.9135546334716459,
+          "min": 0.8775933609958506,
+          "std": 0.04119881330181601,
+          "values": [
+            0.9045643153526971,
+            0.9585062240663901,
+            0.8775933609958506
+          ]
+        },
+        "samples.scratch_unconstrained.well_formed": {
+          "max": 0.9045643153526971,
+          "mean": 0.8872752420470262,
+          "min": 0.8589211618257261,
+          "std": 0.024751770633711354,
+          "values": [
+            0.8589211618257261,
+            0.9045643153526971,
+            0.8983402489626556
+          ]
+        }
+      },
+      "test_per_seed": {
+        "42": {
+          "likelihood.real.scratch": 58.59523358378614,
+          "likelihood.real.scratch_rules": 55.918374657990725,
+          "samples.scratch.constraint_satisfied": 1.0,
+          "samples.scratch.distinct": 1.0,
+          "samples.scratch.ended_with_eos": 1.0,
+          "samples.scratch.explicit_feet_present": 0.966804979253112,
+          "samples.scratch.finishes_1_2": 1.0,
+          "samples.scratch.holds_drop_V2_to_V11": 0.3360911932340507,
+          "samples.scratch.legacy_valid_v1": 0.941908713692946,
+          "samples.scratch.no_repeated_hold": 1.0,
+          "samples.scratch.novel_hand_set_vs_train": 1.0,
+          "samples.scratch.novel_vs_train": 1.0,
+          "samples.scratch.schema_valid": 1.0,
+          "samples.scratch.starts_1_2": 1.0,
+          "samples.scratch.starts_below_finishes": 0.9688796680497925,
+          "samples.scratch.well_formed": 1.0,
+          "samples.scratch_unconstrained.constraint_satisfied": 1.0,
+          "samples.scratch_unconstrained.distinct": 1.0,
+          "samples.scratch_unconstrained.ended_with_eos": 0.8589211618257261,
+          "samples.scratch_unconstrained.explicit_feet_present": 0.9854771784232366,
+          "samples.scratch_unconstrained.finishes_1_2": 0.921161825726141,
+          "samples.scratch_unconstrained.holds_drop_V2_to_V11": 1.5628792057363476,
+          "samples.scratch_unconstrained.legacy_valid_v1": 0.549792531120332,
+          "samples.scratch_unconstrained.no_repeated_hold": 0.7800829875518672,
+          "samples.scratch_unconstrained.novel_hand_set_vs_train": 1.0,
+          "samples.scratch_unconstrained.novel_vs_train": 1.0,
+          "samples.scratch_unconstrained.schema_valid": 0.5705394190871369,
+          "samples.scratch_unconstrained.starts_1_2": 0.7614107883817427,
+          "samples.scratch_unconstrained.starts_below_finishes": 0.9045643153526971,
+          "samples.scratch_unconstrained.well_formed": 0.8589211618257261
+        },
+        "43": {
+          "likelihood.real.scratch": 57.662288898983434,
+          "likelihood.real.scratch_rules": 55.40342214371796,
+          "samples.scratch.constraint_satisfied": 1.0,
+          "samples.scratch.distinct": 1.0,
+          "samples.scratch.ended_with_eos": 1.0,
+          "samples.scratch.explicit_feet_present": 0.941908713692946,
+          "samples.scratch.finishes_1_2": 1.0,
+          "samples.scratch.holds_drop_V2_to_V11": 1.0172825887111596,
+          "samples.scratch.legacy_valid_v1": 0.921161825726141,
+          "samples.scratch.no_repeated_hold": 1.0,
+          "samples.scratch.novel_hand_set_vs_train": 0.9979253112033195,
+          "samples.scratch.novel_vs_train": 0.9979253112033195,
+          "samples.scratch.schema_valid": 1.0,
+          "samples.scratch.starts_1_2": 1.0,
+          "samples.scratch.starts_below_finishes": 0.975103734439834,
+          "samples.scratch.well_formed": 1.0,
+          "samples.scratch_unconstrained.constraint_satisfied": 1.0,
+          "samples.scratch_unconstrained.distinct": 1.0,
+          "samples.scratch_unconstrained.ended_with_eos": 0.9045643153526971,
+          "samples.scratch_unconstrained.explicit_feet_present": 0.9439834024896265,
+          "samples.scratch_unconstrained.finishes_1_2": 0.9585062240663901,
+          "samples.scratch_unconstrained.holds_drop_V2_to_V11": 1.2943555800698654,
+          "samples.scratch_unconstrained.legacy_valid_v1": 0.5995850622406639,
+          "samples.scratch_unconstrained.no_repeated_hold": 0.7676348547717843,
+          "samples.scratch_unconstrained.novel_hand_set_vs_train": 1.0,
+          "samples.scratch_unconstrained.novel_vs_train": 1.0,
+          "samples.scratch_unconstrained.schema_valid": 0.6431535269709544,
+          "samples.scratch_unconstrained.starts_1_2": 0.8692946058091287,
+          "samples.scratch_unconstrained.starts_below_finishes": 0.9585062240663901,
+          "samples.scratch_unconstrained.well_formed": 0.9045643153526971
+        },
+        "44": {
+          "likelihood.real.scratch": 58.28058070564168,
+          "likelihood.real.scratch_rules": 55.64736109569509,
+          "samples.scratch.constraint_satisfied": 1.0,
+          "samples.scratch.distinct": 1.0,
+          "samples.scratch.ended_with_eos": 1.0,
+          "samples.scratch.explicit_feet_present": 0.9626556016597511,
+          "samples.scratch.finishes_1_2": 1.0,
+          "samples.scratch.holds_drop_V2_to_V11": 0.35723478580621304,
+          "samples.scratch.legacy_valid_v1": 0.9356846473029046,
+          "samples.scratch.no_repeated_hold": 1.0,
+          "samples.scratch.novel_hand_set_vs_train": 0.995850622406639,
+          "samples.scratch.novel_vs_train": 0.9979253112033195,
+          "samples.scratch.schema_valid": 1.0,
+          "samples.scratch.starts_1_2": 1.0,
+          "samples.scratch.starts_below_finishes": 0.9688796680497925,
+          "samples.scratch.well_formed": 1.0,
+          "samples.scratch_unconstrained.constraint_satisfied": 1.0,
+          "samples.scratch_unconstrained.distinct": 1.0,
+          "samples.scratch_unconstrained.ended_with_eos": 0.8983402489626556,
+          "samples.scratch_unconstrained.explicit_feet_present": 0.983402489626556,
+          "samples.scratch_unconstrained.finishes_1_2": 0.8858921161825726,
+          "samples.scratch_unconstrained.holds_drop_V2_to_V11": 1.141386284243426,
+          "samples.scratch_unconstrained.legacy_valid_v1": 0.5414937759336099,
+          "samples.scratch_unconstrained.no_repeated_hold": 0.7904564315352697,
+          "samples.scratch_unconstrained.novel_hand_set_vs_train": 1.0,
+          "samples.scratch_unconstrained.novel_vs_train": 1.0,
+          "samples.scratch_unconstrained.schema_valid": 0.5767634854771784,
+          "samples.scratch_unconstrained.starts_1_2": 0.7531120331950207,
+          "samples.scratch_unconstrained.starts_below_finishes": 0.8775933609958506,
+          "samples.scratch_unconstrained.well_formed": 0.8983402489626556
+        }
+      },
+      "training": {
+        "42": {
+          "best_epoch": 4,
+          "best_validation_nll_per_climb": 58.75162820000664,
+          "parameters": 26815492,
+          "training_minutes": 136.91
+        },
+        "43": {
+          "best_epoch": 7,
+          "best_validation_nll_per_climb": 57.80058641032785,
+          "parameters": 26815492,
+          "training_minutes": 136.89
+        },
+        "44": {
+          "best_epoch": 8,
+          "best_validation_nll_per_climb": 58.43173109657313,
+          "parameters": 26815492,
+          "training_minutes": 136.81
+        }
+      },
+      "validation": {
+        "likelihood.real.scratch": {
+          "max": 58.75162820000664,
+          "mean": 58.32798190230254,
+          "min": 57.80058641032785,
+          "std": 0.48393495731627634,
+          "values": [
+            58.75162820000664,
+            57.80058641032785,
+            58.43173109657313
+          ]
+        },
+        "likelihood.real.scratch_rules": {
+          "max": 56.073083415367044,
+          "mean": 55.80379784364359,
+          "min": 55.54230312947457,
+          "std": 0.2654758954577601,
+          "values": [
+            56.073083415367044,
+            55.54230312947457,
+            55.796006986089175
+          ]
+        },
+        "samples.scratch.constraint_satisfied": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.distinct": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.ended_with_eos": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.explicit_feet_present": {
+          "max": 0.971677559912854,
+          "mean": 0.9622367465504721,
+          "min": 0.9455337690631809,
+          "std": 0.01450616147816858,
+          "values": [
+            0.9694989106753813,
+            0.9455337690631809,
+            0.971677559912854
+          ]
+        },
+        "samples.scratch.finishes_1_2": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.holds_drop_V2_to_V11": {
+          "max": 0.6227724823870702,
+          "mean": 0.40468296726067204,
+          "min": -0.019995855781184346,
+          "std": 0.3678275964995502,
+          "values": [
+            -0.019995855781184346,
+            0.6227724823870702,
+            0.6112722751761304
+          ]
+        },
+        "samples.scratch.legacy_valid_v1": {
+          "max": 0.9411764705882353,
+          "mean": 0.9331880900508351,
+          "min": 0.9193899782135077,
+          "std": 0.011999064373172306,
+          "values": [
+            0.9411764705882353,
+            0.9193899782135077,
+            0.9389978213507625
+          ]
+        },
+        "samples.scratch.no_repeated_hold": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.novel_hand_set_vs_train": {
+          "max": 1.0,
+          "mean": 0.9985475671750181,
+          "min": 0.9978213507625272,
+          "std": 0.0012578437237246917,
+          "values": [
+            1.0,
+            0.9978213507625272,
+            0.9978213507625272
+          ]
+        },
+        "samples.scratch.novel_vs_train": {
+          "max": 1.0,
+          "mean": 0.9985475671750181,
+          "min": 0.9978213507625272,
+          "std": 0.0012578437237246917,
+          "values": [
+            1.0,
+            0.9978213507625272,
+            0.9978213507625272
+          ]
+        },
+        "samples.scratch.schema_valid": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.starts_1_2": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.starts_below_finishes": {
+          "max": 0.971677559912854,
+          "mean": 0.9665940450254176,
+          "min": 0.9607843137254902,
+          "std": 0.005482813678482716,
+          "values": [
+            0.9673202614379085,
+            0.971677559912854,
+            0.9607843137254902
+          ]
+        },
+        "samples.scratch.well_formed": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.constraint_satisfied": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.distinct": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.ended_with_eos": {
+          "max": 0.9084967320261438,
+          "mean": 0.8903413217138707,
+          "min": 0.8801742919389978,
+          "std": 0.015760736684248898,
+          "values": [
+            0.8823529411764706,
+            0.8801742919389978,
+            0.9084967320261438
+          ]
+        },
+        "samples.scratch_unconstrained.explicit_feet_present": {
+          "max": 0.9825708061002179,
+          "mean": 0.9702251270878722,
+          "min": 0.9520697167755992,
+          "std": 0.016059073629263586,
+          "values": [
+            0.9825708061002179,
+            0.9520697167755992,
+            0.9760348583877996
+          ]
+        },
+        "samples.scratch_unconstrained.finishes_1_2": {
+          "max": 0.9368191721132898,
+          "mean": 0.89760348583878,
+          "min": 0.8518518518518519,
+          "std": 0.04285907532223532,
+          "values": [
+            0.9041394335511983,
+            0.9368191721132898,
+            0.8518518518518519
+          ]
+        },
+        "samples.scratch_unconstrained.holds_drop_V2_to_V11": {
+          "max": 1.2752797347699953,
+          "mean": 0.9299972371874574,
+          "min": 0.2797347699958568,
+          "std": 0.5635042418818547,
+          "values": [
+            0.2797347699958568,
+            1.2752797347699953,
+            1.2349772067965201
+          ]
+        },
+        "samples.scratch_unconstrained.legacy_valid_v1": {
+          "max": 0.6383442265795207,
+          "mean": 0.5715323166303559,
+          "min": 0.5337690631808278,
+          "std": 0.05802464591267449,
+          "values": [
+            0.5424836601307189,
+            0.6383442265795207,
+            0.5337690631808278
+          ]
+        },
+        "samples.scratch_unconstrained.no_repeated_hold": {
+          "max": 0.8126361655773421,
+          "mean": 0.7835875090777051,
+          "min": 0.7538126361655774,
+          "std": 0.029418488163440955,
+          "values": [
+            0.7538126361655774,
+            0.8126361655773421,
+            0.7843137254901961
+          ]
+        },
+        "samples.scratch_unconstrained.novel_hand_set_vs_train": {
+          "max": 1.0,
+          "mean": 0.9985475671750181,
+          "min": 0.9956427015250545,
+          "std": 0.0025156874474493193,
+          "values": [
+            1.0,
+            1.0,
+            0.9956427015250545
+          ]
+        },
+        "samples.scratch_unconstrained.novel_vs_train": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.schema_valid": {
+          "max": 0.6753812636165577,
+          "mean": 0.5969498910675382,
+          "min": 0.5533769063180828,
+          "std": 0.0680631780035438,
+          "values": [
+            0.5533769063180828,
+            0.6753812636165577,
+            0.5620915032679739
+          ]
+        },
+        "samples.scratch_unconstrained.starts_1_2": {
+          "max": 0.8649237472766884,
+          "mean": 0.8068264342774146,
+          "min": 0.7712418300653595,
+          "std": 0.050736495206125075,
+          "values": [
+            0.7843137254901961,
+            0.8649237472766884,
+            0.7712418300653595
+          ]
+        },
+        "samples.scratch_unconstrained.starts_below_finishes": {
+          "max": 0.934640522875817,
+          "mean": 0.8997821350762527,
+          "min": 0.8649237472766884,
+          "std": 0.034858387799564294,
+          "values": [
+            0.8997821350762527,
+            0.934640522875817,
+            0.8649237472766884
+          ]
+        },
+        "samples.scratch_unconstrained.well_formed": {
+          "max": 0.9084967320261438,
+          "mean": 0.8903413217138707,
+          "min": 0.8801742919389978,
+          "std": 0.015760736684248898,
+          "values": [
+            0.8823529411764706,
+            0.8801742919389978,
+            0.9084967320261438
+          ]
+        }
+      },
+      "validation_per_seed": {
+        "42": {
+          "likelihood.real.scratch": 58.75162820000664,
+          "likelihood.real.scratch_rules": 56.073083415367044,
+          "samples.scratch.constraint_satisfied": 1.0,
+          "samples.scratch.distinct": 1.0,
+          "samples.scratch.ended_with_eos": 1.0,
+          "samples.scratch.explicit_feet_present": 0.9694989106753813,
+          "samples.scratch.finishes_1_2": 1.0,
+          "samples.scratch.holds_drop_V2_to_V11": -0.019995855781184346,
+          "samples.scratch.legacy_valid_v1": 0.9411764705882353,
+          "samples.scratch.no_repeated_hold": 1.0,
+          "samples.scratch.novel_hand_set_vs_train": 1.0,
+          "samples.scratch.novel_vs_train": 1.0,
+          "samples.scratch.schema_valid": 1.0,
+          "samples.scratch.starts_1_2": 1.0,
+          "samples.scratch.starts_below_finishes": 0.9673202614379085,
+          "samples.scratch.well_formed": 1.0,
+          "samples.scratch_unconstrained.constraint_satisfied": 1.0,
+          "samples.scratch_unconstrained.distinct": 1.0,
+          "samples.scratch_unconstrained.ended_with_eos": 0.8823529411764706,
+          "samples.scratch_unconstrained.explicit_feet_present": 0.9825708061002179,
+          "samples.scratch_unconstrained.finishes_1_2": 0.9041394335511983,
+          "samples.scratch_unconstrained.holds_drop_V2_to_V11": 0.2797347699958568,
+          "samples.scratch_unconstrained.legacy_valid_v1": 0.5424836601307189,
+          "samples.scratch_unconstrained.no_repeated_hold": 0.7538126361655774,
+          "samples.scratch_unconstrained.novel_hand_set_vs_train": 1.0,
+          "samples.scratch_unconstrained.novel_vs_train": 1.0,
+          "samples.scratch_unconstrained.schema_valid": 0.5533769063180828,
+          "samples.scratch_unconstrained.starts_1_2": 0.7843137254901961,
+          "samples.scratch_unconstrained.starts_below_finishes": 0.8997821350762527,
+          "samples.scratch_unconstrained.well_formed": 0.8823529411764706
+        },
+        "43": {
+          "likelihood.real.scratch": 57.80058641032785,
+          "likelihood.real.scratch_rules": 55.54230312947457,
+          "samples.scratch.constraint_satisfied": 1.0,
+          "samples.scratch.distinct": 1.0,
+          "samples.scratch.ended_with_eos": 1.0,
+          "samples.scratch.explicit_feet_present": 0.9455337690631809,
+          "samples.scratch.finishes_1_2": 1.0,
+          "samples.scratch.holds_drop_V2_to_V11": 0.6227724823870702,
+          "samples.scratch.legacy_valid_v1": 0.9193899782135077,
+          "samples.scratch.no_repeated_hold": 1.0,
+          "samples.scratch.novel_hand_set_vs_train": 0.9978213507625272,
+          "samples.scratch.novel_vs_train": 0.9978213507625272,
+          "samples.scratch.schema_valid": 1.0,
+          "samples.scratch.starts_1_2": 1.0,
+          "samples.scratch.starts_below_finishes": 0.971677559912854,
+          "samples.scratch.well_formed": 1.0,
+          "samples.scratch_unconstrained.constraint_satisfied": 1.0,
+          "samples.scratch_unconstrained.distinct": 1.0,
+          "samples.scratch_unconstrained.ended_with_eos": 0.8801742919389978,
+          "samples.scratch_unconstrained.explicit_feet_present": 0.9520697167755992,
+          "samples.scratch_unconstrained.finishes_1_2": 0.9368191721132898,
+          "samples.scratch_unconstrained.holds_drop_V2_to_V11": 1.2752797347699953,
+          "samples.scratch_unconstrained.legacy_valid_v1": 0.6383442265795207,
+          "samples.scratch_unconstrained.no_repeated_hold": 0.8126361655773421,
+          "samples.scratch_unconstrained.novel_hand_set_vs_train": 1.0,
+          "samples.scratch_unconstrained.novel_vs_train": 1.0,
+          "samples.scratch_unconstrained.schema_valid": 0.6753812636165577,
+          "samples.scratch_unconstrained.starts_1_2": 0.8649237472766884,
+          "samples.scratch_unconstrained.starts_below_finishes": 0.934640522875817,
+          "samples.scratch_unconstrained.well_formed": 0.8801742919389978
+        },
+        "44": {
+          "likelihood.real.scratch": 58.43173109657313,
+          "likelihood.real.scratch_rules": 55.796006986089175,
+          "samples.scratch.constraint_satisfied": 1.0,
+          "samples.scratch.distinct": 1.0,
+          "samples.scratch.ended_with_eos": 1.0,
+          "samples.scratch.explicit_feet_present": 0.971677559912854,
+          "samples.scratch.finishes_1_2": 1.0,
+          "samples.scratch.holds_drop_V2_to_V11": 0.6112722751761304,
+          "samples.scratch.legacy_valid_v1": 0.9389978213507625,
+          "samples.scratch.no_repeated_hold": 1.0,
+          "samples.scratch.novel_hand_set_vs_train": 0.9978213507625272,
+          "samples.scratch.novel_vs_train": 0.9978213507625272,
+          "samples.scratch.schema_valid": 1.0,
+          "samples.scratch.starts_1_2": 1.0,
+          "samples.scratch.starts_below_finishes": 0.9607843137254902,
+          "samples.scratch.well_formed": 1.0,
+          "samples.scratch_unconstrained.constraint_satisfied": 1.0,
+          "samples.scratch_unconstrained.distinct": 1.0,
+          "samples.scratch_unconstrained.ended_with_eos": 0.9084967320261438,
+          "samples.scratch_unconstrained.explicit_feet_present": 0.9760348583877996,
+          "samples.scratch_unconstrained.finishes_1_2": 0.8518518518518519,
+          "samples.scratch_unconstrained.holds_drop_V2_to_V11": 1.2349772067965201,
+          "samples.scratch_unconstrained.legacy_valid_v1": 0.5337690631808278,
+          "samples.scratch_unconstrained.no_repeated_hold": 0.7843137254901961,
+          "samples.scratch_unconstrained.novel_hand_set_vs_train": 0.9956427015250545,
+          "samples.scratch_unconstrained.novel_vs_train": 1.0,
+          "samples.scratch_unconstrained.schema_valid": 0.5620915032679739,
+          "samples.scratch_unconstrained.starts_1_2": 0.7712418300653595,
+          "samples.scratch_unconstrained.starts_below_finishes": 0.8649237472766884,
+          "samples.scratch_unconstrained.well_formed": 0.9084967320261438
+        }
+      }
+    },
+    "genclimb_angle": {
+      "chosen": {
+        "angle": true,
+        "batch_size": 32,
+        "dim": 512,
+        "dropout": 0.15,
+        "epochs": 8,
+        "ff_dim": 1024,
+        "layer_norm_eps": 1e-05,
+        "learning_rate": 0.0001,
+        "name": "genclimb_angle",
+        "num_heads": 4,
+        "num_layers": 5,
+        "weight_decay": 0.0125
+      },
+      "label": "GenClimb with the angle",
+      "results": "results/genclimb_baseline:genclimb_angle/",
+      "test": {
+        "likelihood.real.scratch": {
+          "max": 58.97484579728032,
+          "mean": 58.45864906152249,
+          "min": 57.80254226976255,
+          "std": 0.5985440735531002,
+          "values": [
+            58.97484579728032,
+            57.80254226976255,
+            58.598559117524616
+          ]
+        },
+        "likelihood.real.scratch_rules": {
+          "max": 56.46347272292378,
+          "mean": 55.90877841755985,
+          "min": 55.546652851284215,
+          "std": 0.4878029404522296,
+          "values": [
+            56.46347272292378,
+            55.546652851284215,
+            55.71620967847155
+          ]
+        },
+        "samples.scratch.constraint_satisfied": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.distinct": {
+          "max": 1.0,
+          "mean": 0.9993084370677732,
+          "min": 0.9979253112033195,
+          "std": 0.0011978221352481819,
+          "values": [
+            0.9979253112033195,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.ended_with_eos": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.explicit_feet_present": {
+          "max": 0.9771784232365145,
+          "mean": 0.9744121715076072,
+          "min": 0.9730290456431535,
+          "std": 0.0023956442704963637,
+          "values": [
+            0.9730290456431535,
+            0.9771784232365145,
+            0.9730290456431535
+          ]
+        },
+        "samples.scratch.finishes_1_2": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.holds_drop_V2_to_V11": {
+          "max": 0.20297848869277324,
+          "mean": 0.01366672795244206,
+          "min": -0.2471042471042466,
+          "std": 0.2333954407195347,
+          "values": [
+            0.08512594226879955,
+            -0.2471042471042466,
+            0.20297848869277324
+          ]
+        },
+        "samples.scratch.legacy_valid_v1": {
+          "max": 0.9543568464730291,
+          "mean": 0.9529737206085753,
+          "min": 0.9522821576763485,
+          "std": 0.001197822135248246,
+          "values": [
+            0.9543568464730291,
+            0.9522821576763485,
+            0.9522821576763485
+          ]
+        },
+        "samples.scratch.no_repeated_hold": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.novel_hand_set_vs_train": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.novel_vs_train": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.schema_valid": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.starts_1_2": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.starts_below_finishes": {
+          "max": 0.9771784232365145,
+          "mean": 0.975103734439834,
+          "min": 0.970954356846473,
+          "std": 0.003593466405744546,
+          "values": [
+            0.9771784232365145,
+            0.970954356846473,
+            0.9771784232365145
+          ]
+        },
+        "samples.scratch.well_formed": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.constraint_satisfied": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.distinct": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.ended_with_eos": {
+          "max": 0.8921161825726142,
+          "mean": 0.8824343015214384,
+          "min": 0.8713692946058091,
+          "std": 0.01044237127976592,
+          "values": [
+            0.8838174273858921,
+            0.8713692946058091,
+            0.8921161825726142
+          ]
+        },
+        "samples.scratch_unconstrained.explicit_feet_present": {
+          "max": 0.991701244813278,
+          "mean": 0.9813278008298755,
+          "min": 0.9688796680497925,
+          "std": 0.011551378346120387,
+          "values": [
+            0.991701244813278,
+            0.9688796680497925,
+            0.983402489626556
+          ]
+        },
+        "samples.scratch_unconstrained.finishes_1_2": {
+          "max": 0.9481327800829875,
+          "mean": 0.9453665283540802,
+          "min": 0.9439834024896265,
+          "std": 0.0023956442704963637,
+          "values": [
+            0.9439834024896265,
+            0.9481327800829875,
+            0.9439834024896265
+          ]
+        },
+        "samples.scratch_unconstrained.holds_drop_V2_to_V11": {
+          "max": 0.8855488141202432,
+          "mean": 0.448703805846663,
+          "min": -0.30051480051480084,
+          "std": 0.6518202766691632,
+          "values": [
+            0.8855488141202432,
+            0.7610774039345465,
+            -0.30051480051480084
+          ]
+        },
+        "samples.scratch_unconstrained.legacy_valid_v1": {
+          "max": 0.6327800829875518,
+          "mean": 0.5878284923928078,
+          "min": 0.5103734439834025,
+          "std": 0.06736618139322675,
+          "values": [
+            0.6327800829875518,
+            0.6203319502074689,
+            0.5103734439834025
+          ]
+        },
+        "samples.scratch_unconstrained.no_repeated_hold": {
+          "max": 0.7800829875518672,
+          "mean": 0.7676348547717842,
+          "min": 0.7614107883817427,
+          "std": 0.010780399217233701,
+          "values": [
+            0.7800829875518672,
+            0.7614107883817427,
+            0.7614107883817427
+          ]
+        },
+        "samples.scratch_unconstrained.novel_hand_set_vs_train": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.novel_vs_train": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.schema_valid": {
+          "max": 0.6514522821576764,
+          "mean": 0.6099585062240664,
+          "min": 0.529045643153527,
+          "std": 0.07008027283840057,
+          "values": [
+            0.6514522821576764,
+            0.6493775933609959,
+            0.529045643153527
+          ]
+        },
+        "samples.scratch_unconstrained.starts_1_2": {
+          "max": 0.8900414937759336,
+          "mean": 0.818118948824343,
+          "min": 0.7282157676348547,
+          "std": 0.08239762660363198,
+          "values": [
+            0.8360995850622407,
+            0.8900414937759336,
+            0.7282157676348547
+          ]
+        },
+        "samples.scratch_unconstrained.starts_below_finishes": {
+          "max": 0.9273858921161826,
+          "mean": 0.9142461964038727,
+          "min": 0.8983402489626556,
+          "std": 0.014719084822816569,
+          "values": [
+            0.8983402489626556,
+            0.91701244813278,
+            0.9273858921161826
+          ]
+        },
+        "samples.scratch_unconstrained.well_formed": {
+          "max": 0.8921161825726142,
+          "mean": 0.8824343015214384,
+          "min": 0.8713692946058091,
+          "std": 0.01044237127976592,
+          "values": [
+            0.8838174273858921,
+            0.8713692946058091,
+            0.8921161825726142
+          ]
+        }
+      },
+      "test_per_seed": {
+        "42": {
+          "likelihood.real.scratch": 58.97484579728032,
+          "likelihood.real.scratch_rules": 56.46347272292378,
+          "samples.scratch.constraint_satisfied": 1.0,
+          "samples.scratch.distinct": 0.9979253112033195,
+          "samples.scratch.ended_with_eos": 1.0,
+          "samples.scratch.explicit_feet_present": 0.9730290456431535,
+          "samples.scratch.finishes_1_2": 1.0,
+          "samples.scratch.holds_drop_V2_to_V11": 0.08512594226879955,
+          "samples.scratch.legacy_valid_v1": 0.9543568464730291,
+          "samples.scratch.no_repeated_hold": 1.0,
+          "samples.scratch.novel_hand_set_vs_train": 1.0,
+          "samples.scratch.novel_vs_train": 1.0,
+          "samples.scratch.schema_valid": 1.0,
+          "samples.scratch.starts_1_2": 1.0,
+          "samples.scratch.starts_below_finishes": 0.9771784232365145,
+          "samples.scratch.well_formed": 1.0,
+          "samples.scratch_unconstrained.constraint_satisfied": 1.0,
+          "samples.scratch_unconstrained.distinct": 1.0,
+          "samples.scratch_unconstrained.ended_with_eos": 0.8838174273858921,
+          "samples.scratch_unconstrained.explicit_feet_present": 0.991701244813278,
+          "samples.scratch_unconstrained.finishes_1_2": 0.9439834024896265,
+          "samples.scratch_unconstrained.holds_drop_V2_to_V11": 0.8855488141202432,
+          "samples.scratch_unconstrained.legacy_valid_v1": 0.6327800829875518,
+          "samples.scratch_unconstrained.no_repeated_hold": 0.7800829875518672,
+          "samples.scratch_unconstrained.novel_hand_set_vs_train": 1.0,
+          "samples.scratch_unconstrained.novel_vs_train": 1.0,
+          "samples.scratch_unconstrained.schema_valid": 0.6514522821576764,
+          "samples.scratch_unconstrained.starts_1_2": 0.8360995850622407,
+          "samples.scratch_unconstrained.starts_below_finishes": 0.8983402489626556,
+          "samples.scratch_unconstrained.well_formed": 0.8838174273858921
+        },
+        "43": {
+          "likelihood.real.scratch": 57.80254226976255,
+          "likelihood.real.scratch_rules": 55.546652851284215,
+          "samples.scratch.constraint_satisfied": 1.0,
+          "samples.scratch.distinct": 1.0,
+          "samples.scratch.ended_with_eos": 1.0,
+          "samples.scratch.explicit_feet_present": 0.9771784232365145,
+          "samples.scratch.finishes_1_2": 1.0,
+          "samples.scratch.holds_drop_V2_to_V11": -0.2471042471042466,
+          "samples.scratch.legacy_valid_v1": 0.9522821576763485,
+          "samples.scratch.no_repeated_hold": 1.0,
+          "samples.scratch.novel_hand_set_vs_train": 1.0,
+          "samples.scratch.novel_vs_train": 1.0,
+          "samples.scratch.schema_valid": 1.0,
+          "samples.scratch.starts_1_2": 1.0,
+          "samples.scratch.starts_below_finishes": 0.970954356846473,
+          "samples.scratch.well_formed": 1.0,
+          "samples.scratch_unconstrained.constraint_satisfied": 1.0,
+          "samples.scratch_unconstrained.distinct": 1.0,
+          "samples.scratch_unconstrained.ended_with_eos": 0.8713692946058091,
+          "samples.scratch_unconstrained.explicit_feet_present": 0.9688796680497925,
+          "samples.scratch_unconstrained.finishes_1_2": 0.9481327800829875,
+          "samples.scratch_unconstrained.holds_drop_V2_to_V11": 0.7610774039345465,
+          "samples.scratch_unconstrained.legacy_valid_v1": 0.6203319502074689,
+          "samples.scratch_unconstrained.no_repeated_hold": 0.7614107883817427,
+          "samples.scratch_unconstrained.novel_hand_set_vs_train": 1.0,
+          "samples.scratch_unconstrained.novel_vs_train": 1.0,
+          "samples.scratch_unconstrained.schema_valid": 0.6493775933609959,
+          "samples.scratch_unconstrained.starts_1_2": 0.8900414937759336,
+          "samples.scratch_unconstrained.starts_below_finishes": 0.91701244813278,
+          "samples.scratch_unconstrained.well_formed": 0.8713692946058091
+        },
+        "44": {
+          "likelihood.real.scratch": 58.598559117524616,
+          "likelihood.real.scratch_rules": 55.71620967847155,
+          "samples.scratch.constraint_satisfied": 1.0,
+          "samples.scratch.distinct": 1.0,
+          "samples.scratch.ended_with_eos": 1.0,
+          "samples.scratch.explicit_feet_present": 0.9730290456431535,
+          "samples.scratch.finishes_1_2": 1.0,
+          "samples.scratch.holds_drop_V2_to_V11": 0.20297848869277324,
+          "samples.scratch.legacy_valid_v1": 0.9522821576763485,
+          "samples.scratch.no_repeated_hold": 1.0,
+          "samples.scratch.novel_hand_set_vs_train": 1.0,
+          "samples.scratch.novel_vs_train": 1.0,
+          "samples.scratch.schema_valid": 1.0,
+          "samples.scratch.starts_1_2": 1.0,
+          "samples.scratch.starts_below_finishes": 0.9771784232365145,
+          "samples.scratch.well_formed": 1.0,
+          "samples.scratch_unconstrained.constraint_satisfied": 1.0,
+          "samples.scratch_unconstrained.distinct": 1.0,
+          "samples.scratch_unconstrained.ended_with_eos": 0.8921161825726142,
+          "samples.scratch_unconstrained.explicit_feet_present": 0.983402489626556,
+          "samples.scratch_unconstrained.finishes_1_2": 0.9439834024896265,
+          "samples.scratch_unconstrained.holds_drop_V2_to_V11": -0.30051480051480084,
+          "samples.scratch_unconstrained.legacy_valid_v1": 0.5103734439834025,
+          "samples.scratch_unconstrained.no_repeated_hold": 0.7614107883817427,
+          "samples.scratch_unconstrained.novel_hand_set_vs_train": 1.0,
+          "samples.scratch_unconstrained.novel_vs_train": 1.0,
+          "samples.scratch_unconstrained.schema_valid": 0.529045643153527,
+          "samples.scratch_unconstrained.starts_1_2": 0.7282157676348547,
+          "samples.scratch_unconstrained.starts_below_finishes": 0.9273858921161826,
+          "samples.scratch_unconstrained.well_formed": 0.8921161825726142
+        }
+      },
+      "training": {
+        "42": {
+          "best_epoch": 4,
+          "best_validation_nll_per_climb": 59.16299117011285,
+          "parameters": 26815492,
+          "training_minutes": 136.75
+        },
+        "43": {
+          "best_epoch": 6,
+          "best_validation_nll_per_climb": 57.910269844008326,
+          "parameters": 26815492,
+          "training_minutes": 136.72
+        },
+        "44": {
+          "best_epoch": 8,
+          "best_validation_nll_per_climb": 58.71099660348149,
+          "parameters": 26815492,
+          "training_minutes": 136.74
+        }
+      },
+      "validation": {
+        "likelihood.real.scratch": {
+          "max": 59.16299117011285,
+          "mean": 58.59475253920089,
+          "min": 57.910269844008326,
+          "std": 0.634399079507234,
+          "values": [
+            59.16299117011285,
+            57.910269844008326,
+            58.71099660348149
+          ]
+        },
+        "likelihood.real.scratch_rules": {
+          "max": 56.64040943086288,
+          "mean": 56.03789325054002,
+          "min": 55.64884029743409,
+          "std": 0.5291287637452526,
+          "values": [
+            56.64040943086288,
+            55.64884029743409,
+            55.824430023323096
+          ]
+        },
+        "samples.scratch.constraint_satisfied": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.distinct": {
+          "max": 1.0,
+          "mean": 0.9992737835875091,
+          "min": 0.9978213507625272,
+          "std": 0.0012578437237246917,
+          "values": [
+            0.9978213507625272,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.ended_with_eos": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.explicit_feet_present": {
+          "max": 0.9782135076252724,
+          "mean": 0.9738562091503268,
+          "min": 0.9673202614379085,
+          "std": 0.005764164076393458,
+          "values": [
+            0.9782135076252724,
+            0.9673202614379085,
+            0.9760348583877996
+          ]
+        },
+        "samples.scratch.finishes_1_2": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.holds_drop_V2_to_V11": {
+          "max": 1.0278698715292158,
+          "mean": 0.6704655339135238,
+          "min": 0.2722751761293001,
+          "std": 0.3794449373888309,
+          "values": [
+            0.7112515540820556,
+            0.2722751761293001,
+            1.0278698715292158
+          ]
+        },
+        "samples.scratch.legacy_valid_v1": {
+          "max": 0.954248366013072,
+          "mean": 0.9462599854756718,
+          "min": 0.9389978213507625,
+          "std": 0.007651164671643283,
+          "values": [
+            0.9455337690631809,
+            0.9389978213507625,
+            0.954248366013072
+          ]
+        },
+        "samples.scratch.no_repeated_hold": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.novel_hand_set_vs_train": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.novel_vs_train": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.schema_valid": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.starts_1_2": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch.starts_below_finishes": {
+          "max": 0.9760348583877996,
+          "mean": 0.9694989106753813,
+          "min": 0.9629629629629629,
+          "std": 0.006535947712418333,
+          "values": [
+            0.9629629629629629,
+            0.9694989106753813,
+            0.9760348583877996
+          ]
+        },
+        "samples.scratch.well_formed": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.constraint_satisfied": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.distinct": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.ended_with_eos": {
+          "max": 0.8888888888888888,
+          "mean": 0.8779956427015251,
+          "min": 0.8605664488017429,
+          "std": 0.015250544662309342,
+          "values": [
+            0.8888888888888888,
+            0.8605664488017429,
+            0.8845315904139434
+          ]
+        },
+        "samples.scratch_unconstrained.explicit_feet_present": {
+          "max": 0.9738562091503268,
+          "mean": 0.9738562091503268,
+          "min": 0.9738562091503268,
+          "std": 0.0,
+          "values": [
+            0.9738562091503268,
+            0.9738562091503268,
+            0.9738562091503268
+          ]
+        },
+        "samples.scratch_unconstrained.finishes_1_2": {
+          "max": 0.9586056644880174,
+          "mean": 0.9455337690631809,
+          "min": 0.934640522875817,
+          "std": 0.012130205583507667,
+          "values": [
+            0.9433551198257081,
+            0.9586056644880174,
+            0.934640522875817
+          ]
+        },
+        "samples.scratch_unconstrained.holds_drop_V2_to_V11": {
+          "max": 0.6758184832159131,
+          "mean": 0.20506976101671448,
+          "min": -0.5354330708661426,
+          "std": 0.6491209760783934,
+          "values": [
+            0.4748238707003729,
+            0.6758184832159131,
+            -0.5354330708661426
+          ]
+        },
+        "samples.scratch_unconstrained.legacy_valid_v1": {
+          "max": 0.6666666666666666,
+          "mean": 0.5947712418300654,
+          "min": 0.4749455337690632,
+          "std": 0.1044616304552231,
+          "values": [
+            0.6427015250544662,
+            0.6666666666666666,
+            0.4749455337690632
+          ]
+        },
+        "samples.scratch_unconstrained.no_repeated_hold": {
+          "max": 0.8126361655773421,
+          "mean": 0.7806826434277415,
+          "min": 0.7211328976034859,
+          "std": 0.05161759083200249,
+          "values": [
+            0.8126361655773421,
+            0.8082788671023965,
+            0.7211328976034859
+          ]
+        },
+        "samples.scratch_unconstrained.novel_hand_set_vs_train": {
+          "max": 1.0,
+          "mean": 0.9992737835875091,
+          "min": 0.9978213507625272,
+          "std": 0.0012578437237246917,
+          "values": [
+            0.9978213507625272,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.novel_vs_train": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "std": 0.0,
+          "values": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "samples.scratch_unconstrained.schema_valid": {
+          "max": 0.6884531590413944,
+          "mean": 0.6238198983297023,
+          "min": 0.49673202614379086,
+          "std": 0.1100667164527129,
+          "values": [
+            0.6862745098039216,
+            0.6884531590413944,
+            0.49673202614379086
+          ]
+        },
+        "samples.scratch_unconstrained.starts_1_2": {
+          "max": 0.8801742919389978,
+          "mean": 0.8162672476397966,
+          "min": 0.6993464052287581,
+          "std": 0.10140280196180382,
+          "values": [
+            0.869281045751634,
+            0.8801742919389978,
+            0.6993464052287581
+          ]
+        },
+        "samples.scratch_unconstrained.starts_below_finishes": {
+          "max": 0.9128540305010894,
+          "mean": 0.9106753812636166,
+          "min": 0.9084967320261438,
+          "std": 0.002178649237472796,
+          "values": [
+            0.9084967320261438,
+            0.9128540305010894,
+            0.9106753812636166
+          ]
+        },
+        "samples.scratch_unconstrained.well_formed": {
+          "max": 0.8888888888888888,
+          "mean": 0.8779956427015251,
+          "min": 0.8605664488017429,
+          "std": 0.015250544662309342,
+          "values": [
+            0.8888888888888888,
+            0.8605664488017429,
+            0.8845315904139434
+          ]
+        }
+      },
+      "validation_per_seed": {
+        "42": {
+          "likelihood.real.scratch": 59.16299117011285,
+          "likelihood.real.scratch_rules": 56.64040943086288,
+          "samples.scratch.constraint_satisfied": 1.0,
+          "samples.scratch.distinct": 0.9978213507625272,
+          "samples.scratch.ended_with_eos": 1.0,
+          "samples.scratch.explicit_feet_present": 0.9782135076252724,
+          "samples.scratch.finishes_1_2": 1.0,
+          "samples.scratch.holds_drop_V2_to_V11": 0.7112515540820556,
+          "samples.scratch.legacy_valid_v1": 0.9455337690631809,
+          "samples.scratch.no_repeated_hold": 1.0,
+          "samples.scratch.novel_hand_set_vs_train": 1.0,
+          "samples.scratch.novel_vs_train": 1.0,
+          "samples.scratch.schema_valid": 1.0,
+          "samples.scratch.starts_1_2": 1.0,
+          "samples.scratch.starts_below_finishes": 0.9629629629629629,
+          "samples.scratch.well_formed": 1.0,
+          "samples.scratch_unconstrained.constraint_satisfied": 1.0,
+          "samples.scratch_unconstrained.distinct": 1.0,
+          "samples.scratch_unconstrained.ended_with_eos": 0.8888888888888888,
+          "samples.scratch_unconstrained.explicit_feet_present": 0.9738562091503268,
+          "samples.scratch_unconstrained.finishes_1_2": 0.9433551198257081,
+          "samples.scratch_unconstrained.holds_drop_V2_to_V11": 0.4748238707003729,
+          "samples.scratch_unconstrained.legacy_valid_v1": 0.6427015250544662,
+          "samples.scratch_unconstrained.no_repeated_hold": 0.8126361655773421,
+          "samples.scratch_unconstrained.novel_hand_set_vs_train": 0.9978213507625272,
+          "samples.scratch_unconstrained.novel_vs_train": 1.0,
+          "samples.scratch_unconstrained.schema_valid": 0.6862745098039216,
+          "samples.scratch_unconstrained.starts_1_2": 0.869281045751634,
+          "samples.scratch_unconstrained.starts_below_finishes": 0.9084967320261438,
+          "samples.scratch_unconstrained.well_formed": 0.8888888888888888
+        },
+        "43": {
+          "likelihood.real.scratch": 57.910269844008326,
+          "likelihood.real.scratch_rules": 55.64884029743409,
+          "samples.scratch.constraint_satisfied": 1.0,
+          "samples.scratch.distinct": 1.0,
+          "samples.scratch.ended_with_eos": 1.0,
+          "samples.scratch.explicit_feet_present": 0.9673202614379085,
+          "samples.scratch.finishes_1_2": 1.0,
+          "samples.scratch.holds_drop_V2_to_V11": 0.2722751761293001,
+          "samples.scratch.legacy_valid_v1": 0.9389978213507625,
+          "samples.scratch.no_repeated_hold": 1.0,
+          "samples.scratch.novel_hand_set_vs_train": 1.0,
+          "samples.scratch.novel_vs_train": 1.0,
+          "samples.scratch.schema_valid": 1.0,
+          "samples.scratch.starts_1_2": 1.0,
+          "samples.scratch.starts_below_finishes": 0.9694989106753813,
+          "samples.scratch.well_formed": 1.0,
+          "samples.scratch_unconstrained.constraint_satisfied": 1.0,
+          "samples.scratch_unconstrained.distinct": 1.0,
+          "samples.scratch_unconstrained.ended_with_eos": 0.8605664488017429,
+          "samples.scratch_unconstrained.explicit_feet_present": 0.9738562091503268,
+          "samples.scratch_unconstrained.finishes_1_2": 0.9586056644880174,
+          "samples.scratch_unconstrained.holds_drop_V2_to_V11": 0.6758184832159131,
+          "samples.scratch_unconstrained.legacy_valid_v1": 0.6666666666666666,
+          "samples.scratch_unconstrained.no_repeated_hold": 0.8082788671023965,
+          "samples.scratch_unconstrained.novel_hand_set_vs_train": 1.0,
+          "samples.scratch_unconstrained.novel_vs_train": 1.0,
+          "samples.scratch_unconstrained.schema_valid": 0.6884531590413944,
+          "samples.scratch_unconstrained.starts_1_2": 0.8801742919389978,
+          "samples.scratch_unconstrained.starts_below_finishes": 0.9128540305010894,
+          "samples.scratch_unconstrained.well_formed": 0.8605664488017429
+        },
+        "44": {
+          "likelihood.real.scratch": 58.71099660348149,
+          "likelihood.real.scratch_rules": 55.824430023323096,
+          "samples.scratch.constraint_satisfied": 1.0,
+          "samples.scratch.distinct": 1.0,
+          "samples.scratch.ended_with_eos": 1.0,
+          "samples.scratch.explicit_feet_present": 0.9760348583877996,
+          "samples.scratch.finishes_1_2": 1.0,
+          "samples.scratch.holds_drop_V2_to_V11": 1.0278698715292158,
+          "samples.scratch.legacy_valid_v1": 0.954248366013072,
+          "samples.scratch.no_repeated_hold": 1.0,
+          "samples.scratch.novel_hand_set_vs_train": 1.0,
+          "samples.scratch.novel_vs_train": 1.0,
+          "samples.scratch.schema_valid": 1.0,
+          "samples.scratch.starts_1_2": 1.0,
+          "samples.scratch.starts_below_finishes": 0.9760348583877996,
+          "samples.scratch.well_formed": 1.0,
+          "samples.scratch_unconstrained.constraint_satisfied": 1.0,
+          "samples.scratch_unconstrained.distinct": 1.0,
+          "samples.scratch_unconstrained.ended_with_eos": 0.8845315904139434,
+          "samples.scratch_unconstrained.explicit_feet_present": 0.9738562091503268,
+          "samples.scratch_unconstrained.finishes_1_2": 0.934640522875817,
+          "samples.scratch_unconstrained.holds_drop_V2_to_V11": -0.5354330708661426,
+          "samples.scratch_unconstrained.legacy_valid_v1": 0.4749455337690632,
+          "samples.scratch_unconstrained.no_repeated_hold": 0.7211328976034859,
+          "samples.scratch_unconstrained.novel_hand_set_vs_train": 1.0,
+          "samples.scratch_unconstrained.novel_vs_train": 1.0,
+          "samples.scratch_unconstrained.schema_valid": 0.49673202614379086,
+          "samples.scratch_unconstrained.starts_1_2": 0.6993464052287581,
+          "samples.scratch_unconstrained.starts_below_finishes": 0.9106753812636166,
+          "samples.scratch_unconstrained.well_formed": 0.8845315904139434
+        }
+      }
+    },
     "lstm": {
       "chosen": {
         "climb_tags": "",

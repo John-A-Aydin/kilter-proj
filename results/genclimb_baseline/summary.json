@@ -1,0 +1,3967 @@
+{
+  "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+  "description": "GenClimb (github.com/dotmstfa/GenClimb) reimplemented and retrained on null_rule_16's rows and split",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "selection": "epoch with the lowest validation nats per climb",
+  "test_note": "The historical split's test set was open while the transformer was developed; these are development numbers, as elsewhere on that split.",
+  "versions": {
+    "genclimb": {
+      "config": {
+        "angle": false,
+        "batch_size": 32,
+        "dim": 512,
+        "dropout": 0.15,
+        "epochs": 8,
+        "ff_dim": 1024,
+        "layer_norm_eps": 1e-05,
+        "learning_rate": 0.0001,
+        "name": "genclimb",
+        "num_heads": 4,
+        "num_layers": 5,
+        "weight_decay": 0.0125
+      },
+      "runs": [
+        {
+          "run": "runs/genclimb_baseline/genclimb_s42_2f6e763d5fdacc7e",
+          "run_id": "2f6e763d5fdacc7e",
+          "seed": 42,
+          "test": {
+            "evaluation": {
+              "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+              "evaluation_id": "018cd60c3cee709c",
+              "evaluator_version": 1,
+              "kind": "generation",
+              "model": "2f6e763d5fdacc7e",
+              "samples_per_cell": 50,
+              "settings": {
+                "angles": [
+                  20,
+                  40,
+                  50
+                ],
+                "grades": [
+                  2,
+                  5,
+                  8,
+                  11
+                ],
+                "likelihood_modes": [
+                  "scratch",
+                  "starts",
+                  "starts_feet"
+                ],
+                "null_grade": true,
+                "prompt_mode": "starts_feet",
+                "prompt_seed": 7,
+                "rules": true,
+                "samples_per_cell": 50,
+                "temperature": 1.0,
+                "top_k": 0
+              },
+              "sources": {
+                "experiments/genclimb_baseline.py": "257a5df3445ffea4004c8e6d30d23faff4c30e92ef45234bd790a4d6620adaec",
+                "experiments/genclimb_model.py": "8fcf596269f2ee81d8a4483a083ae52128b35daacd88ece8bbb28163f8624fd9",
+                "experiments/generators.py": "55251a6fa499170d6848d49b28357949307cf8be1ab3b5c009c423613ba1ad91",
+                "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+                "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+                "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+                "kilter/quality.py": "6d445128e4ff671759c7f56d9fdf5c1d83a70d332cab4b03f44d63f75bc1a215",
+                "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+              },
+              "split": "test"
+            },
+            "likelihood": {
+              "scratch": {
+                "nll_per_climb": 58.59523358378614,
+                "nll_rules": 55.918374657990725
+              }
+            },
+            "minutes": 0.14,
+            "samples": {
+              "scratch": {
+                "by_cell": {
+                  "V11@40": {
+                    "count": 24,
+                    "feet": 3.3333333333333335,
+                    "finish_height": 0.9444444477558136,
+                    "holds": 10.291666666666666,
+                    "largest_vertical_hand_gap": 0.2072649576390783
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.48,
+                    "finish_height": 0.9630769252777099,
+                    "holds": 10.46,
+                    "largest_vertical_hand_gap": 0.23641025822609663
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 3.74,
+                    "finish_height": 0.9435897469520569,
+                    "holds": 10.32,
+                    "largest_vertical_hand_gap": 0.2107692351937294
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.04,
+                    "finish_height": 0.9317948746681214,
+                    "holds": 10.98,
+                    "largest_vertical_hand_gap": 0.2143589746206999
+                  },
+                  "V2@50": {
+                    "count": 47,
+                    "feet": 3.702127659574468,
+                    "finish_height": 0.9345335554569325,
+                    "holds": 10.936170212765957,
+                    "largest_vertical_hand_gap": 0.2018548827222053
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 4.38,
+                    "finish_height": 0.9358974391222,
+                    "holds": 11.12,
+                    "largest_vertical_hand_gap": 0.1984615394473076
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.46,
+                    "finish_height": 0.9558974385261536,
+                    "holds": 10.46,
+                    "largest_vertical_hand_gap": 0.21179487109184264
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 3.56,
+                    "finish_height": 0.9384615421295166,
+                    "holds": 10.32,
+                    "largest_vertical_hand_gap": 0.20820512946695088
+                  },
+                  "V8@20": {
+                    "count": 11,
+                    "feet": 3.727272727272727,
+                    "finish_height": 0.9440559473904696,
+                    "holds": 10.909090909090908,
+                    "largest_vertical_hand_gap": 0.2144522179256786
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 3.16,
+                    "finish_height": 0.9389743626117706,
+                    "holds": 10.2,
+                    "largest_vertical_hand_gap": 0.22717948794364928
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 4.28,
+                    "finish_height": 0.945641028881073,
+                    "holds": 11.12,
+                    "largest_vertical_hand_gap": 0.21589743729680777
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 74,
+                    "feet": 3.4324324324324325,
+                    "finish_height": 0.9570339595949328,
+                    "holds": 10.405405405405405,
+                    "largest_vertical_hand_gap": 0.22695772830598257
+                  },
+                  "2": {
+                    "count": 147,
+                    "feet": 3.8299319727891157,
+                    "finish_height": 0.9366823686223452,
+                    "holds": 10.741496598639456,
+                    "largest_vertical_hand_gap": 0.2091400678820756
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 3.8,
+                    "finish_height": 0.9434188065926233,
+                    "holds": 10.633333333333333,
+                    "largest_vertical_hand_gap": 0.20615384666870037
+                  },
+                  "8": {
+                    "count": 111,
+                    "feet": 3.720720720720721,
+                    "finish_height": 0.9424809459093455,
+                    "holds": 10.684684684684685,
+                    "largest_vertical_hand_gap": 0.22083622215500287
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 482,
+                "distinct": 1.0,
+                "ended_with_eos": 1.0,
+                "explicit_feet_present": 0.966804979253112,
+                "finishes_1_2": 1.0,
+                "holds_drop_V2_to_V11": 0.3360911932340507,
+                "legacy_valid_v1": 0.941908713692946,
+                "no_repeated_hold": 1.0,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 1.0,
+                "starts_1_2": 1.0,
+                "starts_below_finishes": 0.9688796680497925,
+                "well_formed": 1.0,
+                "within_hold_budget": 1.0
+              },
+              "scratch_unconstrained": {
+                "by_cell": {
+                  "V11@40": {
+                    "count": 24,
+                    "feet": 4.375,
+                    "finish_height": 0.9720279736952349,
+                    "holds": 11.875,
+                    "largest_vertical_hand_gap": 0.19871795363724232
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.9,
+                    "finish_height": 0.9528920712859131,
+                    "holds": 11.68,
+                    "largest_vertical_hand_gap": 0.21179487582296133
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 4.8,
+                    "finish_height": 0.9099582634692969,
+                    "holds": 13.16,
+                    "largest_vertical_hand_gap": 0.19282051026821137
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.52,
+                    "finish_height": 0.9442586425853812,
+                    "holds": 12.36,
+                    "largest_vertical_hand_gap": 0.20000000402331353
+                  },
+                  "V2@50": {
+                    "count": 47,
+                    "feet": 5.851063829787234,
+                    "finish_height": 0.9258639948523563,
+                    "holds": 14.46808510638298,
+                    "largest_vertical_hand_gap": 0.1876704859289717
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 4.42,
+                    "finish_height": 0.9509001665926994,
+                    "holds": 12.28,
+                    "largest_vertical_hand_gap": 0.22205128267407417
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 4.32,
+                    "finish_height": 0.9391025677323341,
+                    "holds": 11.98,
+                    "largest_vertical_hand_gap": 0.21230769246816636
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 4.22,
+                    "finish_height": 0.9375696797733721,
+                    "holds": 12.72,
+                    "largest_vertical_hand_gap": 0.20410256683826447
+                  },
+                  "V8@20": {
+                    "count": 11,
+                    "feet": 4.2727272727272725,
+                    "finish_height": 0.9557109583507885,
+                    "holds": 13.454545454545455,
+                    "largest_vertical_hand_gap": 0.200466202063994
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 4.08,
+                    "finish_height": 0.9513888911654552,
+                    "holds": 11.96,
+                    "largest_vertical_hand_gap": 0.21333333760499953
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 4.32,
+                    "finish_height": 0.9285324634389674,
+                    "holds": 12.48,
+                    "largest_vertical_hand_gap": 0.20974359456449748
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 74,
+                    "feet": 4.054054054054054,
+                    "finish_height": 0.959368838255222,
+                    "holds": 11.743243243243244,
+                    "largest_vertical_hand_gap": 0.20755371187083624
+                  },
+                  "2": {
+                    "count": 147,
+                    "feet": 5.040816326530612,
+                    "finish_height": 0.9270655307504866,
+                    "holds": 13.306122448979592,
+                    "largest_vertical_hand_gap": 0.19361590852542798
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 4.32,
+                    "finish_height": 0.9425350095786101,
+                    "holds": 12.326666666666666,
+                    "largest_vertical_hand_gap": 0.21282051399350166
+                  },
+                  "8": {
+                    "count": 111,
+                    "feet": 4.207207207207207,
+                    "finish_height": 0.9417029537682263,
+                    "holds": 12.342342342342342,
+                    "largest_vertical_hand_gap": 0.21044121469530436
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 482,
+                "distinct": 1.0,
+                "ended_with_eos": 0.8589211618257261,
+                "explicit_feet_present": 0.9854771784232366,
+                "finishes_1_2": 0.921161825726141,
+                "holds_drop_V2_to_V11": 1.5628792057363476,
+                "legacy_valid_v1": 0.549792531120332,
+                "no_repeated_hold": 0.7800829875518672,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 0.5705394190871369,
+                "starts_1_2": 0.7614107883817427,
+                "starts_below_finishes": 0.9045643153526971,
+                "well_formed": 0.8589211618257261,
+                "within_hold_budget": 1.0
+              }
+            },
+            "split": "test"
+          },
+          "training": {
+            "best_epoch": 4,
+            "best_validation_nll_per_climb": 58.75162820000664,
+            "parameters": 26815492,
+            "training_minutes": 136.91
+          },
+          "validation": {
+            "evaluation": {
+              "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+              "evaluation_id": "8a59a9b1afc1b9ad",
+              "evaluator_version": 1,
+              "kind": "generation",
+              "model": "2f6e763d5fdacc7e",
+              "samples_per_cell": 50,
+              "settings": {
+                "angles": [
+                  20,
+                  40,
+                  50
+                ],
+                "grades": [
+                  2,
+                  5,
+                  8,
+                  11
+                ],
+                "likelihood_modes": [
+                  "scratch",
+                  "starts",
+                  "starts_feet"
+                ],
+                "null_grade": true,
+                "prompt_mode": "starts_feet",
+                "prompt_seed": 7,
+                "rules": true,
+                "samples_per_cell": 50,
+                "temperature": 1.0,
+                "top_k": 0
+              },
+              "sources": {
+                "experiments/genclimb_baseline.py": "257a5df3445ffea4004c8e6d30d23faff4c30e92ef45234bd790a4d6620adaec",
+                "experiments/genclimb_model.py": "8fcf596269f2ee81d8a4483a083ae52128b35daacd88ece8bbb28163f8624fd9",
+                "experiments/generators.py": "55251a6fa499170d6848d49b28357949307cf8be1ab3b5c009c423613ba1ad91",
+                "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+                "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+                "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+                "kilter/quality.py": "6d445128e4ff671759c7f56d9fdf5c1d83a70d332cab4b03f44d63f75bc1a215",
+                "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+              },
+              "split": "validation"
+            },
+            "likelihood": {
+              "scratch": {
+                "nll_per_climb": 58.75162820000664,
+                "nll_rules": 56.073083415367044
+              }
+            },
+            "minutes": 0.17,
+            "samples": {
+              "scratch": {
+                "by_cell": {
+                  "V11@20": {
+                    "count": 1,
+                    "feet": 6.0,
+                    "finish_height": 0.8461538553237915,
+                    "holds": 16.0,
+                    "largest_vertical_hand_gap": 0.1794871687889099
+                  },
+                  "V11@40": {
+                    "count": 25,
+                    "feet": 3.04,
+                    "finish_height": 0.9117948770523071,
+                    "holds": 9.44,
+                    "largest_vertical_hand_gap": 0.2625641065835953
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.92,
+                    "finish_height": 0.9425641059875488,
+                    "holds": 11.1,
+                    "largest_vertical_hand_gap": 0.22615384370088576
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 3.74,
+                    "finish_height": 0.9435897469520569,
+                    "holds": 10.32,
+                    "largest_vertical_hand_gap": 0.2107692351937294
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.04,
+                    "finish_height": 0.9317948746681214,
+                    "holds": 10.98,
+                    "largest_vertical_hand_gap": 0.2143589746206999
+                  },
+                  "V2@50": {
+                    "count": 27,
+                    "feet": 3.4814814814814814,
+                    "finish_height": 0.9297246005800035,
+                    "holds": 10.407407407407407,
+                    "largest_vertical_hand_gap": 0.2032288704757337
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 3.46,
+                    "finish_height": 0.946666669845581,
+                    "holds": 9.82,
+                    "largest_vertical_hand_gap": 0.23282051399350168
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 4.32,
+                    "finish_height": 0.9374359011650085,
+                    "holds": 11.06,
+                    "largest_vertical_hand_gap": 0.24564102679491043
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 4.04,
+                    "finish_height": 0.9548717975616455,
+                    "holds": 10.88,
+                    "largest_vertical_hand_gap": 0.22307692408561708
+                  },
+                  "V8@20": {
+                    "count": 6,
+                    "feet": 2.8333333333333335,
+                    "finish_height": 0.9444444477558136,
+                    "holds": 9.833333333333334,
+                    "largest_vertical_hand_gap": 0.22222222636143366
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 3.62,
+                    "finish_height": 0.9482051312923432,
+                    "holds": 10.3,
+                    "largest_vertical_hand_gap": 0.22923077195882796
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 3.78,
+                    "finish_height": 0.946153849363327,
+                    "holds": 10.18,
+                    "largest_vertical_hand_gap": 0.2492307710275054
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 76,
+                    "feet": 3.6578947368421053,
+                    "finish_height": 0.9311740931711698,
+                    "holds": 10.618421052631579,
+                    "largest_vertical_hand_gap": 0.23751686866346158
+                  },
+                  "2": {
+                    "count": 127,
+                    "feet": 3.8031496062992125,
+                    "finish_height": 0.935998388162748,
+                    "holds": 10.598425196850394,
+                    "largest_vertical_hand_gap": 0.2105794487682384
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 3.94,
+                    "finish_height": 0.9463247895240784,
+                    "holds": 10.586666666666666,
+                    "largest_vertical_hand_gap": 0.23384615495800973
+                  },
+                  "8": {
+                    "count": 106,
+                    "feet": 3.650943396226415,
+                    "finish_height": 0.9470246765973434,
+                    "holds": 10.216981132075471,
+                    "largest_vertical_hand_gap": 0.2382680236555214
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 459,
+                "distinct": 1.0,
+                "ended_with_eos": 1.0,
+                "explicit_feet_present": 0.9694989106753813,
+                "finishes_1_2": 1.0,
+                "holds_drop_V2_to_V11": -0.019995855781184346,
+                "legacy_valid_v1": 0.9411764705882353,
+                "no_repeated_hold": 1.0,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 1.0,
+                "starts_1_2": 1.0,
+                "starts_below_finishes": 0.9673202614379085,
+                "well_formed": 1.0,
+                "within_hold_budget": 1.0
+              },
+              "scratch_unconstrained": {
+                "by_cell": {
+                  "V11@20": {
+                    "count": 1,
+                    "feet": 2.0,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 9.0,
+                    "largest_vertical_hand_gap": 0.38461539149284363
+                  },
+                  "V11@40": {
+                    "count": 25,
+                    "feet": 3.64,
+                    "finish_height": 0.9615384638309479,
+                    "holds": 12.36,
+                    "largest_vertical_hand_gap": 0.19487179398536683
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 4.48,
+                    "finish_height": 0.9393939423290166,
+                    "holds": 12.52,
+                    "largest_vertical_hand_gap": 0.2010256442055106
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 4.8,
+                    "finish_height": 0.9099582634692969,
+                    "holds": 13.16,
+                    "largest_vertical_hand_gap": 0.19282051026821137
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.52,
+                    "finish_height": 0.9442586425853812,
+                    "holds": 12.36,
+                    "largest_vertical_hand_gap": 0.20000000402331353
+                  },
+                  "V2@50": {
+                    "count": 27,
+                    "feet": 4.185185185185185,
+                    "finish_height": 0.9580419605428522,
+                    "holds": 12.481481481481481,
+                    "largest_vertical_hand_gap": 0.21177588237656486
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 5.66,
+                    "finish_height": 0.9547190425243783,
+                    "holds": 13.62,
+                    "largest_vertical_hand_gap": 0.21384615182876587
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 4.46,
+                    "finish_height": 0.956521741721941,
+                    "holds": 12.94,
+                    "largest_vertical_hand_gap": 0.19384615510702133
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 4.2,
+                    "finish_height": 0.909722225740552,
+                    "holds": 11.76,
+                    "largest_vertical_hand_gap": 0.2323076942563057
+                  },
+                  "V8@20": {
+                    "count": 6,
+                    "feet": 3.5,
+                    "finish_height": 0.9658119678497314,
+                    "holds": 11.333333333333334,
+                    "largest_vertical_hand_gap": 0.1880341867605845
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 4.44,
+                    "finish_height": 0.9719737643419311,
+                    "holds": 12.56,
+                    "largest_vertical_hand_gap": 0.21179486859589816
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 4.66,
+                    "finish_height": 0.965986396585192,
+                    "holds": 12.42,
+                    "largest_vertical_hand_gap": 0.22923076808452605
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 76,
+                    "feet": 4.171052631578948,
+                    "finish_height": 0.9476031242073446,
+                    "holds": 12.421052631578947,
+                    "largest_vertical_hand_gap": 0.20141700593950718
+                  },
+                  "2": {
+                    "count": 127,
+                    "feet": 4.559055118110236,
+                    "finish_height": 0.933702937117568,
+                    "holds": 12.700787401574804,
+                    "largest_vertical_hand_gap": 0.19967696487199604
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 4.773333333333333,
+                    "finish_height": 0.9399890918680962,
+                    "holds": 12.773333333333333,
+                    "largest_vertical_hand_gap": 0.21333333373069763
+                  },
+                  "8": {
+                    "count": 106,
+                    "feet": 4.490566037735849,
+                    "finish_height": 0.9686028276171003,
+                    "holds": 12.424528301886792,
+                    "largest_vertical_hand_gap": 0.2186744052319313
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 459,
+                "distinct": 1.0,
+                "ended_with_eos": 0.8823529411764706,
+                "explicit_feet_present": 0.9825708061002179,
+                "finishes_1_2": 0.9041394335511983,
+                "holds_drop_V2_to_V11": 0.2797347699958568,
+                "legacy_valid_v1": 0.5424836601307189,
+                "no_repeated_hold": 0.7538126361655774,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 0.5533769063180828,
+                "starts_1_2": 0.7843137254901961,
+                "starts_below_finishes": 0.8997821350762527,
+                "well_formed": 0.8823529411764706,
+                "within_hold_budget": 1.0
+              }
+            },
+            "split": "validation"
+          }
+        },
+        {
+          "run": "runs/genclimb_baseline/genclimb_s43_fe4a53992add601f",
+          "run_id": "fe4a53992add601f",
+          "seed": 43,
+          "test": {
+            "evaluation": {
+              "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+              "evaluation_id": "b001ebf3915f8683",
+              "evaluator_version": 1,
+              "kind": "generation",
+              "model": "fe4a53992add601f",
+              "samples_per_cell": 50,
+              "settings": {
+                "angles": [
+                  20,
+                  40,
+                  50
+                ],
+                "grades": [
+                  2,
+                  5,
+                  8,
+                  11
+                ],
+                "likelihood_modes": [
+                  "scratch",
+                  "starts",
+                  "starts_feet"
+                ],
+                "null_grade": true,
+                "prompt_mode": "starts_feet",
+                "prompt_seed": 7,
+                "rules": true,
+                "samples_per_cell": 50,
+                "temperature": 1.0,
+                "top_k": 0
+              },
+              "sources": {
+                "experiments/genclimb_baseline.py": "257a5df3445ffea4004c8e6d30d23faff4c30e92ef45234bd790a4d6620adaec",
+                "experiments/genclimb_model.py": "8fcf596269f2ee81d8a4483a083ae52128b35daacd88ece8bbb28163f8624fd9",
+                "experiments/generators.py": "55251a6fa499170d6848d49b28357949307cf8be1ab3b5c009c423613ba1ad91",
+                "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+                "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+                "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+                "kilter/quality.py": "6d445128e4ff671759c7f56d9fdf5c1d83a70d332cab4b03f44d63f75bc1a215",
+                "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+              },
+              "split": "test"
+            },
+            "likelihood": {
+              "scratch": {
+                "nll_per_climb": 57.662288898983434,
+                "nll_rules": 55.40342214371796
+              }
+            },
+            "minutes": 0.12,
+            "samples": {
+              "scratch": {
+                "by_cell": {
+                  "V11@40": {
+                    "count": 24,
+                    "feet": 3.125,
+                    "finish_height": 0.9358974397182465,
+                    "holds": 9.666666666666666,
+                    "largest_vertical_hand_gap": 0.23824786767363548
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 2.66,
+                    "finish_height": 0.9369230795651674,
+                    "holds": 9.48,
+                    "largest_vertical_hand_gap": 0.23128205351531506
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 3.5,
+                    "finish_height": 0.9379487216472626,
+                    "holds": 10.12,
+                    "largest_vertical_hand_gap": 0.2215384617447853
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.12,
+                    "finish_height": 0.9153846192359925,
+                    "holds": 10.6,
+                    "largest_vertical_hand_gap": 0.2164102590084076
+                  },
+                  "V2@50": {
+                    "count": 47,
+                    "feet": 4.042553191489362,
+                    "finish_height": 0.9241680350709469,
+                    "holds": 10.97872340425532,
+                    "largest_vertical_hand_gap": 0.21603928236885273
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 2.88,
+                    "finish_height": 0.9379487205296755,
+                    "holds": 9.54,
+                    "largest_vertical_hand_gap": 0.21846154354512692
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.0,
+                    "finish_height": 0.9605128228664398,
+                    "holds": 9.86,
+                    "largest_vertical_hand_gap": 0.23230769172310828
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 2.9,
+                    "finish_height": 0.944615387916565,
+                    "holds": 9.54,
+                    "largest_vertical_hand_gap": 0.2302564112097025
+                  },
+                  "V8@20": {
+                    "count": 11,
+                    "feet": 2.4545454545454546,
+                    "finish_height": 0.9627039649269797,
+                    "holds": 9.545454545454545,
+                    "largest_vertical_hand_gap": 0.2634032653136687
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 2.7,
+                    "finish_height": 0.9553846180438995,
+                    "holds": 9.94,
+                    "largest_vertical_hand_gap": 0.23487179785966872
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 2.74,
+                    "finish_height": 0.9497435927391052,
+                    "holds": 9.46,
+                    "largest_vertical_hand_gap": 0.2276923095434904
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 74,
+                    "feet": 2.810810810810811,
+                    "finish_height": 0.9365904396148147,
+                    "holds": 9.54054054054054,
+                    "largest_vertical_hand_gap": 0.23354123648558114
+                  },
+                  "2": {
+                    "count": 147,
+                    "feet": 3.8843537414965987,
+                    "finish_height": 0.9258677870237908,
+                    "holds": 10.5578231292517,
+                    "largest_vertical_hand_gap": 0.21803593407480085
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 2.9266666666666667,
+                    "finish_height": 0.9476923104375601,
+                    "holds": 9.646666666666667,
+                    "largest_vertical_hand_gap": 0.22700854882597923
+                  },
+                  "8": {
+                    "count": 111,
+                    "feet": 2.6936936936936937,
+                    "finish_height": 0.9535689563364596,
+                    "holds": 9.684684684684685,
+                    "largest_vertical_hand_gap": 0.23446523683430912
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 482,
+                "distinct": 1.0,
+                "ended_with_eos": 1.0,
+                "explicit_feet_present": 0.941908713692946,
+                "finishes_1_2": 1.0,
+                "holds_drop_V2_to_V11": 1.0172825887111596,
+                "legacy_valid_v1": 0.921161825726141,
+                "no_repeated_hold": 1.0,
+                "novel_hand_set_vs_train": 0.9979253112033195,
+                "novel_vs_all_rows": 0.9979253112033195,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 0.9979253112033195,
+                "schema_valid": 1.0,
+                "starts_1_2": 1.0,
+                "starts_below_finishes": 0.975103734439834,
+                "well_formed": 1.0,
+                "within_hold_budget": 1.0
+              },
+              "scratch_unconstrained": {
+                "by_cell": {
+                  "V11@40": {
+                    "count": 24,
+                    "feet": 2.5,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 10.791666666666666,
+                    "largest_vertical_hand_gap": 0.22756410126263896
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.24,
+                    "finish_height": 0.9649398241724286,
+                    "holds": 11.5,
+                    "largest_vertical_hand_gap": 0.2056410251557827
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 4.84,
+                    "finish_height": 0.9391025671114525,
+                    "holds": 12.74,
+                    "largest_vertical_hand_gap": 0.20358974128961563
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.28,
+                    "finish_height": 0.9487179517745972,
+                    "holds": 12.3,
+                    "largest_vertical_hand_gap": 0.20617478143195717
+                  },
+                  "V2@50": {
+                    "count": 47,
+                    "feet": 4.659574468085107,
+                    "finish_height": 0.9527065555254618,
+                    "holds": 12.659574468085106,
+                    "largest_vertical_hand_gap": 0.2105837419946143
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 3.32,
+                    "finish_height": 0.944615387916565,
+                    "holds": 10.92,
+                    "largest_vertical_hand_gap": 0.2138461512327194
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.72,
+                    "finish_height": 0.9353846186399459,
+                    "holds": 11.62,
+                    "largest_vertical_hand_gap": 0.2035897444188595
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 3.6,
+                    "finish_height": 0.961276820727757,
+                    "holds": 11.62,
+                    "largest_vertical_hand_gap": 0.21794871866703033
+                  },
+                  "V8@20": {
+                    "count": 11,
+                    "feet": 3.272727272727273,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 11.454545454545455,
+                    "largest_vertical_hand_gap": 0.2727272700179707
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 3.22,
+                    "finish_height": 0.9649398241724286,
+                    "holds": 11.34,
+                    "largest_vertical_hand_gap": 0.20153846353292465
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 3.2,
+                    "finish_height": 0.9502878097855315,
+                    "holds": 11.18,
+                    "largest_vertical_hand_gap": 0.23692308008670807
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 74,
+                    "feet": 3.0,
+                    "finish_height": 0.9679487198591232,
+                    "holds": 11.27027027027027,
+                    "largest_vertical_hand_gap": 0.2127512120012496
+                  },
+                  "2": {
+                    "count": 147,
+                    "feet": 4.591836734693878,
+                    "finish_height": 0.9467175879799727,
+                    "holds": 12.564625850340136,
+                    "largest_vertical_hand_gap": 0.20670881663283255
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 3.546666666666667,
+                    "finish_height": 0.946997077473058,
+                    "holds": 11.386666666666667,
+                    "largest_vertical_hand_gap": 0.2117948714395364
+                  },
+                  "8": {
+                    "count": 111,
+                    "feet": 3.2162162162162162,
+                    "finish_height": 0.9593036954009205,
+                    "holds": 11.27927927927928,
+                    "largest_vertical_hand_gap": 0.224532226587201
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 482,
+                "distinct": 1.0,
+                "ended_with_eos": 0.9045643153526971,
+                "explicit_feet_present": 0.9439834024896265,
+                "finishes_1_2": 0.9585062240663901,
+                "holds_drop_V2_to_V11": 1.2943555800698654,
+                "legacy_valid_v1": 0.5995850622406639,
+                "no_repeated_hold": 0.7676348547717843,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 0.6431535269709544,
+                "starts_1_2": 0.8692946058091287,
+                "starts_below_finishes": 0.9585062240663901,
+                "well_formed": 0.9045643153526971,
+                "within_hold_budget": 1.0
+              }
+            },
+            "split": "test"
+          },
+          "training": {
+            "best_epoch": 7,
+            "best_validation_nll_per_climb": 57.80058641032785,
+            "parameters": 26815492,
+            "training_minutes": 136.89
+          },
+          "validation": {
+            "evaluation": {
+              "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+              "evaluation_id": "fab26926816999d4",
+              "evaluator_version": 1,
+              "kind": "generation",
+              "model": "fe4a53992add601f",
+              "samples_per_cell": 50,
+              "settings": {
+                "angles": [
+                  20,
+                  40,
+                  50
+                ],
+                "grades": [
+                  2,
+                  5,
+                  8,
+                  11
+                ],
+                "likelihood_modes": [
+                  "scratch",
+                  "starts",
+                  "starts_feet"
+                ],
+                "null_grade": true,
+                "prompt_mode": "starts_feet",
+                "prompt_seed": 7,
+                "rules": true,
+                "samples_per_cell": 50,
+                "temperature": 1.0,
+                "top_k": 0
+              },
+              "sources": {
+                "experiments/genclimb_baseline.py": "257a5df3445ffea4004c8e6d30d23faff4c30e92ef45234bd790a4d6620adaec",
+                "experiments/genclimb_model.py": "8fcf596269f2ee81d8a4483a083ae52128b35daacd88ece8bbb28163f8624fd9",
+                "experiments/generators.py": "55251a6fa499170d6848d49b28357949307cf8be1ab3b5c009c423613ba1ad91",
+                "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+                "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+                "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+                "kilter/quality.py": "6d445128e4ff671759c7f56d9fdf5c1d83a70d332cab4b03f44d63f75bc1a215",
+                "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+              },
+              "split": "validation"
+            },
+            "likelihood": {
+              "scratch": {
+                "nll_per_climb": 57.80058641032785,
+                "nll_rules": 55.54230312947457
+              }
+            },
+            "minutes": 0.12,
+            "samples": {
+              "scratch": {
+                "by_cell": {
+                  "V11@20": {
+                    "count": 1,
+                    "feet": 2.0,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 5.0,
+                    "largest_vertical_hand_gap": 0.3333333134651184
+                  },
+                  "V11@40": {
+                    "count": 25,
+                    "feet": 2.2,
+                    "finish_height": 0.9538461565971375,
+                    "holds": 9.08,
+                    "largest_vertical_hand_gap": 0.25025641441345214
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 2.9,
+                    "finish_height": 0.9512820541858673,
+                    "holds": 10.14,
+                    "largest_vertical_hand_gap": 0.22461539030075073
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 3.5,
+                    "finish_height": 0.9379487216472626,
+                    "holds": 10.12,
+                    "largest_vertical_hand_gap": 0.2215384617447853
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.12,
+                    "finish_height": 0.9153846192359925,
+                    "holds": 10.6,
+                    "largest_vertical_hand_gap": 0.2164102590084076
+                  },
+                  "V2@50": {
+                    "count": 27,
+                    "feet": 3.740740740740741,
+                    "finish_height": 0.9534662895732455,
+                    "holds": 10.296296296296296,
+                    "largest_vertical_hand_gap": 0.20702753947288902
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 2.94,
+                    "finish_height": 0.945128208398819,
+                    "holds": 9.94,
+                    "largest_vertical_hand_gap": 0.22820512905716897
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.04,
+                    "finish_height": 0.9502564126253128,
+                    "holds": 9.76,
+                    "largest_vertical_hand_gap": 0.2333333361148834
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 3.22,
+                    "finish_height": 0.945641028881073,
+                    "holds": 10.1,
+                    "largest_vertical_hand_gap": 0.21435897737741472
+                  },
+                  "V8@20": {
+                    "count": 6,
+                    "feet": 2.5,
+                    "finish_height": 0.9273504316806793,
+                    "holds": 9.0,
+                    "largest_vertical_hand_gap": 0.21794872979323068
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 2.84,
+                    "finish_height": 0.92871795296669,
+                    "holds": 10.16,
+                    "largest_vertical_hand_gap": 0.20923077195882797
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 2.56,
+                    "finish_height": 0.945641028881073,
+                    "holds": 9.62,
+                    "largest_vertical_hand_gap": 0.21897436067461967
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 76,
+                    "feet": 2.6578947368421053,
+                    "finish_height": 0.9524291526330145,
+                    "holds": 9.723684210526315,
+                    "largest_vertical_hand_gap": 0.23448043669524946
+                  },
+                  "2": {
+                    "count": 127,
+                    "feet": 3.795275590551181,
+                    "finish_height": 0.9323642272648849,
+                    "holds": 10.346456692913385,
+                    "largest_vertical_hand_gap": 0.21643448506635943
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 3.066666666666667,
+                    "finish_height": 0.9470085499684016,
+                    "holds": 9.933333333333334,
+                    "largest_vertical_hand_gap": 0.22529914751648902
+                  },
+                  "8": {
+                    "count": 106,
+                    "feet": 2.688679245283019,
+                    "finish_height": 0.9366231290799267,
+                    "holds": 9.839622641509434,
+                    "largest_vertical_hand_gap": 0.21432027368331855
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 459,
+                "distinct": 1.0,
+                "ended_with_eos": 1.0,
+                "explicit_feet_present": 0.9455337690631809,
+                "finishes_1_2": 1.0,
+                "holds_drop_V2_to_V11": 0.6227724823870702,
+                "legacy_valid_v1": 0.9193899782135077,
+                "no_repeated_hold": 1.0,
+                "novel_hand_set_vs_train": 0.9978213507625272,
+                "novel_vs_all_rows": 0.9978213507625272,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 0.9978213507625272,
+                "schema_valid": 1.0,
+                "starts_1_2": 1.0,
+                "starts_below_finishes": 0.971677559912854,
+                "well_formed": 1.0,
+                "within_hold_budget": 1.0
+              },
+              "scratch_unconstrained": {
+                "by_cell": {
+                  "V11@20": {
+                    "count": 1,
+                    "feet": 1.0,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 9.0,
+                    "largest_vertical_hand_gap": 0.3076923191547394
+                  },
+                  "V11@40": {
+                    "count": 25,
+                    "feet": 2.92,
+                    "finish_height": 0.9620512843132019,
+                    "holds": 11.16,
+                    "largest_vertical_hand_gap": 0.2010256367921829
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.12,
+                    "finish_height": 0.9601745795696339,
+                    "holds": 11.14,
+                    "largest_vertical_hand_gap": 0.2189743609726429
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 4.84,
+                    "finish_height": 0.9391025671114525,
+                    "holds": 12.74,
+                    "largest_vertical_hand_gap": 0.20358974128961563
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.28,
+                    "finish_height": 0.9487179517745972,
+                    "holds": 12.3,
+                    "largest_vertical_hand_gap": 0.20617478143195717
+                  },
+                  "V2@50": {
+                    "count": 27,
+                    "feet": 4.444444444444445,
+                    "finish_height": 0.9013806747702452,
+                    "holds": 11.925925925925926,
+                    "largest_vertical_hand_gap": 0.23646723617006232
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 3.6,
+                    "finish_height": 0.9629629651705424,
+                    "holds": 11.44,
+                    "largest_vertical_hand_gap": 0.20358974799513818
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.36,
+                    "finish_height": 0.9525368270721841,
+                    "holds": 10.86,
+                    "largest_vertical_hand_gap": 0.23692308112978935
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 3.2,
+                    "finish_height": 0.9383524313886115,
+                    "holds": 11.28,
+                    "largest_vertical_hand_gap": 0.20358974635601043
+                  },
+                  "V8@20": {
+                    "count": 6,
+                    "feet": 3.8333333333333335,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 12.5,
+                    "largest_vertical_hand_gap": 0.2008547013004621
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 2.82,
+                    "finish_height": 0.9534275270238215,
+                    "holds": 11.24,
+                    "largest_vertical_hand_gap": 0.20307692229747773
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 2.96,
+                    "finish_height": 0.9502564126253128,
+                    "holds": 10.8,
+                    "largest_vertical_hand_gap": 0.22256410297006368
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 76,
+                    "feet": 3.026315789473684,
+                    "finish_height": 0.9610115934724677,
+                    "holds": 11.118421052631579,
+                    "largest_vertical_hand_gap": 0.21423751694199286
+                  },
+                  "2": {
+                    "count": 127,
+                    "feet": 4.535433070866142,
+                    "finish_height": 0.9348465774635799,
+                    "holds": 12.393700787401574,
+                    "largest_vertical_hand_gap": 0.21164021215268544
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 3.3866666666666667,
+                    "finish_height": 0.9511160329520274,
+                    "holds": 11.193333333333333,
+                    "largest_vertical_hand_gap": 0.21470085849364598
+                  },
+                  "8": {
+                    "count": 106,
+                    "feet": 2.943396226415094,
+                    "finish_height": 0.9531135553405399,
+                    "holds": 11.10377358490566,
+                    "largest_vertical_hand_gap": 0.2121432025583004
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 459,
+                "distinct": 1.0,
+                "ended_with_eos": 0.8801742919389978,
+                "explicit_feet_present": 0.9520697167755992,
+                "finishes_1_2": 0.9368191721132898,
+                "holds_drop_V2_to_V11": 1.2752797347699953,
+                "legacy_valid_v1": 0.6383442265795207,
+                "no_repeated_hold": 0.8126361655773421,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 0.6753812636165577,
+                "starts_1_2": 0.8649237472766884,
+                "starts_below_finishes": 0.934640522875817,
+                "well_formed": 0.8801742919389978,
+                "within_hold_budget": 1.0
+              }
+            },
+            "split": "validation"
+          }
+        },
+        {
+          "run": "runs/genclimb_baseline/genclimb_s44_467d90c59b3d759b",
+          "run_id": "467d90c59b3d759b",
+          "seed": 44,
+          "test": {
+            "evaluation": {
+              "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+              "evaluation_id": "dcc22164fba498c0",
+              "evaluator_version": 1,
+              "kind": "generation",
+              "model": "467d90c59b3d759b",
+              "samples_per_cell": 50,
+              "settings": {
+                "angles": [
+                  20,
+                  40,
+                  50
+                ],
+                "grades": [
+                  2,
+                  5,
+                  8,
+                  11
+                ],
+                "likelihood_modes": [
+                  "scratch",
+                  "starts",
+                  "starts_feet"
+                ],
+                "null_grade": true,
+                "prompt_mode": "starts_feet",
+                "prompt_seed": 7,
+                "rules": true,
+                "samples_per_cell": 50,
+                "temperature": 1.0,
+                "top_k": 0
+              },
+              "sources": {
+                "experiments/genclimb_baseline.py": "257a5df3445ffea4004c8e6d30d23faff4c30e92ef45234bd790a4d6620adaec",
+                "experiments/genclimb_model.py": "8fcf596269f2ee81d8a4483a083ae52128b35daacd88ece8bbb28163f8624fd9",
+                "experiments/generators.py": "55251a6fa499170d6848d49b28357949307cf8be1ab3b5c009c423613ba1ad91",
+                "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+                "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+                "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+                "kilter/quality.py": "6d445128e4ff671759c7f56d9fdf5c1d83a70d332cab4b03f44d63f75bc1a215",
+                "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+              },
+              "split": "test"
+            },
+            "likelihood": {
+              "scratch": {
+                "nll_per_climb": 58.28058070564168,
+                "nll_rules": 55.64736109569509
+              }
+            },
+            "minutes": 0.14,
+            "samples": {
+              "scratch": {
+                "by_cell": {
+                  "V11@40": {
+                    "count": 24,
+                    "feet": 3.2083333333333335,
+                    "finish_height": 0.9583333358168602,
+                    "holds": 10.333333333333334,
+                    "largest_vertical_hand_gap": 0.23611111845821142
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.72,
+                    "finish_height": 0.9574358999729157,
+                    "holds": 10.6,
+                    "largest_vertical_hand_gap": 0.20974359191954137
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 3.98,
+                    "finish_height": 0.9441025674343109,
+                    "holds": 10.94,
+                    "largest_vertical_hand_gap": 0.20615385085344315
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.02,
+                    "finish_height": 0.934871798157692,
+                    "holds": 10.88,
+                    "largest_vertical_hand_gap": 0.2220512843132019
+                  },
+                  "V2@50": {
+                    "count": 47,
+                    "feet": 3.7872340425531914,
+                    "finish_height": 0.9503546128881738,
+                    "holds": 10.787234042553191,
+                    "largest_vertical_hand_gap": 0.2018548848622657
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 3.96,
+                    "finish_height": 0.9471794903278351,
+                    "holds": 10.5,
+                    "largest_vertical_hand_gap": 0.2333333384990692
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 4.14,
+                    "finish_height": 0.9471794903278351,
+                    "holds": 10.98,
+                    "largest_vertical_hand_gap": 0.2200000064074993
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 3.34,
+                    "finish_height": 0.952307694554329,
+                    "holds": 9.66,
+                    "largest_vertical_hand_gap": 0.2230769270658493
+                  },
+                  "V8@20": {
+                    "count": 11,
+                    "feet": 2.6363636363636362,
+                    "finish_height": 0.9510489539666609,
+                    "holds": 8.818181818181818,
+                    "largest_vertical_hand_gap": 0.270396273244511
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 3.3,
+                    "finish_height": 0.9476923108100891,
+                    "holds": 10.16,
+                    "largest_vertical_hand_gap": 0.22102564632892607
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 3.5,
+                    "finish_height": 0.9466666692495346,
+                    "holds": 10.38,
+                    "largest_vertical_hand_gap": 0.20205127894878389
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 74,
+                    "feet": 3.554054054054054,
+                    "finish_height": 0.9577269602466274,
+                    "holds": 10.513513513513514,
+                    "largest_vertical_hand_gap": 0.21829522214829922
+                  },
+                  "2": {
+                    "count": 147,
+                    "feet": 3.931972789115646,
+                    "finish_height": 0.942961803301662,
+                    "holds": 10.870748299319727,
+                    "largest_vertical_hand_gap": 0.2101866418153656
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 3.8133333333333335,
+                    "finish_height": 0.9488888917366664,
+                    "holds": 10.38,
+                    "largest_vertical_hand_gap": 0.22547009065747262
+                  },
+                  "8": {
+                    "count": 111,
+                    "feet": 3.324324324324324,
+                    "finish_height": 0.9475629504199501,
+                    "holds": 10.126126126126126,
+                    "largest_vertical_hand_gap": 0.2173712186448209
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 482,
+                "distinct": 1.0,
+                "ended_with_eos": 1.0,
+                "explicit_feet_present": 0.9626556016597511,
+                "finishes_1_2": 1.0,
+                "holds_drop_V2_to_V11": 0.35723478580621304,
+                "legacy_valid_v1": 0.9356846473029046,
+                "no_repeated_hold": 1.0,
+                "novel_hand_set_vs_train": 0.995850622406639,
+                "novel_vs_all_rows": 0.9979253112033195,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 0.9979253112033195,
+                "schema_valid": 1.0,
+                "starts_1_2": 1.0,
+                "starts_below_finishes": 0.9688796680497925,
+                "well_formed": 1.0,
+                "within_hold_budget": 1.0
+              },
+              "scratch_unconstrained": {
+                "by_cell": {
+                  "V11@40": {
+                    "count": 24,
+                    "feet": 3.4583333333333335,
+                    "finish_height": 0.9370629387823018,
+                    "holds": 11.041666666666666,
+                    "largest_vertical_hand_gap": 0.22008547155807415
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 4.22,
+                    "finish_height": 0.95317725966806,
+                    "holds": 12.14,
+                    "largest_vertical_hand_gap": 0.2051282100379467
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 4.56,
+                    "finish_height": 0.9421713073202904,
+                    "holds": 12.68,
+                    "largest_vertical_hand_gap": 0.19538461800664664
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.48,
+                    "finish_height": 0.9685314704071392,
+                    "holds": 12.64,
+                    "largest_vertical_hand_gap": 0.21282051667571067
+                  },
+                  "V2@50": {
+                    "count": 47,
+                    "feet": 4.851063829787234,
+                    "finish_height": 0.9606837630271912,
+                    "holds": 13.48936170212766,
+                    "largest_vertical_hand_gap": 0.1914893645555415
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 4.06,
+                    "finish_height": 0.9520624331806017,
+                    "holds": 12.0,
+                    "largest_vertical_hand_gap": 0.2171637907016034
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.84,
+                    "finish_height": 0.964102566242218,
+                    "holds": 12.32,
+                    "largest_vertical_hand_gap": 0.19487179383635522
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 4.12,
+                    "finish_height": 0.9679487198591232,
+                    "holds": 11.58,
+                    "largest_vertical_hand_gap": 0.23538461700081825
+                  },
+                  "V8@20": {
+                    "count": 11,
+                    "feet": 4.909090909090909,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 12.181818181818182,
+                    "largest_vertical_hand_gap": 0.22610722346739334
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 3.62,
+                    "finish_height": 0.9610256433486939,
+                    "holds": 11.42,
+                    "largest_vertical_hand_gap": 0.2117948727309704
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 3.94,
+                    "finish_height": 0.9465357357279417,
+                    "holds": 11.42,
+                    "largest_vertical_hand_gap": 0.22820512667298318
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 74,
+                    "feet": 3.972972972972973,
+                    "finish_height": 0.9479638029109029,
+                    "holds": 11.783783783783784,
+                    "largest_vertical_hand_gap": 0.20997921377420425
+                  },
+                  "2": {
+                    "count": 147,
+                    "feet": 4.625850340136054,
+                    "finish_height": 0.9568250402808189,
+                    "holds": 12.92517006802721,
+                    "largest_vertical_hand_gap": 0.20006977461379807
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 4.006666666666667,
+                    "finish_height": 0.9614462299312619,
+                    "holds": 11.966666666666667,
+                    "largest_vertical_hand_gap": 0.21579762608212913
+                  },
+                  "8": {
+                    "count": 111,
+                    "feet": 3.891891891891892,
+                    "finish_height": 0.9557329483927702,
+                    "holds": 11.495495495495495,
+                    "largest_vertical_hand_gap": 0.22060522007512617
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 482,
+                "distinct": 1.0,
+                "ended_with_eos": 0.8983402489626556,
+                "explicit_feet_present": 0.983402489626556,
+                "finishes_1_2": 0.8858921161825726,
+                "holds_drop_V2_to_V11": 1.141386284243426,
+                "legacy_valid_v1": 0.5414937759336099,
+                "no_repeated_hold": 0.7904564315352697,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 0.5767634854771784,
+                "starts_1_2": 0.7531120331950207,
+                "starts_below_finishes": 0.8775933609958506,
+                "well_formed": 0.8983402489626556,
+                "within_hold_budget": 1.0
+              }
+            },
+            "split": "test"
+          },
+          "training": {
+            "best_epoch": 8,
+            "best_validation_nll_per_climb": 58.43173109657313,
+            "parameters": 26815492,
+            "training_minutes": 136.81
+          },
+          "validation": {
+            "evaluation": {
+              "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+              "evaluation_id": "672498ab18b5427e",
+              "evaluator_version": 1,
+              "kind": "generation",
+              "model": "467d90c59b3d759b",
+              "samples_per_cell": 50,
+              "settings": {
+                "angles": [
+                  20,
+                  40,
+                  50
+                ],
+                "grades": [
+                  2,
+                  5,
+                  8,
+                  11
+                ],
+                "likelihood_modes": [
+                  "scratch",
+                  "starts",
+                  "starts_feet"
+                ],
+                "null_grade": true,
+                "prompt_mode": "starts_feet",
+                "prompt_seed": 7,
+                "rules": true,
+                "samples_per_cell": 50,
+                "temperature": 1.0,
+                "top_k": 0
+              },
+              "sources": {
+                "experiments/genclimb_baseline.py": "257a5df3445ffea4004c8e6d30d23faff4c30e92ef45234bd790a4d6620adaec",
+                "experiments/genclimb_model.py": "8fcf596269f2ee81d8a4483a083ae52128b35daacd88ece8bbb28163f8624fd9",
+                "experiments/generators.py": "55251a6fa499170d6848d49b28357949307cf8be1ab3b5c009c423613ba1ad91",
+                "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+                "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+                "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+                "kilter/quality.py": "6d445128e4ff671759c7f56d9fdf5c1d83a70d332cab4b03f44d63f75bc1a215",
+                "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+              },
+              "split": "validation"
+            },
+            "likelihood": {
+              "scratch": {
+                "nll_per_climb": 58.43173109657313,
+                "nll_rules": 55.796006986089175
+              }
+            },
+            "minutes": 0.13,
+            "samples": {
+              "scratch": {
+                "by_cell": {
+                  "V11@20": {
+                    "count": 1,
+                    "feet": 3.0,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 10.0,
+                    "largest_vertical_hand_gap": 0.20512819290161133
+                  },
+                  "V11@40": {
+                    "count": 25,
+                    "feet": 3.48,
+                    "finish_height": 0.9548717975616455,
+                    "holds": 11.0,
+                    "largest_vertical_hand_gap": 0.2051282072067261
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.28,
+                    "finish_height": 0.9471794897317887,
+                    "holds": 9.66,
+                    "largest_vertical_hand_gap": 0.23692307755351066
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 3.98,
+                    "finish_height": 0.9441025674343109,
+                    "holds": 10.94,
+                    "largest_vertical_hand_gap": 0.20615385085344315
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.02,
+                    "finish_height": 0.934871798157692,
+                    "holds": 10.88,
+                    "largest_vertical_hand_gap": 0.2220512843132019
+                  },
+                  "V2@50": {
+                    "count": 27,
+                    "feet": 3.7037037037037037,
+                    "finish_height": 0.9354226059383817,
+                    "holds": 10.0,
+                    "largest_vertical_hand_gap": 0.22032288820655258
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 3.58,
+                    "finish_height": 0.9441025674343109,
+                    "holds": 10.28,
+                    "largest_vertical_hand_gap": 0.226153848990798
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.28,
+                    "finish_height": 0.9476923108100891,
+                    "holds": 10.34,
+                    "largest_vertical_hand_gap": 0.2302564139664173
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 3.48,
+                    "finish_height": 0.9482051312923432,
+                    "holds": 10.52,
+                    "largest_vertical_hand_gap": 0.20205128505825998
+                  },
+                  "V8@20": {
+                    "count": 6,
+                    "feet": 3.3333333333333335,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 9.666666666666666,
+                    "largest_vertical_hand_gap": 0.25641026596228284
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 2.96,
+                    "finish_height": 0.9533333361148835,
+                    "holds": 9.38,
+                    "largest_vertical_hand_gap": 0.23179487347602845
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 3.22,
+                    "finish_height": 0.9523076951503754,
+                    "holds": 9.98,
+                    "largest_vertical_hand_gap": 0.22769231155514716
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 76,
+                    "feet": 3.3421052631578947,
+                    "finish_height": 0.9500674789673403,
+                    "holds": 10.105263157894736,
+                    "largest_vertical_hand_gap": 0.22604588487822758
+                  },
+                  "2": {
+                    "count": 127,
+                    "feet": 3.937007874015748,
+                    "finish_height": 0.9386230601569799,
+                    "holds": 10.716535433070867,
+                    "largest_vertical_hand_gap": 0.21542499795204073
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 3.4466666666666668,
+                    "finish_height": 0.946666669845581,
+                    "holds": 10.38,
+                    "largest_vertical_hand_gap": 0.2194871826718251
+                  },
+                  "8": {
+                    "count": 106,
+                    "feet": 3.1037735849056602,
+                    "finish_height": 0.9540396737602522,
+                    "holds": 9.679245283018869,
+                    "largest_vertical_hand_gap": 0.23125302686162716
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 459,
+                "distinct": 1.0,
+                "ended_with_eos": 1.0,
+                "explicit_feet_present": 0.971677559912854,
+                "finishes_1_2": 1.0,
+                "holds_drop_V2_to_V11": 0.6112722751761304,
+                "legacy_valid_v1": 0.9389978213507625,
+                "no_repeated_hold": 1.0,
+                "novel_hand_set_vs_train": 0.9978213507625272,
+                "novel_vs_all_rows": 0.9978213507625272,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 0.9978213507625272,
+                "schema_valid": 1.0,
+                "starts_1_2": 1.0,
+                "starts_below_finishes": 0.9607843137254902,
+                "well_formed": 1.0,
+                "within_hold_budget": 1.0
+              },
+              "scratch_unconstrained": {
+                "by_cell": {
+                  "V11@20": {
+                    "count": 1,
+                    "feet": 2.0,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 10.0,
+                    "largest_vertical_hand_gap": 0.15384617447853088
+                  },
+                  "V11@40": {
+                    "count": 25,
+                    "feet": 4.48,
+                    "finish_height": 0.9511599540710449,
+                    "holds": 11.84,
+                    "largest_vertical_hand_gap": 0.21230769395828247
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.84,
+                    "finish_height": 0.940559442747723,
+                    "holds": 11.32,
+                    "largest_vertical_hand_gap": 0.21641026049852372
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 4.56,
+                    "finish_height": 0.9421713073202904,
+                    "holds": 12.68,
+                    "largest_vertical_hand_gap": 0.19538461800664664
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.48,
+                    "finish_height": 0.9685314704071392,
+                    "holds": 12.64,
+                    "largest_vertical_hand_gap": 0.21282051667571067
+                  },
+                  "V2@50": {
+                    "count": 27,
+                    "feet": 4.814814814814815,
+                    "finish_height": 0.9189743626117707,
+                    "holds": 12.88888888888889,
+                    "largest_vertical_hand_gap": 0.2013295348043795
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 4.18,
+                    "finish_height": 0.9645909667015076,
+                    "holds": 12.6,
+                    "largest_vertical_hand_gap": 0.20205128453671933
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.9,
+                    "finish_height": 0.9698005716005961,
+                    "holds": 11.8,
+                    "largest_vertical_hand_gap": 0.22307692483067512
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 4.46,
+                    "finish_height": 0.9492635048450307,
+                    "holds": 13.32,
+                    "largest_vertical_hand_gap": 0.19743589878082277
+                  },
+                  "V8@20": {
+                    "count": 6,
+                    "feet": 3.0,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 9.666666666666666,
+                    "largest_vertical_hand_gap": 0.25641026099522907
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 4.34,
+                    "finish_height": 0.9665551859399547,
+                    "holds": 12.14,
+                    "largest_vertical_hand_gap": 0.2358974388241768
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 4.18,
+                    "finish_height": 0.961240312387777,
+                    "holds": 11.66,
+                    "largest_vertical_hand_gap": 0.21435897588729858
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 76,
+                    "feet": 4.026315789473684,
+                    "finish_height": 0.9444444468527129,
+                    "holds": 11.473684210526315,
+                    "largest_vertical_hand_gap": 0.2142375203731813
+                  },
+                  "2": {
+                    "count": 127,
+                    "feet": 4.582677165354331,
+                    "finish_height": 0.9471706483384659,
+                    "holds": 12.708661417322835,
+                    "largest_vertical_hand_gap": 0.20351302499083554
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 4.18,
+                    "finish_height": 0.9609644108298999,
+                    "holds": 12.573333333333334,
+                    "largest_vertical_hand_gap": 0.20752136938273907
+                  },
+                  "8": {
+                    "count": 106,
+                    "feet": 4.188679245283019,
+                    "finish_height": 0.9645390092058385,
+                    "holds": 11.773584905660377,
+                    "largest_vertical_hand_gap": 0.22689888963721833
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 459,
+                "distinct": 1.0,
+                "ended_with_eos": 0.9084967320261438,
+                "explicit_feet_present": 0.9760348583877996,
+                "finishes_1_2": 0.8518518518518519,
+                "holds_drop_V2_to_V11": 1.2349772067965201,
+                "legacy_valid_v1": 0.5337690631808278,
+                "no_repeated_hold": 0.7843137254901961,
+                "novel_hand_set_vs_train": 0.9956427015250545,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 0.5620915032679739,
+                "starts_1_2": 0.7712418300653595,
+                "starts_below_finishes": 0.8649237472766884,
+                "well_formed": 0.9084967320261438,
+                "within_hold_budget": 1.0
+              }
+            },
+            "split": "validation"
+          }
+        }
+      ]
+    },
+    "genclimb_angle": {
+      "config": {
+        "angle": true,
+        "batch_size": 32,
+        "dim": 512,
+        "dropout": 0.15,
+        "epochs": 8,
+        "ff_dim": 1024,
+        "layer_norm_eps": 1e-05,
+        "learning_rate": 0.0001,
+        "name": "genclimb_angle",
+        "num_heads": 4,
+        "num_layers": 5,
+        "weight_decay": 0.0125
+      },
+      "runs": [
+        {
+          "run": "runs/genclimb_baseline/genclimb_angle_s42_1f5304cda938601b",
+          "run_id": "1f5304cda938601b",
+          "seed": 42,
+          "test": {
+            "evaluation": {
+              "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+              "evaluation_id": "aeb674b5aa91b8d8",
+              "evaluator_version": 1,
+              "kind": "generation",
+              "model": "1f5304cda938601b",
+              "samples_per_cell": 50,
+              "settings": {
+                "angles": [
+                  20,
+                  40,
+                  50
+                ],
+                "grades": [
+                  2,
+                  5,
+                  8,
+                  11
+                ],
+                "likelihood_modes": [
+                  "scratch",
+                  "starts",
+                  "starts_feet"
+                ],
+                "null_grade": true,
+                "prompt_mode": "starts_feet",
+                "prompt_seed": 7,
+                "rules": true,
+                "samples_per_cell": 50,
+                "temperature": 1.0,
+                "top_k": 0
+              },
+              "sources": {
+                "experiments/genclimb_baseline.py": "257a5df3445ffea4004c8e6d30d23faff4c30e92ef45234bd790a4d6620adaec",
+                "experiments/genclimb_model.py": "8fcf596269f2ee81d8a4483a083ae52128b35daacd88ece8bbb28163f8624fd9",
+                "experiments/generators.py": "55251a6fa499170d6848d49b28357949307cf8be1ab3b5c009c423613ba1ad91",
+                "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+                "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+                "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+                "kilter/quality.py": "6d445128e4ff671759c7f56d9fdf5c1d83a70d332cab4b03f44d63f75bc1a215",
+                "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+              },
+              "split": "test"
+            },
+            "likelihood": {
+              "scratch": {
+                "nll_per_climb": 58.97484579728032,
+                "nll_rules": 56.46347272292378
+              }
+            },
+            "minutes": 0.14,
+            "samples": {
+              "scratch": {
+                "by_cell": {
+                  "V11@40": {
+                    "count": 24,
+                    "feet": 4.333333333333333,
+                    "finish_height": 0.9551282078027725,
+                    "holds": 11.125,
+                    "largest_vertical_hand_gap": 0.21688034509619078
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.54,
+                    "finish_height": 0.9430769264698029,
+                    "holds": 10.22,
+                    "largest_vertical_hand_gap": 0.21538461804389952
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 3.8,
+                    "finish_height": 0.9328205162286758,
+                    "holds": 10.18,
+                    "largest_vertical_hand_gap": 0.21025641225278377
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 3.82,
+                    "finish_height": 0.9420512849092484,
+                    "holds": 11.18,
+                    "largest_vertical_hand_gap": 0.2117948754131794
+                  },
+                  "V2@50": {
+                    "count": 47,
+                    "feet": 3.9574468085106385,
+                    "finish_height": 0.9208947122097015,
+                    "holds": 10.425531914893616,
+                    "largest_vertical_hand_gap": 0.20349154605510386
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 3.64,
+                    "finish_height": 0.9425641059875488,
+                    "holds": 10.5,
+                    "largest_vertical_hand_gap": 0.23128205042332411
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.34,
+                    "finish_height": 0.918461542725563,
+                    "holds": 10.48,
+                    "largest_vertical_hand_gap": 0.20564102977514268
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 3.68,
+                    "finish_height": 0.9492307722568512,
+                    "holds": 10.48,
+                    "largest_vertical_hand_gap": 0.22256410591304301
+                  },
+                  "V8@20": {
+                    "count": 11,
+                    "feet": 3.727272727272727,
+                    "finish_height": 0.9137529188936407,
+                    "holds": 10.272727272727273,
+                    "largest_vertical_hand_gap": 0.20046619800004092
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 3.56,
+                    "finish_height": 0.9374359011650085,
+                    "holds": 10.36,
+                    "largest_vertical_hand_gap": 0.20564102813601493
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 2.98,
+                    "finish_height": 0.9112820553779603,
+                    "holds": 9.48,
+                    "largest_vertical_hand_gap": 0.2251282101497054
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 74,
+                    "feet": 3.7972972972972974,
+                    "finish_height": 0.9469854501453606,
+                    "holds": 10.513513513513514,
+                    "largest_vertical_hand_gap": 0.2158697187095075
+                  },
+                  "2": {
+                    "count": 147,
+                    "feet": 3.857142857142857,
+                    "finish_height": 0.9321472212976339,
+                    "holds": 10.598639455782314,
+                    "largest_vertical_hand_gap": 0.20861678263869415
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 3.5533333333333332,
+                    "finish_height": 0.936752140323321,
+                    "holds": 10.486666666666666,
+                    "largest_vertical_hand_gap": 0.21982906203716993
+                  },
+                  "8": {
+                    "count": 111,
+                    "feet": 3.315315315315315,
+                    "finish_height": 0.9233079273421485,
+                    "holds": 9.954954954954955,
+                    "largest_vertical_hand_gap": 0.21390621704762583
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 482,
+                "distinct": 0.9979253112033195,
+                "ended_with_eos": 1.0,
+                "explicit_feet_present": 0.9730290456431535,
+                "finishes_1_2": 1.0,
+                "holds_drop_V2_to_V11": 0.08512594226879955,
+                "legacy_valid_v1": 0.9543568464730291,
+                "no_repeated_hold": 1.0,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 1.0,
+                "starts_1_2": 1.0,
+                "starts_below_finishes": 0.9771784232365145,
+                "well_formed": 1.0,
+                "within_hold_budget": 1.0
+              },
+              "scratch_unconstrained": {
+                "by_cell": {
+                  "V11@40": {
+                    "count": 24,
+                    "feet": 3.25,
+                    "finish_height": 0.9529914557933807,
+                    "holds": 10.833333333333334,
+                    "largest_vertical_hand_gap": 0.24572649380813041
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 4.4,
+                    "finish_height": 0.9198717987164855,
+                    "holds": 12.82,
+                    "largest_vertical_hand_gap": 0.21282051473855973
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 4.44,
+                    "finish_height": 0.8903437041221781,
+                    "holds": 12.98,
+                    "largest_vertical_hand_gap": 0.19466247873342768
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.02,
+                    "finish_height": 0.9540598317980766,
+                    "holds": 12.84,
+                    "largest_vertical_hand_gap": 0.18974358931183816
+                  },
+                  "V2@50": {
+                    "count": 47,
+                    "feet": 4.531914893617022,
+                    "finish_height": 0.9373219403955672,
+                    "holds": 13.382978723404255,
+                    "largest_vertical_hand_gap": 0.20185488359408177
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 4.08,
+                    "finish_height": 0.9607201332741595,
+                    "holds": 12.34,
+                    "largest_vertical_hand_gap": 0.22256409868597984
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.74,
+                    "finish_height": 0.9530823814108017,
+                    "holds": 11.4,
+                    "largest_vertical_hand_gap": 0.23641025960445405
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 4.6,
+                    "finish_height": 0.9466666692495346,
+                    "holds": 13.64,
+                    "largest_vertical_hand_gap": 0.20820512771606445
+                  },
+                  "V8@20": {
+                    "count": 11,
+                    "feet": 5.2727272727272725,
+                    "finish_height": 0.9458689490954081,
+                    "holds": 14.0,
+                    "largest_vertical_hand_gap": 0.2214452177286148
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 4.54,
+                    "finish_height": 0.9663461558520794,
+                    "holds": 13.42,
+                    "largest_vertical_hand_gap": 0.19794871591031551
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 4.16,
+                    "finish_height": 0.9515669544537863,
+                    "holds": 12.68,
+                    "largest_vertical_hand_gap": 0.2153846175968647
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 74,
+                    "feet": 4.027027027027027,
+                    "finish_height": 0.9309116844087839,
+                    "holds": 12.175675675675675,
+                    "largest_vertical_hand_gap": 0.2234927241665286
+                  },
+                  "2": {
+                    "count": 147,
+                    "feet": 4.326530612244898,
+                    "finish_height": 0.927289380984647,
+                    "holds": 13.061224489795919,
+                    "largest_vertical_hand_gap": 0.19529329077021718
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 4.14,
+                    "finish_height": 0.9533475809213188,
+                    "holds": 12.46,
+                    "largest_vertical_hand_gap": 0.2223931620021661
+                  },
+                  "8": {
+                    "count": 111,
+                    "feet": 4.441441441441442,
+                    "finish_height": 0.9580191075801849,
+                    "holds": 13.144144144144144,
+                    "largest_vertical_hand_gap": 0.20813120784120517
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 482,
+                "distinct": 1.0,
+                "ended_with_eos": 0.8838174273858921,
+                "explicit_feet_present": 0.991701244813278,
+                "finishes_1_2": 0.9439834024896265,
+                "holds_drop_V2_to_V11": 0.8855488141202432,
+                "legacy_valid_v1": 0.6327800829875518,
+                "no_repeated_hold": 0.7800829875518672,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 0.6514522821576764,
+                "starts_1_2": 0.8360995850622407,
+                "starts_below_finishes": 0.8983402489626556,
+                "well_formed": 0.8838174273858921,
+                "within_hold_budget": 1.0
+              }
+            },
+            "split": "test"
+          },
+          "training": {
+            "best_epoch": 4,
+            "best_validation_nll_per_climb": 59.16299117011285,
+            "parameters": 26815492,
+            "training_minutes": 136.75
+          },
+          "validation": {
+            "evaluation": {
+              "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+              "evaluation_id": "8d03f58522b501bb",
+              "evaluator_version": 1,
+              "kind": "generation",
+              "model": "1f5304cda938601b",
+              "samples_per_cell": 50,
+              "settings": {
+                "angles": [
+                  20,
+                  40,
+                  50
+                ],
+                "grades": [
+                  2,
+                  5,
+                  8,
+                  11
+                ],
+                "likelihood_modes": [
+                  "scratch",
+                  "starts",
+                  "starts_feet"
+                ],
+                "null_grade": true,
+                "prompt_mode": "starts_feet",
+                "prompt_seed": 7,
+                "rules": true,
+                "samples_per_cell": 50,
+                "temperature": 1.0,
+                "top_k": 0
+              },
+              "sources": {
+                "experiments/genclimb_baseline.py": "257a5df3445ffea4004c8e6d30d23faff4c30e92ef45234bd790a4d6620adaec",
+                "experiments/genclimb_model.py": "8fcf596269f2ee81d8a4483a083ae52128b35daacd88ece8bbb28163f8624fd9",
+                "experiments/generators.py": "55251a6fa499170d6848d49b28357949307cf8be1ab3b5c009c423613ba1ad91",
+                "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+                "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+                "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+                "kilter/quality.py": "6d445128e4ff671759c7f56d9fdf5c1d83a70d332cab4b03f44d63f75bc1a215",
+                "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+              },
+              "split": "validation"
+            },
+            "likelihood": {
+              "scratch": {
+                "nll_per_climb": 59.16299117011285,
+                "nll_rules": 56.64040943086288
+              }
+            },
+            "minutes": 0.16,
+            "samples": {
+              "scratch": {
+                "by_cell": {
+                  "V11@20": {
+                    "count": 1,
+                    "feet": 1.0,
+                    "finish_height": 0.8717948794364929,
+                    "holds": 7.0,
+                    "largest_vertical_hand_gap": 0.20512822270393372
+                  },
+                  "V11@40": {
+                    "count": 25,
+                    "feet": 3.4,
+                    "finish_height": 0.8964102602005005,
+                    "holds": 9.48,
+                    "largest_vertical_hand_gap": 0.2420512829720974
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.64,
+                    "finish_height": 0.9558974385261536,
+                    "holds": 10.34,
+                    "largest_vertical_hand_gap": 0.20974358752369882
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 3.8,
+                    "finish_height": 0.9328205162286758,
+                    "holds": 10.18,
+                    "largest_vertical_hand_gap": 0.21025641225278377
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 3.82,
+                    "finish_height": 0.9420512849092484,
+                    "holds": 11.18,
+                    "largest_vertical_hand_gap": 0.2117948754131794
+                  },
+                  "V2@50": {
+                    "count": 27,
+                    "feet": 3.814814814814815,
+                    "finish_height": 0.9572649598121643,
+                    "holds": 10.88888888888889,
+                    "largest_vertical_hand_gap": 0.19753086180598647
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 3.82,
+                    "finish_height": 0.9374359011650085,
+                    "holds": 10.38,
+                    "largest_vertical_hand_gap": 0.22564102854579687
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.14,
+                    "finish_height": 0.939487182199955,
+                    "holds": 10.12,
+                    "largest_vertical_hand_gap": 0.24153846517205238
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 3.64,
+                    "finish_height": 0.9410256439447403,
+                    "holds": 10.96,
+                    "largest_vertical_hand_gap": 0.20461538732051848
+                  },
+                  "V8@20": {
+                    "count": 6,
+                    "feet": 4.166666666666667,
+                    "finish_height": 0.9230769276618958,
+                    "holds": 11.333333333333334,
+                    "largest_vertical_hand_gap": 0.22222223319113255
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 3.64,
+                    "finish_height": 0.9323076963424682,
+                    "holds": 10.54,
+                    "largest_vertical_hand_gap": 0.21589743733406067
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 3.38,
+                    "finish_height": 0.9538461565971375,
+                    "holds": 10.38,
+                    "largest_vertical_hand_gap": 0.2046153887361288
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 76,
+                    "feet": 3.526315789473684,
+                    "finish_height": 0.9352226751415353,
+                    "holds": 10.013157894736842,
+                    "largest_vertical_hand_gap": 0.22031039043672776
+                  },
+                  "2": {
+                    "count": 127,
+                    "feet": 3.811023622047244,
+                    "finish_height": 0.9416515273372019,
+                    "holds": 10.724409448818898,
+                    "largest_vertical_hand_gap": 0.20815667442566765
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 3.533333333333333,
+                    "finish_height": 0.939316242436568,
+                    "holds": 10.486666666666666,
+                    "largest_vertical_hand_gap": 0.22393162701278924
+                  },
+                  "8": {
+                    "count": 106,
+                    "feet": 3.547169811320755,
+                    "finish_height": 0.9419448510655817,
+                    "holds": 10.50943396226415,
+                    "largest_vertical_hand_gap": 0.2109337236099648
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 459,
+                "distinct": 0.9978213507625272,
+                "ended_with_eos": 1.0,
+                "explicit_feet_present": 0.9782135076252724,
+                "finishes_1_2": 1.0,
+                "holds_drop_V2_to_V11": 0.7112515540820556,
+                "legacy_valid_v1": 0.9455337690631809,
+                "no_repeated_hold": 1.0,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 1.0,
+                "starts_1_2": 1.0,
+                "starts_below_finishes": 0.9629629629629629,
+                "well_formed": 1.0,
+                "within_hold_budget": 1.0
+              },
+              "scratch_unconstrained": {
+                "by_cell": {
+                  "V11@20": {
+                    "count": 1,
+                    "feet": 2.0,
+                    "finish_height": 0.6153846383094788,
+                    "holds": 10.0,
+                    "largest_vertical_hand_gap": 0.1538461446762085
+                  },
+                  "V11@40": {
+                    "count": 25,
+                    "feet": 4.12,
+                    "finish_height": 0.9636752158403397,
+                    "holds": 12.92,
+                    "largest_vertical_hand_gap": 0.193846150636673
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.78,
+                    "finish_height": 0.9198717990269264,
+                    "holds": 11.72,
+                    "largest_vertical_hand_gap": 0.20666666582226753
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 4.44,
+                    "finish_height": 0.8903437041221781,
+                    "holds": 12.98,
+                    "largest_vertical_hand_gap": 0.19466247873342768
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.02,
+                    "finish_height": 0.9540598317980766,
+                    "holds": 12.84,
+                    "largest_vertical_hand_gap": 0.18974358931183816
+                  },
+                  "V2@50": {
+                    "count": 27,
+                    "feet": 3.7037037037037037,
+                    "finish_height": 0.9198717984060446,
+                    "holds": 11.296296296296296,
+                    "largest_vertical_hand_gap": 0.216524223210635
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 4.5,
+                    "finish_height": 0.9583333358168602,
+                    "holds": 12.2,
+                    "largest_vertical_hand_gap": 0.2169230780005455
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.82,
+                    "finish_height": 0.9262820541237792,
+                    "holds": 12.28,
+                    "largest_vertical_hand_gap": 0.20410256445407868
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 4.5,
+                    "finish_height": 0.963589745759964,
+                    "holds": 12.76,
+                    "largest_vertical_hand_gap": 0.21435897544026375
+                  },
+                  "V8@20": {
+                    "count": 6,
+                    "feet": 5.166666666666667,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 14.166666666666666,
+                    "largest_vertical_hand_gap": 0.2136752059062322
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 4.16,
+                    "finish_height": 0.9219858189846607,
+                    "holds": 12.42,
+                    "largest_vertical_hand_gap": 0.20564102776348592
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 4.18,
+                    "finish_height": 0.9579923641174397,
+                    "holds": 12.22,
+                    "largest_vertical_hand_gap": 0.19794871628284455
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 76,
+                    "feet": 3.8684210526315788,
+                    "finish_height": 0.9301018653667137,
+                    "holds": 12.092105263157896,
+                    "largest_vertical_hand_gap": 0.20175438423297906
+                  },
+                  "2": {
+                    "count": 127,
+                    "feet": 4.118110236220472,
+                    "finish_height": 0.9219995729562616,
+                    "holds": 12.566929133858268,
+                    "largest_vertical_hand_gap": 0.1973951980175953
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 4.273333333333333,
+                    "finish_height": 0.949596068528417,
+                    "holds": 12.413333333333334,
+                    "largest_vertical_hand_gap": 0.2117948726316293
+                  },
+                  "8": {
+                    "count": 106,
+                    "feet": 4.226415094339623,
+                    "finish_height": 0.9420512846112251,
+                    "holds": 12.424528301886792,
+                    "largest_vertical_hand_gap": 0.20246734375239545
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 459,
+                "distinct": 1.0,
+                "ended_with_eos": 0.8888888888888888,
+                "explicit_feet_present": 0.9738562091503268,
+                "finishes_1_2": 0.9433551198257081,
+                "holds_drop_V2_to_V11": 0.4748238707003729,
+                "legacy_valid_v1": 0.6427015250544662,
+                "no_repeated_hold": 0.8126361655773421,
+                "novel_hand_set_vs_train": 0.9978213507625272,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 0.6862745098039216,
+                "starts_1_2": 0.869281045751634,
+                "starts_below_finishes": 0.9084967320261438,
+                "well_formed": 0.8888888888888888,
+                "within_hold_budget": 1.0
+              }
+            },
+            "split": "validation"
+          }
+        },
+        {
+          "run": "runs/genclimb_baseline/genclimb_angle_s43_f8a7a83603133dae",
+          "run_id": "f8a7a83603133dae",
+          "seed": 43,
+          "test": {
+            "evaluation": {
+              "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+              "evaluation_id": "0d866fa55edea205",
+              "evaluator_version": 1,
+              "kind": "generation",
+              "model": "f8a7a83603133dae",
+              "samples_per_cell": 50,
+              "settings": {
+                "angles": [
+                  20,
+                  40,
+                  50
+                ],
+                "grades": [
+                  2,
+                  5,
+                  8,
+                  11
+                ],
+                "likelihood_modes": [
+                  "scratch",
+                  "starts",
+                  "starts_feet"
+                ],
+                "null_grade": true,
+                "prompt_mode": "starts_feet",
+                "prompt_seed": 7,
+                "rules": true,
+                "samples_per_cell": 50,
+                "temperature": 1.0,
+                "top_k": 0
+              },
+              "sources": {
+                "experiments/genclimb_baseline.py": "257a5df3445ffea4004c8e6d30d23faff4c30e92ef45234bd790a4d6620adaec",
+                "experiments/genclimb_model.py": "8fcf596269f2ee81d8a4483a083ae52128b35daacd88ece8bbb28163f8624fd9",
+                "experiments/generators.py": "55251a6fa499170d6848d49b28357949307cf8be1ab3b5c009c423613ba1ad91",
+                "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+                "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+                "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+                "kilter/quality.py": "6d445128e4ff671759c7f56d9fdf5c1d83a70d332cab4b03f44d63f75bc1a215",
+                "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+              },
+              "split": "test"
+            },
+            "likelihood": {
+              "scratch": {
+                "nll_per_climb": 57.80254226976255,
+                "nll_rules": 55.546652851284215
+              }
+            },
+            "minutes": 0.13,
+            "samples": {
+              "scratch": {
+                "by_cell": {
+                  "V11@40": {
+                    "count": 24,
+                    "feet": 2.7083333333333335,
+                    "finish_height": 0.9615384638309479,
+                    "holds": 10.208333333333334,
+                    "largest_vertical_hand_gap": 0.22115384911497435
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.6,
+                    "finish_height": 0.9456410282850265,
+                    "holds": 10.9,
+                    "largest_vertical_hand_gap": 0.22256410270929336
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 3.14,
+                    "finish_height": 0.9410256445407867,
+                    "holds": 9.84,
+                    "largest_vertical_hand_gap": 0.2025641044229269
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 3.84,
+                    "finish_height": 0.9461538487672806,
+                    "holds": 10.6,
+                    "largest_vertical_hand_gap": 0.2112820526212454
+                  },
+                  "V2@50": {
+                    "count": 47,
+                    "feet": 3.7872340425531914,
+                    "finish_height": 0.9454446289133518,
+                    "holds": 10.872340425531915,
+                    "largest_vertical_hand_gap": 0.19585379193279337
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 3.64,
+                    "finish_height": 0.9507692337036133,
+                    "holds": 11.12,
+                    "largest_vertical_hand_gap": 0.20153846584260462
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.26,
+                    "finish_height": 0.946153849363327,
+                    "holds": 10.02,
+                    "largest_vertical_hand_gap": 0.21179487433284522
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 4.04,
+                    "finish_height": 0.9538461565971375,
+                    "holds": 11.5,
+                    "largest_vertical_hand_gap": 0.21435897719115019
+                  },
+                  "V8@20": {
+                    "count": 11,
+                    "feet": 3.1818181818181817,
+                    "finish_height": 0.9510489539666609,
+                    "holds": 9.818181818181818,
+                    "largest_vertical_hand_gap": 0.2517482611266049
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 3.2,
+                    "finish_height": 0.9517948746681213,
+                    "holds": 10.14,
+                    "largest_vertical_hand_gap": 0.19948717802762986
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 3.12,
+                    "finish_height": 0.9533333361148835,
+                    "holds": 10.16,
+                    "largest_vertical_hand_gap": 0.22410256609320642
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 74,
+                    "feet": 3.310810810810811,
+                    "finish_height": 0.950796953326947,
+                    "holds": 10.675675675675675,
+                    "largest_vertical_hand_gap": 0.2221067231651899
+                  },
+                  "2": {
+                    "count": 147,
+                    "feet": 3.5850340136054424,
+                    "finish_height": 0.944182804247149,
+                    "holds": 10.428571428571429,
+                    "largest_vertical_hand_gap": 0.20338391886428506
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 3.6466666666666665,
+                    "finish_height": 0.9502564132213592,
+                    "holds": 10.88,
+                    "largest_vertical_hand_gap": 0.20923077245553334
+                  },
+                  "8": {
+                    "count": 111,
+                    "feet": 3.1621621621621623,
+                    "finish_height": 0.9524139552503019,
+                    "holds": 10.117117117117116,
+                    "largest_vertical_hand_gap": 0.21575421692283303
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 482,
+                "distinct": 1.0,
+                "ended_with_eos": 1.0,
+                "explicit_feet_present": 0.9771784232365145,
+                "finishes_1_2": 1.0,
+                "holds_drop_V2_to_V11": -0.2471042471042466,
+                "legacy_valid_v1": 0.9522821576763485,
+                "no_repeated_hold": 1.0,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 1.0,
+                "starts_1_2": 1.0,
+                "starts_below_finishes": 0.970954356846473,
+                "well_formed": 1.0,
+                "within_hold_budget": 1.0
+              },
+              "scratch_unconstrained": {
+                "by_cell": {
+                  "V11@40": {
+                    "count": 24,
+                    "feet": 4.0,
+                    "finish_height": 0.9721293216166289,
+                    "holds": 12.25,
+                    "largest_vertical_hand_gap": 0.19978633026281992
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.76,
+                    "finish_height": 0.9732905998826027,
+                    "holds": 11.7,
+                    "largest_vertical_hand_gap": 0.21538461707532405
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 4.0,
+                    "finish_height": 0.9590834721605829,
+                    "holds": 12.5,
+                    "largest_vertical_hand_gap": 0.18974358901381494
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.2,
+                    "finish_height": 0.9667212240239407,
+                    "holds": 12.48,
+                    "largest_vertical_hand_gap": 0.19384615462273358
+                  },
+                  "V2@50": {
+                    "count": 47,
+                    "feet": 4.595744680851064,
+                    "finish_height": 0.9672033412511959,
+                    "holds": 12.957446808510639,
+                    "largest_vertical_hand_gap": 0.20512820574197363
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 4.36,
+                    "finish_height": 0.9626068398356438,
+                    "holds": 12.48,
+                    "largest_vertical_hand_gap": 0.2082051269710064
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.94,
+                    "finish_height": 0.9687848402106244,
+                    "holds": 12.64,
+                    "largest_vertical_hand_gap": 0.19230769753456115
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 3.78,
+                    "finish_height": 0.9638932517596653,
+                    "holds": 12.0,
+                    "largest_vertical_hand_gap": 0.22358974695205688
+                  },
+                  "V8@20": {
+                    "count": 11,
+                    "feet": 4.181818181818182,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 11.181818181818182,
+                    "largest_vertical_hand_gap": 0.25407926264134323
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 3.26,
+                    "finish_height": 0.9553846180438995,
+                    "holds": 11.52,
+                    "largest_vertical_hand_gap": 0.2246153849363327
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 4.64,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 12.36,
+                    "largest_vertical_hand_gap": 0.2446153837442398
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 74,
+                    "feet": 3.8378378378378377,
+                    "finish_height": 0.9729144111485548,
+                    "holds": 11.878378378378379,
+                    "largest_vertical_hand_gap": 0.21032571324424162
+                  },
+                  "2": {
+                    "count": 147,
+                    "feet": 4.258503401360544,
+                    "finish_height": 0.9642522948501754,
+                    "holds": 12.639455782312925,
+                    "largest_vertical_hand_gap": 0.1960579105557836
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 4.026666666666666,
+                    "finish_height": 0.9650349671190436,
+                    "holds": 12.373333333333333,
+                    "largest_vertical_hand_gap": 0.20803419048587482
+                  },
+                  "8": {
+                    "count": 111,
+                    "feet": 3.972972972972973,
+                    "finish_height": 0.9656551420141798,
+                    "holds": 11.864864864864865,
+                    "largest_vertical_hand_gap": 0.2365442371448955
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 482,
+                "distinct": 1.0,
+                "ended_with_eos": 0.8713692946058091,
+                "explicit_feet_present": 0.9688796680497925,
+                "finishes_1_2": 0.9481327800829875,
+                "holds_drop_V2_to_V11": 0.7610774039345465,
+                "legacy_valid_v1": 0.6203319502074689,
+                "no_repeated_hold": 0.7614107883817427,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 0.6493775933609959,
+                "starts_1_2": 0.8900414937759336,
+                "starts_below_finishes": 0.91701244813278,
+                "well_formed": 0.8713692946058091,
+                "within_hold_budget": 1.0
+              }
+            },
+            "split": "test"
+          },
+          "training": {
+            "best_epoch": 6,
+            "best_validation_nll_per_climb": 57.910269844008326,
+            "parameters": 26815492,
+            "training_minutes": 136.72
+          },
+          "validation": {
+            "evaluation": {
+              "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+              "evaluation_id": "77a91f554c8a4a1b",
+              "evaluator_version": 1,
+              "kind": "generation",
+              "model": "f8a7a83603133dae",
+              "samples_per_cell": 50,
+              "settings": {
+                "angles": [
+                  20,
+                  40,
+                  50
+                ],
+                "grades": [
+                  2,
+                  5,
+                  8,
+                  11
+                ],
+                "likelihood_modes": [
+                  "scratch",
+                  "starts",
+                  "starts_feet"
+                ],
+                "null_grade": true,
+                "prompt_mode": "starts_feet",
+                "prompt_seed": 7,
+                "rules": true,
+                "samples_per_cell": 50,
+                "temperature": 1.0,
+                "top_k": 0
+              },
+              "sources": {
+                "experiments/genclimb_baseline.py": "257a5df3445ffea4004c8e6d30d23faff4c30e92ef45234bd790a4d6620adaec",
+                "experiments/genclimb_model.py": "8fcf596269f2ee81d8a4483a083ae52128b35daacd88ece8bbb28163f8624fd9",
+                "experiments/generators.py": "55251a6fa499170d6848d49b28357949307cf8be1ab3b5c009c423613ba1ad91",
+                "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+                "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+                "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+                "kilter/quality.py": "6d445128e4ff671759c7f56d9fdf5c1d83a70d332cab4b03f44d63f75bc1a215",
+                "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+              },
+              "split": "validation"
+            },
+            "likelihood": {
+              "scratch": {
+                "nll_per_climb": 57.910269844008326,
+                "nll_rules": 55.64884029743409
+              }
+            },
+            "minutes": 0.13,
+            "samples": {
+              "scratch": {
+                "by_cell": {
+                  "V11@20": {
+                    "count": 1,
+                    "feet": 1.0,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 8.0,
+                    "largest_vertical_hand_gap": 0.1538461446762085
+                  },
+                  "V11@40": {
+                    "count": 25,
+                    "feet": 3.68,
+                    "finish_height": 0.9476923108100891,
+                    "holds": 10.12,
+                    "largest_vertical_hand_gap": 0.2584615391492844
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.72,
+                    "finish_height": 0.9600000023841858,
+                    "holds": 10.38,
+                    "largest_vertical_hand_gap": 0.23282051604241133
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 3.14,
+                    "finish_height": 0.9410256445407867,
+                    "holds": 9.84,
+                    "largest_vertical_hand_gap": 0.2025641044229269
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 3.84,
+                    "finish_height": 0.9461538487672806,
+                    "holds": 10.6,
+                    "largest_vertical_hand_gap": 0.2112820526212454
+                  },
+                  "V2@50": {
+                    "count": 27,
+                    "feet": 4.074074074074074,
+                    "finish_height": 0.9439696139759488,
+                    "holds": 11.703703703703704,
+                    "largest_vertical_hand_gap": 0.19373219432654204
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 2.94,
+                    "finish_height": 0.9466666692495346,
+                    "holds": 10.26,
+                    "largest_vertical_hand_gap": 0.20615385115146637
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.2,
+                    "finish_height": 0.9353846181929112,
+                    "holds": 10.2,
+                    "largest_vertical_hand_gap": 0.21794872220605613
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 3.68,
+                    "finish_height": 0.9543589770793914,
+                    "holds": 10.5,
+                    "largest_vertical_hand_gap": 0.225128206461668
+                  },
+                  "V8@20": {
+                    "count": 6,
+                    "feet": 3.1666666666666665,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 10.833333333333334,
+                    "largest_vertical_hand_gap": 0.2264957291384538
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 3.44,
+                    "finish_height": 0.9564102590084076,
+                    "holds": 10.88,
+                    "largest_vertical_hand_gap": 0.23179487779736518
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 3.1,
+                    "finish_height": 0.9579487204551697,
+                    "holds": 10.18,
+                    "largest_vertical_hand_gap": 0.21076923429965974
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 76,
+                    "feet": 3.6710526315789473,
+                    "finish_height": 0.9561403534914318,
+                    "holds": 10.263157894736842,
+                    "largest_vertical_hand_gap": 0.24021592665169583
+                  },
+                  "2": {
+                    "count": 127,
+                    "feet": 3.6141732283464565,
+                    "finish_height": 0.9436705058484566,
+                    "holds": 10.535433070866143,
+                    "largest_vertical_hand_gap": 0.20411871731515943
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 3.2733333333333334,
+                    "finish_height": 0.9454700881739457,
+                    "holds": 10.32,
+                    "largest_vertical_hand_gap": 0.21641025993973018
+                  },
+                  "8": {
+                    "count": 106,
+                    "feet": 3.2641509433962264,
+                    "finish_height": 0.9581519134764401,
+                    "holds": 10.547169811320755,
+                    "largest_vertical_hand_gap": 0.22157716961964122
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 459,
+                "distinct": 1.0,
+                "ended_with_eos": 1.0,
+                "explicit_feet_present": 0.9673202614379085,
+                "finishes_1_2": 1.0,
+                "holds_drop_V2_to_V11": 0.2722751761293001,
+                "legacy_valid_v1": 0.9389978213507625,
+                "no_repeated_hold": 1.0,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 1.0,
+                "starts_1_2": 1.0,
+                "starts_below_finishes": 0.9694989106753813,
+                "well_formed": 1.0,
+                "within_hold_budget": 1.0
+              },
+              "scratch_unconstrained": {
+                "by_cell": {
+                  "V11@20": {
+                    "count": 1,
+                    "feet": 5.0,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 12.0,
+                    "largest_vertical_hand_gap": 0.1538461446762085
+                  },
+                  "V11@40": {
+                    "count": 25,
+                    "feet": 3.68,
+                    "finish_height": 0.9316239333711565,
+                    "holds": 10.72,
+                    "largest_vertical_hand_gap": 0.21538461685180665
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.92,
+                    "finish_height": 0.9576138166748748,
+                    "holds": 11.9,
+                    "largest_vertical_hand_gap": 0.21128204971551895
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 4.0,
+                    "finish_height": 0.9590834721605829,
+                    "holds": 12.5,
+                    "largest_vertical_hand_gap": 0.18974358901381494
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.2,
+                    "finish_height": 0.9667212240239407,
+                    "holds": 12.48,
+                    "largest_vertical_hand_gap": 0.19384615462273358
+                  },
+                  "V2@50": {
+                    "count": 27,
+                    "feet": 4.037037037037037,
+                    "finish_height": 0.9166666703919569,
+                    "holds": 11.074074074074074,
+                    "largest_vertical_hand_gap": 0.20611439473353899
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 4.68,
+                    "finish_height": 0.9529042414256504,
+                    "holds": 12.64,
+                    "largest_vertical_hand_gap": 0.2041025662049651
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 4.02,
+                    "finish_height": 0.9540598317980766,
+                    "holds": 11.72,
+                    "largest_vertical_hand_gap": 0.2108843539442335
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 3.76,
+                    "finish_height": 0.9668803438544273,
+                    "holds": 11.48,
+                    "largest_vertical_hand_gap": 0.20669806642191751
+                  },
+                  "V8@20": {
+                    "count": 6,
+                    "feet": 3.1666666666666665,
+                    "finish_height": 0.8888888955116272,
+                    "holds": 10.666666666666666,
+                    "largest_vertical_hand_gap": 0.19658118983109793
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 3.72,
+                    "finish_height": 0.9690170958638191,
+                    "holds": 11.28,
+                    "largest_vertical_hand_gap": 0.24615384452044964
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 3.82,
+                    "finish_height": 0.9597069621086121,
+                    "holds": 12.52,
+                    "largest_vertical_hand_gap": 0.2041025657579303
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 76,
+                    "feet": 3.8552631578947367,
+                    "finish_height": 0.9494109512684313,
+                    "holds": 11.513157894736842,
+                    "largest_vertical_hand_gap": 0.211875842786149
+                  },
+                  "2": {
+                    "count": 127,
+                    "feet": 4.086614173228346,
+                    "finish_height": 0.9534984814413523,
+                    "holds": 12.188976377952756,
+                    "largest_vertical_hand_gap": 0.1947496940071384
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 4.153333333333333,
+                    "finish_height": 0.957913353525359,
+                    "holds": 11.946666666666667,
+                    "largest_vertical_hand_gap": 0.20720720883911928
+                  },
+                  "8": {
+                    "count": 106,
+                    "feet": 3.7358490566037736,
+                    "finish_height": 0.9599203409500492,
+                    "holds": 11.830188679245284,
+                    "largest_vertical_hand_gap": 0.2235123363481659
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 459,
+                "distinct": 1.0,
+                "ended_with_eos": 0.8605664488017429,
+                "explicit_feet_present": 0.9738562091503268,
+                "finishes_1_2": 0.9586056644880174,
+                "holds_drop_V2_to_V11": 0.6758184832159131,
+                "legacy_valid_v1": 0.6666666666666666,
+                "no_repeated_hold": 0.8082788671023965,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 0.6884531590413944,
+                "starts_1_2": 0.8801742919389978,
+                "starts_below_finishes": 0.9128540305010894,
+                "well_formed": 0.8605664488017429,
+                "within_hold_budget": 1.0
+              }
+            },
+            "split": "validation"
+          }
+        },
+        {
+          "run": "runs/genclimb_baseline/genclimb_angle_s44_f5204598777b46ba",
+          "run_id": "f5204598777b46ba",
+          "seed": 44,
+          "test": {
+            "evaluation": {
+              "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+              "evaluation_id": "f8c041aacf693c9b",
+              "evaluator_version": 1,
+              "kind": "generation",
+              "model": "f5204598777b46ba",
+              "samples_per_cell": 50,
+              "settings": {
+                "angles": [
+                  20,
+                  40,
+                  50
+                ],
+                "grades": [
+                  2,
+                  5,
+                  8,
+                  11
+                ],
+                "likelihood_modes": [
+                  "scratch",
+                  "starts",
+                  "starts_feet"
+                ],
+                "null_grade": true,
+                "prompt_mode": "starts_feet",
+                "prompt_seed": 7,
+                "rules": true,
+                "samples_per_cell": 50,
+                "temperature": 1.0,
+                "top_k": 0
+              },
+              "sources": {
+                "experiments/genclimb_baseline.py": "257a5df3445ffea4004c8e6d30d23faff4c30e92ef45234bd790a4d6620adaec",
+                "experiments/genclimb_model.py": "8fcf596269f2ee81d8a4483a083ae52128b35daacd88ece8bbb28163f8624fd9",
+                "experiments/generators.py": "55251a6fa499170d6848d49b28357949307cf8be1ab3b5c009c423613ba1ad91",
+                "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+                "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+                "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+                "kilter/quality.py": "6d445128e4ff671759c7f56d9fdf5c1d83a70d332cab4b03f44d63f75bc1a215",
+                "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+              },
+              "split": "test"
+            },
+            "likelihood": {
+              "scratch": {
+                "nll_per_climb": 58.598559117524616,
+                "nll_rules": 55.71620967847155
+              }
+            },
+            "minutes": 0.16,
+            "samples": {
+              "scratch": {
+                "by_cell": {
+                  "V11@40": {
+                    "count": 24,
+                    "feet": 3.5416666666666665,
+                    "finish_height": 0.9433760717511177,
+                    "holds": 10.875,
+                    "largest_vertical_hand_gap": 0.20726496167480946
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.36,
+                    "finish_height": 0.9430769264698029,
+                    "holds": 10.82,
+                    "largest_vertical_hand_gap": 0.2041025696694851
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 3.56,
+                    "finish_height": 0.9358974397182465,
+                    "holds": 10.74,
+                    "largest_vertical_hand_gap": 0.2020512819290161
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.0,
+                    "finish_height": 0.9543589770793914,
+                    "holds": 11.64,
+                    "largest_vertical_hand_gap": 0.2005128225684166
+                  },
+                  "V2@50": {
+                    "count": 47,
+                    "feet": 3.765957446808511,
+                    "finish_height": 0.9241680344368549,
+                    "holds": 10.72340425531915,
+                    "largest_vertical_hand_gap": 0.21713038894565814
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 4.08,
+                    "finish_height": 0.9107692354917526,
+                    "holds": 11.44,
+                    "largest_vertical_hand_gap": 0.18871795192360877
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.64,
+                    "finish_height": 0.9384615421295166,
+                    "holds": 10.78,
+                    "largest_vertical_hand_gap": 0.2005128240585327
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 3.5,
+                    "finish_height": 0.9512820541858673,
+                    "holds": 10.72,
+                    "largest_vertical_hand_gap": 0.22051282610744238
+                  },
+                  "V8@20": {
+                    "count": 11,
+                    "feet": 3.5454545454545454,
+                    "finish_height": 0.9557109583507885,
+                    "holds": 10.363636363636363,
+                    "largest_vertical_hand_gap": 0.21212120760570874
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 3.62,
+                    "finish_height": 0.945641028881073,
+                    "holds": 10.62,
+                    "largest_vertical_hand_gap": 0.21794871740043165
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 3.96,
+                    "finish_height": 0.9405128234624862,
+                    "holds": 10.96,
+                    "largest_vertical_hand_gap": 0.21794872112572194
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 74,
+                    "feet": 3.418918918918919,
+                    "finish_height": 0.9431739465610401,
+                    "holds": 10.837837837837839,
+                    "largest_vertical_hand_gap": 0.20512821031986056
+                  },
+                  "2": {
+                    "count": 147,
+                    "feet": 3.7755102040816326,
+                    "finish_height": 0.9384266561796876,
+                    "holds": 11.040816326530612,
+                    "largest_vertical_hand_gap": 0.20634920751916713
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 3.74,
+                    "finish_height": 0.9335042772690455,
+                    "holds": 10.98,
+                    "largest_vertical_hand_gap": 0.2032478673631946
+                  },
+                  "8": {
+                    "count": 111,
+                    "feet": 3.765765765765766,
+                    "finish_height": 0.9443289473787084,
+                    "holds": 10.747747747747749,
+                    "largest_vertical_hand_gap": 0.2173712181078421
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 482,
+                "distinct": 1.0,
+                "ended_with_eos": 1.0,
+                "explicit_feet_present": 0.9730290456431535,
+                "finishes_1_2": 1.0,
+                "holds_drop_V2_to_V11": 0.20297848869277324,
+                "legacy_valid_v1": 0.9522821576763485,
+                "no_repeated_hold": 1.0,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 1.0,
+                "starts_1_2": 1.0,
+                "starts_below_finishes": 0.9771784232365145,
+                "well_formed": 1.0,
+                "within_hold_budget": 1.0
+              },
+              "scratch_unconstrained": {
+                "by_cell": {
+                  "V11@40": {
+                    "count": 24,
+                    "feet": 4.958333333333333,
+                    "finish_height": 0.9632107045339502,
+                    "holds": 14.208333333333334,
+                    "largest_vertical_hand_gap": 0.20833333426465592
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 4.54,
+                    "finish_height": 0.951445720297225,
+                    "holds": 13.64,
+                    "largest_vertical_hand_gap": 0.19743589781224727
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 4.58,
+                    "finish_height": 0.9438079684338672,
+                    "holds": 13.96,
+                    "largest_vertical_hand_gap": 0.19333333671092987
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.66,
+                    "finish_height": 0.9607535345213754,
+                    "holds": 13.68,
+                    "largest_vertical_hand_gap": 0.20000000283122063
+                  },
+                  "V2@50": {
+                    "count": 47,
+                    "feet": 4.446808510638298,
+                    "finish_height": 0.9663817683855692,
+                    "holds": 12.893617021276595,
+                    "largest_vertical_hand_gap": 0.19039825904876628
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 4.64,
+                    "finish_height": 0.9470812906610205,
+                    "holds": 13.44,
+                    "largest_vertical_hand_gap": 0.18717948734760284
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 4.26,
+                    "finish_height": 0.9520624322087868,
+                    "holds": 13.32,
+                    "largest_vertical_hand_gap": 0.19152276689300732
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 4.46,
+                    "finish_height": 0.942716860073678,
+                    "holds": 12.64,
+                    "largest_vertical_hand_gap": 0.20512820523232222
+                  },
+                  "V8@20": {
+                    "count": 11,
+                    "feet": 5.090909090909091,
+                    "finish_height": 0.9487179517745972,
+                    "holds": 15.0,
+                    "largest_vertical_hand_gap": 0.18181818452748386
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 4.92,
+                    "finish_height": 0.9513343821982948,
+                    "holds": 13.92,
+                    "largest_vertical_hand_gap": 0.2035897472500801
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 4.28,
+                    "finish_height": 0.9656301166148896,
+                    "holds": 13.38,
+                    "largest_vertical_hand_gap": 0.1810256439447403
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 74,
+                    "feet": 4.675675675675675,
+                    "finish_height": 0.9553113579750061,
+                    "holds": 13.824324324324325,
+                    "largest_vertical_hand_gap": 0.20097020152654196
+                  },
+                  "2": {
+                    "count": 147,
+                    "feet": 4.5646258503401365,
+                    "finish_height": 0.9569012573424805,
+                    "holds": 13.523809523809524,
+                    "largest_vertical_hand_gap": 0.19466248402992883
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 4.453333333333333,
+                    "finish_height": 0.9472527497581074,
+                    "holds": 13.133333333333333,
+                    "largest_vertical_hand_gap": 0.1946308738708296
+                  },
+                  "8": {
+                    "count": 111,
+                    "feet": 4.648648648648648,
+                    "finish_height": 0.957426223833606,
+                    "holds": 13.783783783783784,
+                    "largest_vertical_hand_gap": 0.19126819450039048
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 482,
+                "distinct": 1.0,
+                "ended_with_eos": 0.8921161825726142,
+                "explicit_feet_present": 0.983402489626556,
+                "finishes_1_2": 0.9439834024896265,
+                "holds_drop_V2_to_V11": -0.30051480051480084,
+                "legacy_valid_v1": 0.5103734439834025,
+                "no_repeated_hold": 0.7614107883817427,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 0.529045643153527,
+                "starts_1_2": 0.7282157676348547,
+                "starts_below_finishes": 0.9273858921161826,
+                "well_formed": 0.8921161825726142,
+                "within_hold_budget": 1.0
+              }
+            },
+            "split": "test"
+          },
+          "training": {
+            "best_epoch": 8,
+            "best_validation_nll_per_climb": 58.71099660348149,
+            "parameters": 26815492,
+            "training_minutes": 136.74
+          },
+          "validation": {
+            "evaluation": {
+              "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+              "evaluation_id": "5ef359c78fa84091",
+              "evaluator_version": 1,
+              "kind": "generation",
+              "model": "f5204598777b46ba",
+              "samples_per_cell": 50,
+              "settings": {
+                "angles": [
+                  20,
+                  40,
+                  50
+                ],
+                "grades": [
+                  2,
+                  5,
+                  8,
+                  11
+                ],
+                "likelihood_modes": [
+                  "scratch",
+                  "starts",
+                  "starts_feet"
+                ],
+                "null_grade": true,
+                "prompt_mode": "starts_feet",
+                "prompt_seed": 7,
+                "rules": true,
+                "samples_per_cell": 50,
+                "temperature": 1.0,
+                "top_k": 0
+              },
+              "sources": {
+                "experiments/genclimb_baseline.py": "257a5df3445ffea4004c8e6d30d23faff4c30e92ef45234bd790a4d6620adaec",
+                "experiments/genclimb_model.py": "8fcf596269f2ee81d8a4483a083ae52128b35daacd88ece8bbb28163f8624fd9",
+                "experiments/generators.py": "55251a6fa499170d6848d49b28357949307cf8be1ab3b5c009c423613ba1ad91",
+                "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+                "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+                "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+                "kilter/quality.py": "6d445128e4ff671759c7f56d9fdf5c1d83a70d332cab4b03f44d63f75bc1a215",
+                "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+              },
+              "split": "validation"
+            },
+            "likelihood": {
+              "scratch": {
+                "nll_per_climb": 58.71099660348149,
+                "nll_rules": 55.824430023323096
+              }
+            },
+            "minutes": 0.15,
+            "samples": {
+              "scratch": {
+                "by_cell": {
+                  "V11@20": {
+                    "count": 1,
+                    "feet": 5.0,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 11.0,
+                    "largest_vertical_hand_gap": 0.1794871985912323
+                  },
+                  "V11@40": {
+                    "count": 25,
+                    "feet": 3.52,
+                    "finish_height": 0.9210256433486939,
+                    "holds": 10.56,
+                    "largest_vertical_hand_gap": 0.20410256922245026
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 3.36,
+                    "finish_height": 0.9589743614196777,
+                    "holds": 10.28,
+                    "largest_vertical_hand_gap": 0.22923076927661895
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 3.56,
+                    "finish_height": 0.9358974397182465,
+                    "holds": 10.74,
+                    "largest_vertical_hand_gap": 0.2020512819290161
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.0,
+                    "finish_height": 0.9543589770793914,
+                    "holds": 11.64,
+                    "largest_vertical_hand_gap": 0.2005128225684166
+                  },
+                  "V2@50": {
+                    "count": 27,
+                    "feet": 4.2592592592592595,
+                    "finish_height": 0.9487179517745972,
+                    "holds": 12.222222222222221,
+                    "largest_vertical_hand_gap": 0.2127255466249254
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 3.7,
+                    "finish_height": 0.9579487204551697,
+                    "holds": 10.98,
+                    "largest_vertical_hand_gap": 0.20307692795991897
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 3.34,
+                    "finish_height": 0.9615384638309479,
+                    "holds": 10.86,
+                    "largest_vertical_hand_gap": 0.19794872164726257
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 3.28,
+                    "finish_height": 0.9558974385261536,
+                    "holds": 10.46,
+                    "largest_vertical_hand_gap": 0.20512820407748222
+                  },
+                  "V8@20": {
+                    "count": 6,
+                    "feet": 3.3333333333333335,
+                    "finish_height": 0.9743589758872986,
+                    "holds": 9.666666666666666,
+                    "largest_vertical_hand_gap": 0.26923077056805295
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 3.46,
+                    "finish_height": 0.9400000035762787,
+                    "holds": 10.72,
+                    "largest_vertical_hand_gap": 0.20820513010025024
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 4.26,
+                    "finish_height": 0.9435897469520569,
+                    "holds": 11.32,
+                    "largest_vertical_hand_gap": 0.2220512854680419
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 76,
+                    "feet": 3.4342105263157894,
+                    "finish_height": 0.946693659613007,
+                    "holds": 10.381578947368421,
+                    "largest_vertical_hand_gap": 0.22031039332872943
+                  },
+                  "2": {
+                    "count": 127,
+                    "feet": 3.8818897637795278,
+                    "finish_height": 0.9458913821873702,
+                    "holds": 11.409448818897637,
+                    "largest_vertical_hand_gap": 0.20371492113184742
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 3.44,
+                    "finish_height": 0.9584615409374238,
+                    "holds": 10.766666666666667,
+                    "largest_vertical_hand_gap": 0.20205128456155458
+                  },
+                  "8": {
+                    "count": 106,
+                    "feet": 3.830188679245283,
+                    "finish_height": 0.9436381262428356,
+                    "holds": 10.943396226415095,
+                    "largest_vertical_hand_gap": 0.21819061699832948
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 459,
+                "distinct": 1.0,
+                "ended_with_eos": 1.0,
+                "explicit_feet_present": 0.9760348583877996,
+                "finishes_1_2": 1.0,
+                "holds_drop_V2_to_V11": 1.0278698715292158,
+                "legacy_valid_v1": 0.954248366013072,
+                "no_repeated_hold": 1.0,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 1.0,
+                "starts_1_2": 1.0,
+                "starts_below_finishes": 0.9760348583877996,
+                "well_formed": 1.0,
+                "within_hold_budget": 1.0
+              },
+              "scratch_unconstrained": {
+                "by_cell": {
+                  "V11@20": {
+                    "count": 1,
+                    "feet": 3.0,
+                    "finish_height": 0.8205128312110901,
+                    "holds": 10.0,
+                    "largest_vertical_hand_gap": 0.25641027092933655
+                  },
+                  "V11@40": {
+                    "count": 25,
+                    "feet": 5.68,
+                    "finish_height": 0.950854703783989,
+                    "holds": 14.56,
+                    "largest_vertical_hand_gap": 0.18666666746139526
+                  },
+                  "V11@50": {
+                    "count": 50,
+                    "feet": 4.72,
+                    "finish_height": 0.9465811997652054,
+                    "holds": 13.8,
+                    "largest_vertical_hand_gap": 0.20205128338187933
+                  },
+                  "V2@20": {
+                    "count": 50,
+                    "feet": 4.58,
+                    "finish_height": 0.9438079684338672,
+                    "holds": 13.96,
+                    "largest_vertical_hand_gap": 0.19333333671092987
+                  },
+                  "V2@40": {
+                    "count": 50,
+                    "feet": 4.66,
+                    "finish_height": 0.9607535345213754,
+                    "holds": 13.68,
+                    "largest_vertical_hand_gap": 0.20000000283122063
+                  },
+                  "V2@50": {
+                    "count": 27,
+                    "feet": 3.925925925925926,
+                    "finish_height": 0.9401709426332403,
+                    "holds": 12.148148148148149,
+                    "largest_vertical_hand_gap": 0.1937321932227523
+                  },
+                  "V5@20": {
+                    "count": 50,
+                    "feet": 4.72,
+                    "finish_height": 0.9241453021143874,
+                    "holds": 13.28,
+                    "largest_vertical_hand_gap": 0.2000000001117587
+                  },
+                  "V5@40": {
+                    "count": 50,
+                    "feet": 4.38,
+                    "finish_height": 0.9253065812846889,
+                    "holds": 13.22,
+                    "largest_vertical_hand_gap": 0.19282051634043454
+                  },
+                  "V5@50": {
+                    "count": 50,
+                    "feet": 4.94,
+                    "finish_height": 0.94700854950481,
+                    "holds": 14.74,
+                    "largest_vertical_hand_gap": 0.18923077203333377
+                  },
+                  "V8@20": {
+                    "count": 6,
+                    "feet": 4.166666666666667,
+                    "finish_height": 0.9572649598121643,
+                    "holds": 11.833333333333334,
+                    "largest_vertical_hand_gap": 0.2692307730515798
+                  },
+                  "V8@40": {
+                    "count": 50,
+                    "feet": 4.02,
+                    "finish_height": 0.9443535215043007,
+                    "holds": 13.0,
+                    "largest_vertical_hand_gap": 0.19589743971824647
+                  },
+                  "V8@50": {
+                    "count": 50,
+                    "feet": 5.62,
+                    "finish_height": 0.9253065806368123,
+                    "holds": 15.54,
+                    "largest_vertical_hand_gap": 0.18871794875711204
+                  }
+                },
+                "by_grade": {
+                  "11": {
+                    "count": 76,
+                    "feet": 5.0131578947368425,
+                    "finish_height": 0.9462592234350231,
+                    "holds": 14.0,
+                    "largest_vertical_hand_gap": 0.19770580429681822
+                  },
+                  "2": {
+                    "count": 127,
+                    "feet": 4.47244094488189,
+                    "finish_height": 0.9497602695856637,
+                    "holds": 13.464566929133857,
+                    "largest_vertical_hand_gap": 0.1960428046781247
+                  },
+                  "5": {
+                    "count": 150,
+                    "feet": 4.68,
+                    "finish_height": 0.9319313810669261,
+                    "holds": 13.746666666666666,
+                    "largest_vertical_hand_gap": 0.19401709616184235
+                  },
+                  "8": {
+                    "count": 106,
+                    "feet": 4.783018867924528,
+                    "finish_height": 0.9362859391804897,
+                    "holds": 14.132075471698114,
+                    "largest_vertical_hand_gap": 0.19666183077431512
+                  }
+                },
+                "constraint_satisfied": 1.0,
+                "count": 459,
+                "distinct": 1.0,
+                "ended_with_eos": 0.8845315904139434,
+                "explicit_feet_present": 0.9738562091503268,
+                "finishes_1_2": 0.934640522875817,
+                "holds_drop_V2_to_V11": -0.5354330708661426,
+                "legacy_valid_v1": 0.4749455337690632,
+                "no_repeated_hold": 0.7211328976034859,
+                "novel_hand_set_vs_train": 1.0,
+                "novel_vs_all_rows": 1.0,
+                "novel_vs_excluded_duplicates": 1.0,
+                "novel_vs_train": 1.0,
+                "schema_valid": 0.49673202614379086,
+                "starts_1_2": 0.6993464052287581,
+                "starts_below_finishes": 0.9106753812636166,
+                "well_formed": 0.8845315904139434,
+                "within_hold_budget": 1.0
+              }
+            },
+            "split": "validation"
+          }
+        }
+      ]
+    }
+  }
+}

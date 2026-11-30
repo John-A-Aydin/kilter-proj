@@ -16,7 +16,9 @@ repeated hold, 1–2 starts and finishes, starts below finishes, at least one fo
 not evidence that a climb is climbable. Two generation baselines trained on the same task
 and data, and decoded with the same rules, trail the chosen transformer `null_rule_16`
 (37.01 test nats per climb, mean over the three given-hold modes): an LSTM scores 37.39 and
-XGBoost 40.38 ([generation baselines](experiments/README.md#generation-baselines-an-lstm-and-gradient-boosted-trees)). See
+XGBoost 40.38. [GenClimb](https://github.com/dotmstfa/GenClimb), a published Kilter generator retrained
+on the same split, scores 55.7 nats from nothing against the transformer's 44.6
+([generation baselines](experiments/README.md#generation-baselines-an-lstm-and-gradient-boosted-trees)). See
 [docs/model.md](docs/model.md) for the model and [experiments/](experiments/README.md)
 for every result. The website serves `null_rule_16_tags`: `null_rule_16` with style tags
 read from climb names and descriptions, which you can ask for when generating.
