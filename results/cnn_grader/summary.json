@@ -1,0 +1,129 @@
+{
+  "chosen": {
+    "batch_size": 32,
+    "dropout": 0.5,
+    "l2": 0.005,
+    "learning_rate": 0.001,
+    "max_epochs": 200,
+    "name": "heijari_2026",
+    "patience": 18
+  },
+  "data_fingerprint": "7b54b99c3c17d9eb1479c55f449968489fee894e0542fd97d3732eda5efd3470",
+  "description": "The two-branch CNN of Heijari (2026), Aalto University bachelor's thesis, Figure 5",
+  "generator": "null_rule_16",
+  "image": {
+    "channels": [
+      "start and finish",
+      "hand",
+      "foot"
+    ],
+    "columns": 35,
+    "rows": 38
+  },
+  "rows": {
+    "test": 16897,
+    "test_up_to_v13": 16891,
+    "train": 303500,
+    "validation": 16930
+  },
+  "runs": [
+    {
+      "best_epoch": 5,
+      "epochs_completed": 23,
+      "minutes": 9.93,
+      "parameters": 3077418,
+      "run": "runs/cnn_grader/s42_6805c36510110ea4",
+      "seed": 42,
+      "test_up_to_v13": {
+        "exact_accuracy": 0.36996033787727356,
+        "loss": 1.5727756023406982,
+        "mae": 0.9645395278930664,
+        "mse": 1.69353187084198,
+        "rmse": 1.3013577028787973,
+        "within_one_grade_accuracy": 0.7712982892990112
+      },
+      "validation": {
+        "exact_accuracy": 0.36396926641464233,
+        "loss": 1.5986642837524414,
+        "mae": 0.9934625029563904,
+        "mse": 1.819091558456421,
+        "rmse": 1.348737023461735,
+        "within_one_grade_accuracy": 0.7608978152275085
+      }
+    },
+    {
+      "best_epoch": 3,
+      "epochs_completed": 21,
+      "minutes": 9.02,
+      "parameters": 3077418,
+      "run": "runs/cnn_grader/s43_daedca3b6ef28d46",
+      "seed": 43,
+      "test_up_to_v13": {
+        "exact_accuracy": 0.3594813644886017,
+        "loss": 1.5855917930603027,
+        "mae": 0.9693918824195862,
+        "mse": 1.7247616052627563,
+        "rmse": 1.313301795195132,
+        "within_one_grade_accuracy": 0.7501035928726196
+      },
+      "validation": {
+        "exact_accuracy": 0.35995274782180786,
+        "loss": 1.6087242364883423,
+        "mae": 0.9950275421142578,
+        "mse": 1.8308284282684326,
+        "rmse": 1.353081087100264,
+        "within_one_grade_accuracy": 0.7418192625045776
+      }
+    },
+    {
+      "best_epoch": 3,
+      "epochs_completed": 21,
+      "minutes": 9.01,
+      "parameters": 3077418,
+      "run": "runs/cnn_grader/s44_92ddf75a2ed85827",
+      "seed": 44,
+      "test_up_to_v13": {
+        "exact_accuracy": 0.36226391792297363,
+        "loss": 1.5821404457092285,
+        "mae": 0.9686269760131836,
+        "mse": 1.7037055492401123,
+        "rmse": 1.305260720791104,
+        "within_one_grade_accuracy": 0.7592208981513977
+      },
+      "validation": {
+        "exact_accuracy": 0.3666863441467285,
+        "loss": 1.6077871322631836,
+        "mae": 0.9927197694778442,
+        "mse": 1.8183175325393677,
+        "rmse": 1.3484500482180894,
+        "within_one_grade_accuracy": 0.7530419230461121
+      }
+    }
+  ],
+  "same_rows_as_generator_training": true,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "selection": "no search: the thesis's configuration; the epoch with the lowest validation loss",
+  "test_note": "Scores on every test row are computed by grade_climbs.py from test_predictions.npz, with every other method; test_up_to_v13 scores the 16,891 test rows the CNN can grade correctly.",
+  "test_rows": 16897,
+  "test_rows_sha256": "9b5bfde43bb5ff1df1380e6c9ce2fac4433a2d1bd577ae297d3ea81125225544",
+  "test_up_to_v13_mean": {
+    "exact_accuracy": 0.3639018734296163,
+    "loss": 1.5801692803700764,
+    "mae": 0.9675194621086121,
+    "mse": 1.707333008448283,
+    "rmse": 1.306640072955011,
+    "within_one_grade_accuracy": 0.7602075934410095
+  },
+  "validation_mean": {
+    "exact_accuracy": 0.36353611946105957,
+    "loss": 1.6050585508346558,
+    "mae": 0.9937366048494974,
+    "mse": 1.8227458397547405,
+    "rmse": 1.3500893862600296,
+    "within_one_grade_accuracy": 0.751919666926066
+  }
+}

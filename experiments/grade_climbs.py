@@ -19,6 +19,9 @@ test rows):
 - ``finetuned``: the generator fine-tuned end to end with a grade head (experiments/finetune_grader.py).
 - ``lightgbm``: gradient-boosted trees on the bag of holds plus geometry features
   (experiments/lightgbm_grader.py).
+- ``cnn``: the two-branch CNN of Heijari (2026), on an image of the board's holds and the angle
+  (experiments/cnn_grader.py). It grades V0 to V13 only, so on the 6 test rows above V13 it
+  predicts at most V13.
 
 Heads are a ridge regression ("linear") and a small MLP. The ridge penalty, MLP epoch and Bayes
 temperature are chosen on validation MSE, and the test split is only read to report.
@@ -93,9 +96,11 @@ COMPARISONS = tuple((name, MAIN_BASELINE) for name in
     # What the frozen generator leaves behind, what freezing it costs, and what starting from it gives.
     ("model_mlp", "bert"), ("model_mlp", "finetuned"), ("finetuned", "bert"), ("model_mlp", "lightgbm"),
     # The frozen LSTM generator: against the main baseline, and against the transformer read the same way.
-    ("lstm_mlp", MAIN_BASELINE), ("lstm_mlp", "model_mlp"), ("lstm_bayes", "bayes"))
+    ("lstm_mlp", MAIN_BASELINE), ("lstm_mlp", "model_mlp"), ("lstm_bayes", "bayes"),
+    # A CNN on an image of the board (Heijari, 2026): against the main baseline and the frozen generator.
+    ("cnn", MAIN_BASELINE), ("model_mlp", "cnn"))
 # Methods trained by their own scripts: name -> results folder.
-EXTERNAL = {"bert": "bert_grader", "finetuned": "finetune_grader", "lightgbm": "lightgbm_grader"}
+EXTERNAL = {"bert": "bert_grader", "finetuned": "finetune_grader", "lightgbm": "lightgbm_grader", "cnn": "cnn_grader"}
 
 
 def rows_of(arrays, split):

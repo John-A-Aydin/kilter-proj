@@ -927,10 +927,10 @@ number for every seed, and `examples.json` has generated climbs for a few tags.
 Predicts a climb's V grade from its holds and angle. The model is frozen and read with
 a null grade, so the label cannot leak in. The ridge penalty, MLP epoch and Bayes temperature
 are chosen on validation MSE. The same heads and Bayes grader also read the frozen
-[LSTM generator](#the-lstm-generator-as-a-grader). Three stronger baselines are trained end to end for grading
+[LSTM generator](#the-lstm-generator-as-a-grader). Four stronger baselines are trained end to end for grading
 alone, on the same rows and split, by their own scripts (see
 [Models trained for grading](#models-trained-for-grading)): a BERT-style encoder, the generator
-fine-tuned, and LightGBM. `grade_climbs.py` reads their test predictions and scores them with
+fine-tuned, LightGBM, and a CNN on an image of the board. `grade_climbs.py` reads their test predictions and scores them with
 the rest. Every method is scored on four test subsets: every test row,
 and the rows whose climb has **more than 5, 10 or 25 ascents** at that angle, where more
 climbers agree on the grade. The subsets are nested, and the better-climbed ones have a wider
@@ -958,6 +958,7 @@ over three seeds of that seed's value. RMSE weighs large misses more heavily tha
 | LSTM generator, ridge | 1.37 | 1.24 | 1.22 | 1.20 |
 | `null_rule_16`, ridge | 1.36 | 1.23 | 1.21 | 1.18 |
 | `null_rule_16`, Bayes over grades, no head | 1.35 | 1.19 | 1.18 | 1.14 |
+| CNN on the board image (Heijari 2026), trained for grading | 1.32 | 1.13 | 1.10 | 1.06 |
 | LSTM generator, MLP head | 1.31 | 1.14 | 1.10 | 1.07 |
 | `null_rule_16`, MLP head | 1.30 | 1.12 | 1.10 | 1.05 |
 | LightGBM, bag of holds + geometry | 1.29 | 1.11 | 1.08 | 1.05 |
@@ -976,6 +977,7 @@ over three seeds of that seed's value. RMSE weighs large misses more heavily tha
 | LSTM generator, ridge | 1.03 | 0.97 | 0.95 | 0.94 | 58.6% |
 | `null_rule_16`, ridge | 1.02 | 0.96 | 0.95 | 0.93 | 58.9% |
 | `null_rule_16`, Bayes over grades, no head | 1.00 | 0.93 | 0.93 | 0.91 | 60.4% |
+| CNN on the board image (Heijari 2026), trained for grading | 0.97 | 0.87 | 0.85 | 0.83 | 62.2% |
 | LSTM generator, MLP head | 0.97 | 0.88 | 0.86 | 0.85 | 62.2% |
 | `null_rule_16`, MLP head | 0.96 | 0.87 | 0.85 | 0.82 | 62.4% |
 | LightGBM, bag of holds + geometry | 0.95 | 0.85 | 0.83 | 0.82 | 62.6% |
@@ -1016,19 +1018,19 @@ rows: method minus reference, as a mean over seeds, so negative means the method
   methods were equally good, each climb's error difference would be equally likely to be
   positive or negative, so the test flips their signs at random (100,000 times). For MAE it uses
   absolute errors; for RMSE, squared errors (equal RMSE means equal MSE).
-- The *p*-values are adjusted with Holm's method for the nineteen comparisons in each subset and
-  measure (the nine below, the seven in [Models trained for grading](#models-trained-for-grading),
+- The *p*-values are adjusted with Holm's method for the twenty-one comparisons in each subset and
+  measure (the nine below, the nine in [Models trained for grading](#models-trained-for-grading),
   and the three in [The LSTM generator as a grader](#the-lstm-generator-as-a-grader)). A cell shows *p* only when it is
   0.001 or more; every other cell has *p* < 0.001. The smallest value 100,000 permutations can
-  show is 0.00001, or 0.00019 after adjustment.
+  show is 0.00001, or 0.00021 after adjustment.
 
 **Difference in RMSE**, method minus reference (negative: the method is better)
 
 | Method | Reference | All | Over 5 | Over 10 | Over 25 |
 | --- | --- | ---: | ---: | ---: | ---: |
 | `null_rule_16`, MLP head | bag of holds, MLP head | −0.12 (−0.14 to −0.10) | −0.13 (−0.16 to −0.10) | −0.14 (−0.17 to −0.10) | −0.13 (−0.18 to −0.09) |
-| `null_rule_16`, Bayes | bag of holds, MLP head | −0.07 (−0.09 to −0.05) | −0.07 (−0.10 to −0.04) | −0.05 (−0.09 to −0.02), *p* = 0.02 | −0.04 (−0.09 to +0.01), *p* = 0.35 |
-| `null_rule_16`, ridge | bag of holds, MLP head | −0.07 (−0.08 to −0.05) | −0.03 (−0.06 to 0.00), *p* = 0.23 | −0.03 (−0.06 to +0.01), *p* = 0.62 | 0.00 (−0.05 to +0.05), *p* = 1.00 |
+| `null_rule_16`, Bayes | bag of holds, MLP head | −0.07 (−0.09 to −0.05) | −0.07 (−0.10 to −0.04) | −0.05 (−0.09 to −0.02), *p* = 0.03 | −0.04 (−0.09 to +0.01), *p* = 0.43 |
+| `null_rule_16`, ridge | bag of holds, MLP head | −0.07 (−0.08 to −0.05) | −0.03 (−0.06 to 0.00), *p* = 0.28 | −0.03 (−0.06 to +0.01), *p* = 0.77 | 0.00 (−0.05 to +0.05), *p* = 1.00 |
 | Untrained, MLP head | bag of holds, MLP head | +0.12 (+0.10 to +0.14) | +0.17 (+0.14 to +0.20) | +0.17 (+0.13 to +0.20) | +0.17 (+0.12 to +0.21) |
 | Bag of holds, ridge | bag of holds, MLP head | +0.27 (+0.24 to +0.29) | +0.43 (+0.39 to +0.49) | +0.48 (+0.41 to +0.54) | +0.54 (+0.45 to +0.64) |
 | Training mean | bag of holds, MLP head | +0.82 (+0.78 to +0.86) | +1.35 (+1.26 to +1.44) | +1.47 (+1.35 to +1.58) | +1.65 (+1.49 to +1.81) |
@@ -1041,8 +1043,8 @@ rows: method minus reference, as a mean over seeds, so negative means the method
 | Method | Reference | All | Over 5 | Over 10 | Over 25 |
 | --- | --- | ---: | ---: | ---: | ---: |
 | `null_rule_16`, MLP head | bag of holds, MLP head | −0.11 (−0.12 to −0.10) | −0.10 (−0.12 to −0.08) | −0.10 (−0.13 to −0.08) | −0.10 (−0.14 to −0.07) |
-| `null_rule_16`, Bayes | bag of holds, MLP head | −0.06 (−0.07 to −0.05) | −0.04 (−0.06 to −0.01), *p* = 0.007 | −0.02 (−0.05 to +0.01), *p* = 0.47 | −0.01 (−0.05 to +0.03), *p* = 1.00 |
-| `null_rule_16`, ridge | bag of holds, MLP head | −0.04 (−0.06 to −0.03) | −0.01 (−0.03 to +0.02), *p* = 0.50 | 0.00 (−0.03 to +0.02), *p* = 0.79 | +0.01 (−0.03 to +0.05), *p* = 1.00 |
+| `null_rule_16`, Bayes | bag of holds, MLP head | −0.06 (−0.07 to −0.05) | −0.04 (−0.06 to −0.01), *p* = 0.008 | −0.02 (−0.05 to +0.01), *p* = 0.58 | −0.01 (−0.05 to +0.03), *p* = 1.00 |
+| `null_rule_16`, ridge | bag of holds, MLP head | −0.04 (−0.06 to −0.03) | −0.01 (−0.03 to +0.02), *p* = 0.99 | 0.00 (−0.03 to +0.02), *p* = 1.00 | +0.01 (−0.03 to +0.05), *p* = 1.00 |
 | Untrained, MLP head | bag of holds, MLP head | +0.11 (+0.10 to +0.12) | +0.13 (+0.10 to +0.15) | +0.13 (+0.10 to +0.16) | +0.11 (+0.08 to +0.15) |
 | Bag of holds, ridge | bag of holds, MLP head | +0.24 (+0.22 to +0.25) | +0.35 (+0.31 to +0.39) | +0.38 (+0.33 to +0.43) | +0.41 (+0.34 to +0.49) |
 | Training mean | bag of holds, MLP head | +0.72 (+0.69 to +0.75) | +1.17 (+1.09 to +1.25) | +1.27 (+1.17 to +1.38) | +1.40 (+1.24 to +1.56) |
@@ -1074,10 +1076,11 @@ per angle. Errors are largest at both ends of the scale, where labels are noisie
 .venv/bin/python experiments/bert_grader.py       # sweep on validation, then the chosen one on three seeds
 .venv/bin/python experiments/finetune_grader.py
 .venv/bin/python experiments/lightgbm_grader.py   # needs the experiments extra: uv pip install --python .venv/bin/python -e ".[experiments]"
+.venv/bin/python experiments/cnn_grader.py        # the thesis's configuration on three seeds, no search
 .venv/bin/python experiments/grade_climbs.py      # then score every method on test
 ```
 
-The heads above read a frozen generator. These three baselines are trained for grading only,
+The heads above read a frozen generator. These four baselines are trained for grading only,
 to show how much that leaves behind:
 
 - **BERT-style encoder.** A bidirectional transformer over the climb's holds as a set, with no
@@ -1093,21 +1096,35 @@ to show how much that leaves behind:
   and role) and 38 geometry features: counts per role, spans and means of hand and foot
   positions, and the largest, second-largest and mean gaps between consecutive hands. This is
   the usual strong tabular baseline for a bag of holds.
+- **CNN on the board image.** The two-branch CNN of Heijari, *Machine learning-based prediction
+  of kilter board climbing routes* (bachelor's thesis, Aalto University, 2026; its Figure 5). Each
+  climb is an image with one pixel per hold position, 38 rows by 35 columns, and three channels:
+  start and finish holds, hand holds, and foot holds. Four convolutions (64 filters 5×5, then 128,
+  256 and 256 filters 3×3), the first three each followed by 2×2 max pooling and batch norm, read
+  the image; a 14-unit dense layer reads the angle; the two are joined in a 512-unit layer with an
+  L2 penalty and dropout 0.5, and a softmax over grades. It trains as the thesis does: Adam at
+  learning rate 0.001, cross entropy, stopping when validation loss has not improved for 18 epochs,
+  batch 32 (the thesis gives none, so Keras's default). Like the thesis it grades V0 to V13 only;
+  see [the CNN baseline](#a-cnn-on-the-board-image-grades-about-as-well-as-the-frozen-probe).
 
-All three use the same 303,547 training and 16,936 validation rows as the generator. Each
+BERT, the fine-tuned generator and LightGBM use the same 303,547 training and 16,936 validation
+rows as the generator; the CNN uses the 303,500 and 16,930 of them graded V0 to V13, and predicts
+every test row. Each
 script checks that its rows are byte-identical to the generator's training cache. Every
 configuration tried is listed in the script and in its `results/<script>/sweep.csv`, in the
 order it was added. Each later round was chosen after reading the earlier round's validation
 scores, never test. The configuration with the lowest validation MSE on seed 42 is trained on
 seeds 43 and 44, and each script writes test predictions once, for `grade_climbs.py` to score.
 The neural models keep the epoch with the lowest validation MSE, using weights averaged over
-training (EMA), and LightGBM stops early on validation.
+training (EMA), and LightGBM stops early on validation. The CNN has no search: it is the thesis's
+configuration, trained on seeds 42, 43 and 44, keeping the epoch with the lowest validation loss.
 
 | Method | Configurations tried | Chosen | Parameters | Validation MSE, three seeds |
 | --- | ---: | --- | ---: | --- |
 | BERT-style encoder | 24 | d384, 8 layers, 50 epochs of masked-hold pretraining, 12 epochs of grading with a distribution loss | 15.0M | 1.635 to 1.650 |
 | `null_rule_16`, fine-tuned | 11 | 10 epochs, distribution loss, generator learning rate 1e-4, head 1e-3 | 3.2M | 1.596 to 1.605 |
 | LightGBM | 15 | 63 leaves, learning rate 0.01, 13,000 to 19,000 trees | | 1.728 to 1.734 |
+| CNN on the board image | 1 | the thesis's: best epoch 3 to 5 of 21 to 23 | 3.1M | 1.818 to 1.831 |
 | `null_rule_16`, MLP head (frozen) | | | | 1.754 to 1.762 |
 
 The "distribution loss" predicts a distribution over the 17 grades, trained with
@@ -1155,6 +1172,7 @@ noise of about 0.005.
 | BERT-style encoder | 3.4 hours (24 runs) | 28 minutes, most of it pretraining |
 | `null_rule_16`, fine-tuned | 65 minutes (11 runs) | 5 minutes |
 | LightGBM | 22 minutes (15 runs) | 4 minutes |
+| CNN on the board image | no search | 9 to 10 minutes |
 
 The test RMSE and MAE are in the tables above. These comparisons use the same tests as the
 section above, and are adjusted together with its nine comparisons and the LSTM's three.
@@ -1166,26 +1184,30 @@ section above, and are adjusted together with its nine comparisons and the LSTM'
 | Fine-tuned `null_rule_16` | bag of holds, MLP head | −0.17 (−0.19 to −0.15) | −0.17 (−0.20 to −0.15) | −0.18 (−0.22 to −0.15) | −0.17 (−0.21 to −0.12) |
 | BERT-style encoder | bag of holds, MLP head | −0.16 (−0.18 to −0.14) | −0.12 (−0.15 to −0.09) | −0.13 (−0.17 to −0.09) | −0.11 (−0.16 to −0.06) |
 | LightGBM | bag of holds, MLP head | −0.13 (−0.15 to −0.10) | −0.14 (−0.17 to −0.12) | −0.15 (−0.19 to −0.12) | −0.13 (−0.17 to −0.09) |
-| `null_rule_16`, MLP head | fine-tuned `null_rule_16` | +0.05 (+0.04 to +0.06) | +0.04 (+0.03 to +0.06) | +0.05 (+0.03 to +0.06) | +0.03 (+0.01 to +0.06), *p* = 0.07 |
-| `null_rule_16`, MLP head | BERT-style encoder | +0.04 (+0.02 to +0.05) | −0.01 (−0.03 to +0.01), *p* = 0.53 | −0.01 (−0.03 to +0.02), *p* = 0.84 | −0.03 (−0.06 to +0.01), *p* = 0.53 |
-| `null_rule_16`, MLP head | LightGBM | +0.01 (−0.01 to +0.02), *p* = 0.24 | +0.01 (−0.01 to +0.03), *p* = 0.34 | +0.02 (−0.01 to +0.04), *p* = 0.62 | 0.00 (−0.04 to +0.03), *p* = 1.00 |
-| Fine-tuned `null_rule_16` | BERT-style encoder | −0.01 (−0.02 to −0.01) | −0.05 (−0.06 to −0.04) | −0.05 (−0.07 to −0.04) | −0.06 (−0.08 to −0.03) |
+| `null_rule_16`, MLP head | fine-tuned `null_rule_16` | +0.05 (+0.04 to +0.06) | +0.04 (+0.03 to +0.06) | +0.05 (+0.03 to +0.06) | +0.03 (+0.01 to +0.06), *p* = 0.08 |
+| `null_rule_16`, MLP head | BERT-style encoder | +0.04 (+0.02 to +0.05) | −0.01 (−0.03 to +0.01), *p* = 1.00 | −0.01 (−0.03 to +0.02), *p* = 1.00 | −0.03 (−0.06 to +0.01), *p* = 0.71 |
+| CNN on the board image | bag of holds, MLP head | −0.11 (−0.12 to −0.09) | −0.13 (−0.15 to −0.10) | −0.13 (−0.16 to −0.10) | −0.12 (−0.16 to −0.08) |
+| `null_rule_16`, MLP head | CNN on the board image | −0.02 (−0.03 to 0.00), *p* = 0.02 | 0.00 (−0.03 to +0.02), *p* = 1.00 | −0.01 (−0.04 to +0.02), *p* = 1.00 | −0.01 (−0.05 to +0.02), *p* = 1.00 |
+| `null_rule_16`, MLP head | LightGBM | +0.01 (−0.01 to +0.02), *p* = 0.24 | +0.01 (−0.01 to +0.03), *p* = 0.51 | +0.02 (−0.01 to +0.04), *p* = 0.81 | 0.00 (−0.04 to +0.03), *p* = 1.00 |
+| Fine-tuned `null_rule_16` | BERT-style encoder | −0.01 (−0.02 to −0.01), *p* = 0.001 | −0.05 (−0.06 to −0.04) | −0.05 (−0.07 to −0.04) | −0.06 (−0.08 to −0.03) |
 
 **Difference in MAE**, method minus reference (negative: the method is better)
 
 | Method | Reference | All | Over 5 | Over 10 | Over 25 |
 | --- | --- | ---: | ---: | ---: | ---: |
 | Fine-tuned `null_rule_16` | bag of holds, MLP head | −0.15 (−0.16 to −0.14) | −0.12 (−0.15 to −0.10) | −0.12 (−0.15 to −0.09) | −0.10 (−0.14 to −0.06) |
-| BERT-style encoder | bag of holds, MLP head | −0.13 (−0.14 to −0.12) | −0.08 (−0.11 to −0.06) | −0.08 (−0.11 to −0.05) | −0.05 (−0.09 to −0.01), *p* = 0.10 |
+| BERT-style encoder | bag of holds, MLP head | −0.13 (−0.14 to −0.12) | −0.08 (−0.11 to −0.06) | −0.08 (−0.11 to −0.05) | −0.05 (−0.09 to −0.01), *p* = 0.11 |
 | LightGBM | bag of holds, MLP head | −0.11 (−0.12 to −0.10) | −0.11 (−0.13 to −0.09) | −0.12 (−0.15 to −0.09) | −0.10 (−0.14 to −0.07) |
-| `null_rule_16`, MLP head | fine-tuned `null_rule_16` | +0.04 (+0.04 to +0.05) | +0.02 (+0.01 to +0.04), *p* = 0.002 | +0.02 (0.00 to +0.04), *p* = 0.10 | 0.00 (−0.03 to +0.02), *p* = 1.00 |
-| `null_rule_16`, MLP head | BERT-style encoder | +0.02 (+0.02 to +0.03) | −0.02 (−0.04 to 0.00), *p* = 0.12 | −0.03 (−0.05 to 0.00), *p* = 0.15 | −0.05 (−0.09 to −0.02), *p* = 0.005 |
-| `null_rule_16`, MLP head | LightGBM | +0.01 (0.00 to +0.01), *p* = 0.12 | +0.01 (0.00 to +0.03), *p* = 0.31 | +0.02 (0.00 to +0.04), *p* = 0.47 | 0.00 (−0.03 to +0.03), *p* = 1.00 |
+| `null_rule_16`, MLP head | fine-tuned `null_rule_16` | +0.04 (+0.04 to +0.05) | +0.02 (+0.01 to +0.04), *p* = 0.002 | +0.02 (0.00 to +0.04), *p* = 0.11 | 0.00 (−0.03 to +0.02), *p* = 1.00 |
+| `null_rule_16`, MLP head | BERT-style encoder | +0.02 (+0.02 to +0.03) | −0.02 (−0.04 to 0.00), *p* = 0.15 | −0.03 (−0.05 to 0.00), *p* = 0.18 | −0.05 (−0.09 to −0.02), *p* = 0.006 |
+| CNN on the board image | bag of holds, MLP head | −0.10 (−0.11 to −0.08) | −0.10 (−0.12 to −0.08) | −0.10 (−0.13 to −0.08) | −0.10 (−0.13 to −0.06) |
+| `null_rule_16`, MLP head | CNN on the board image | −0.01 (−0.02 to 0.00), *p* = 0.03 | 0.00 (−0.02 to +0.02), *p* = 0.99 | 0.00 (−0.02 to +0.02), *p* = 1.00 | −0.01 (−0.04 to +0.02), *p* = 1.00 |
+| `null_rule_16`, MLP head | LightGBM | +0.01 (0.00 to +0.01), *p* = 0.12 | +0.01 (0.00 to +0.03), *p* = 0.46 | +0.02 (0.00 to +0.04), *p* = 0.58 | 0.00 (−0.03 to +0.03), *p* = 1.00 |
 | Fine-tuned `null_rule_16` | BERT-style encoder | −0.02 (−0.02 to −0.01) | −0.04 (−0.05 to −0.03) | −0.05 (−0.06 to −0.03) | −0.05 (−0.07 to −0.03) |
 
 **Freezing costs about 0.05 grades of RMSE.** Fine-tuning `null_rule_16` beats the frozen
 probe in every subset on RMSE, by 0.03 to 0.05; the gap with more than 25 ascents is not
-significant (*p* = 0.07). On MAE the gap is 0.04 on all test climbs, smaller with more
+significant (*p* = 0.08). On MAE the gap is 0.04 on all test climbs, smaller with more
 ascents, and zero with more than 25. The fine-tuned model is the best method in the table in
 every subset, on both measures.
 
@@ -1193,7 +1215,7 @@ every subset, on both measures.
 five times the parameters and had the largest search. It beats the frozen probe on all test
 climbs, by 0.04 RMSE and 0.02 MAE, but not on well-climbed ones. From 5 ascents on, the RMSE
 differences are not significant, and with more than 25 ascents the frozen probe has the lower
-MAE, by 0.05 (*p* = 0.005). The fine-tuned generator beats it in every subset. The encoder
+MAE, by 0.05 (*p* = 0.006). The fine-tuned generator beats it in every subset. The encoder
 predicts low on average (bias −0.23 grades on all test climbs and −0.45 with more than 25
 ascents, against +0.02 and −0.22 for the frozen probe). It also has fewer well-climbed
 predictions within one grade (63% against 68%). The error chart by true grade shows where: the encoder
@@ -1207,8 +1229,29 @@ all the distances between consecutive hands. The generator learned features wort
 without being given them. Hold-by-hold features alone, the bag of holds with an MLP head, are
 0.12 to 0.15 grades of RMSE behind both, depending on the subset.
 
+#### A CNN on the board image grades about as well as the frozen probe
+
+The CNN of Heijari (2026) beats the main baseline in every subset, by 0.11 to 0.13 grades of RMSE
+and about 0.10 of MAE. The frozen probe on `null_rule_16` is 0.015 grades of RMSE and 0.01 of MAE ahead
+of it on all test climbs (*p* = 0.02 and 0.03), and the two are not distinguishable on the
+better-climbed subsets. Its RMSE on all test climbs, 1.32, is close to LightGBM's 1.29 (not
+tested against it) and behind the fine-tuned generator's 1.25. It overfits early: the
+best validation loss came at epoch 3 to 5 of every seed's 21 to 23.
+
+The thesis reports 54% of grades exactly right and 84% within one grade. Read the same way, as its
+most likely grade on the 16,891 test rows it can grade (V0 to V13), the CNN here gets 36% and 76%.
+The two numbers are not measured on the same thing. The thesis keeps only climbs with more than 3
+ascents (about 66,000 rows), and splits its rows 70/5/25 with no mention of keeping a climb's angles
+together, so the same climb may be in training and test at different angles, where it often has a
+similar grade. Here every row is kept, though 42% have a single ascent and so a noisier grade, and
+whole climbs are held out. The 36% is about what the other graders get when their predictions are rounded
+(35% for the frozen probe with an MLP head).
+
+The CNN grades only V0 to V13, so on the 6 test rows above V13 (of 16,897) it predicts at most V13.
+On the 16,891 test rows up to V13 its RMSE is 1.31 and MAE 0.97.
+
 The caveats above apply here too. The seeds are averaged, not resampled, and the comparisons
-assume each method was chosen on validation, which holds for all three.
+assume each method was chosen on validation, which holds for all four.
 
 ### The LSTM generator as a grader
 
@@ -1225,7 +1268,7 @@ transformer's 385. On validation the MLP heads chose epoch 2 or 3, the ridge pen
 | Method | Reference | All | Over 5 | Over 10 | Over 25 |
 | --- | --- | ---: | ---: | ---: | ---: |
 | LSTM generator, MLP head | bag of holds, MLP head | −0.11 (−0.13 to −0.09) | −0.12 (−0.14 to −0.09) | −0.13 (−0.16 to −0.09) | −0.11 (−0.16 to −0.06) |
-| LSTM generator, MLP head | `null_rule_16`, MLP head | +0.01 (0.00 to +0.02), *p* = 0.01 | +0.01 (0.00 to +0.03), *p* = 0.23 | +0.01 (−0.01 to +0.03), *p* = 0.84 | +0.02 (0.00 to +0.05), *p* = 0.27 |
+| LSTM generator, MLP head | `null_rule_16`, MLP head | +0.01 (0.00 to +0.02), *p* = 0.02 | +0.01 (0.00 to +0.03), *p* = 0.28 | +0.01 (−0.01 to +0.03), *p* = 1.00 | +0.02 (0.00 to +0.05), *p* = 0.32 |
 | LSTM generator, Bayes | `null_rule_16`, Bayes | +0.02 (+0.01 to +0.03) | +0.05 (+0.03 to +0.07) | +0.06 (+0.04 to +0.09) | +0.07 (+0.04 to +0.11) |
 
 **Difference in MAE**, method minus reference (negative: the method is better)
@@ -1233,13 +1276,13 @@ transformer's 385. On validation the MLP heads chose epoch 2 or 3, the ridge pen
 | Method | Reference | All | Over 5 | Over 10 | Over 25 |
 | --- | --- | ---: | ---: | ---: | ---: |
 | LSTM generator, MLP head | bag of holds, MLP head | −0.09 (−0.11 to −0.08) | −0.09 (−0.11 to −0.06) | −0.09 (−0.12 to −0.06) | −0.08 (−0.11 to −0.04) |
-| LSTM generator, MLP head | `null_rule_16`, MLP head | +0.01 (+0.01 to +0.02) | +0.01 (0.00 to +0.03), *p* = 0.09 | +0.01 (−0.01 to +0.03), *p* = 0.47 | +0.03 (0.00 to +0.05), *p* = 0.10 |
-| LSTM generator, Bayes | `null_rule_16`, Bayes | +0.02 (+0.01 to +0.03) | +0.04 (+0.02 to +0.06) | +0.05 (+0.03 to +0.07) | +0.05 (+0.03 to +0.08), *p* = 0.001 |
+| LSTM generator, MLP head | `null_rule_16`, MLP head | +0.01 (+0.01 to +0.02) | +0.01 (0.00 to +0.03), *p* = 0.12 | +0.01 (−0.01 to +0.03), *p* = 0.65 | +0.03 (0.00 to +0.05), *p* = 0.11 |
+| LSTM generator, Bayes | `null_rule_16`, Bayes | +0.02 (+0.01 to +0.03) | +0.04 (+0.02 to +0.06) | +0.05 (+0.03 to +0.07) | +0.05 (+0.03 to +0.08), *p* = 0.002 |
 
 **With a head, the LSTM grades almost as well as the transformer.** Its MLP head beats the main
 baseline by 0.11 to 0.13 grades of RMSE, depending on the subset, against 0.12 to 0.14 for the
 transformer's, and the difference is significant in every subset. The gap between the two MLP
-heads is 0.01 to 0.02 grades of RMSE and 0.01 to 0.03 of MAE. It is significant on all test climbs (RMSE *p* = 0.01, MAE
+heads is 0.01 to 0.02 grades of RMSE and 0.01 to 0.03 of MAE. It is significant on all test climbs (RMSE *p* = 0.02, MAE
 *p* < 0.001), where the three LSTM seeds score 1.309 to 1.315 RMSE against 1.298 to 1.306, but
 not on the better-climbed subsets.
 
