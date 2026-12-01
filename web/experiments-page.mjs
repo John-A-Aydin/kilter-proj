@@ -383,14 +383,8 @@ export async function buildExperimentsPage(output, root = repo) {
     [name, chart.kind ? chart : { ...chart, xLabels: chart.x.map(xLabel) }]));
   const usesProbes = /data-chart="probe-/.test(html);
   const usesTags = /data-chart="tags-/.test(html);
-  // Each section lists its subsections under it.
-  const toc = headings.filter(h => h.depth === 2).map(h => {
-    const start = headings.indexOf(h);
-    const end = headings.findIndex((g, i) => i > start && g.depth === 2);
-    const subsections = headings.slice(start + 1, end < 0 ? undefined : end)
-      .map(s => `<li><a href="#${s.id}">${s.html}</a></li>`).join('');
-    return `<li><a href="#${h.id}">${h.html}</a>${subsections ? `<ol>${subsections}</ol>` : ''}</li>`;
-  }).join('');
+  const toc = headings.filter(h => h.depth === 2)
+    .map(h => `<li><a href="#${h.id}">${h.html}</a></li>`).join('');
   const template = await readFile(path.join(web, 'experiments.html'), 'utf8');
   const page = template.replace('<!-- TOC -->', `<ol>${toc}</ol>`)
     .replace('<!-- EXPERIMENTS -->', html)
