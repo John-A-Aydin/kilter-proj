@@ -28,12 +28,14 @@ The comparisons (``COMPARISONS``) were fixed before any test score was read. ``n
 the LSTM generator are not rerun: their checkpoints are not needed, and their scores are in
 results/grade_climbs/. The control is ``null_rule_16``'s recipe, so its scores should be close.
 
-Outputs in results/conv_grading/summary.json.
+Outputs in results/conv_grading/: summary.json, and confusion.json and by_grade.csv as grade_climbs.py
+writes them.
 
     .venv/bin/python experiments/conv_grading.py
     .venv/bin/python experiments/conv_grading.py --predictions /tmp/conv_grade_predictions.npz
 """
 import argparse
+import csv
 import json
 from pathlib import Path
 import sys
@@ -46,9 +48,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "experiments"))
 
-from grade_climbs import (EXTERNAL, SEEDS, SUBSETS, TEST, TRAIN, VALIDATION, angle_prior, bag_of_holds,  # noqa: E402
-                          batches, external_predictions, fit_mlp, fit_ridge, grade_likelihoods, holm, posterior_mean,
-                          representations, rmse, rows_of, score, significance_in, subset_mask)
+from grade_climbs import (EXTERNAL, GRADES, SEEDS, SUBSETS, TEST, TRAIN, VALIDATION, angle_prior, bag_of_holds,  # noqa: E402
+                          batches, confusion, external_predictions, fit_mlp, fit_ridge, grade_likelihoods, holm, posterior_mean,
+                          mae, representations, rmse, rows_of, score, significance_in, subset_mask)
 from conv_transformer import chosen_runs, generation_data  # noqa: E402
 from conv_transformer_model import load  # noqa: E402
 from kilter.data import PAD  # noqa: E402
@@ -184,6 +186,25 @@ def main():
                     for name, (suffix, _) in SUBSETS.items()},
         "methods": summary, "per_seed": scores, "chosen_on_validation": choices,
         "significance": significance(predictions, truth, ascents, climbs)}, indent=2) + "\n")
+    (args.output / "confusion.json").write_text(json.dumps({
+        "grades": list(range(GRADES)),
+        "rule": "rows: true V grade; columns: prediction rounded to the nearest grade and clipped to V0-V16; "
+                "counts of test rows, averaged over seeds",
+        "subsets": {name: int(subset_mask(name, ascents).sum()) for name in SUBSETS},
+        "methods": {name: {subset: np.round(np.mean([confusion(v[subset_mask(subset, ascents)], truth[subset_mask(subset, ascents)])
+                                                     for v in values], axis=0), 4).tolist() for subset in SUBSETS}
+                    for name, values in predictions.items()},
+    }) + "\n")
+    with (args.output / "by_grade.csv").open("w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(["method", "grade", "rows", "rmse", "mae", "mean_predicted"])
+        for name, values in predictions.items():
+            for grade in range(GRADES):
+                keep = truth == grade
+                if keep.any():
+                    writer.writerow([name, grade, int(keep.sum()), np.mean([rmse(v[keep], truth[keep]) for v in values]),
+                                     np.mean([mae(v[keep], truth[keep]) for v in values]),
+                                     float(np.mean([v[keep].mean() for v in values]))])
     print(json.dumps({name: {"rmse": values["rmse"], "mae": values["mae"]} for name, values in summary.items()}, indent=1))
 
 

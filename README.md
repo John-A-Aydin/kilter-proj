@@ -18,7 +18,12 @@ and data, and decoded with the same rules, trail the chosen transformer `null_ru
 (37.01 test nats per climb, mean over the three given-hold modes): an LSTM scores 37.39 and
 XGBoost 40.38. [GenClimb](https://github.com/dotmstfa/GenClimb), a published Kilter generator retrained
 on the same split, scores 55.7 nats from nothing against the transformer's 44.6
-([generation baselines](experiments/README.md#generation-baselines-an-lstm-and-gradient-boosted-trees)). See
+([generation baselines](experiments/README.md#generation-baselines-an-lstm-and-gradient-boosted-trees)).
+Adding convolutions the size of a climber over a picture of the board lowers the transformer's
+score to 36.78, against 37.00 for the same transformer trained the same way without them, and its
+hold representations encode hand-labeled hold types and grip directions better
+([body-sized convolutions](experiments/README.md#body-sized-convolutions-over-the-board)); the
+website does not serve it yet. See
 [docs/model.md](docs/model.md) for the model and [experiments/](experiments/README.md)
 for every result. The website serves `null_rule_16_tags`: `null_rule_16` with style tags
 read from climb names and descriptions, which you can ask for when generating.

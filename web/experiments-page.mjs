@@ -80,6 +80,10 @@ export const GRADING_METHODS = [
   ['model_linear', 'null_rule_16, ridge'], ['bayes', 'null_rule_16, Bayes over grades'], ['model_mlp', 'null_rule_16, MLP head'],
   // The frozen LSTM generator, read the same three ways.
   ['lstm_linear', 'LSTM generator, ridge'], ['lstm_bayes', 'LSTM generator, Bayes over grades'], ['lstm_mlp', 'LSTM generator, MLP head'],
+  // The transformer with body-sized convolutions over the board (experiments/conv_grading.py): its
+  // likelihood, and its hidden state plus the convolution's own view of the climb.
+  ['conv_bayes', 'Transformer + convolution, Bayes over grades', 'conv_grading'],
+  ['conv_board_mlp', 'Transformer + convolution, MLP head + board read', 'conv_grading'],
   // Trained for grading by their own scripts: trees, a CNN on the board image, an encoder from scratch,
   // and the generator fine-tuned.
   ['lightgbm', 'LightGBM, bag of holds + geometry'], ['cnn', 'CNN on the board image (Heijari 2026)'], ['bert', 'BERT-style encoder, trained for grading'],
@@ -90,18 +94,30 @@ export const GRADING_METHODS = [
 const GRADING_SHORT = { mean_at_angle: 'Mean at angle', bag_linear: 'Bag, ridge', untrained_mlp: 'Untrained, MLP',
   bag_mlp: 'Bag, MLP', model_linear: 'Model, ridge', bayes: 'Model, Bayes', model_mlp: 'Model, MLP',
   lstm_linear: 'LSTM, ridge', lstm_bayes: 'LSTM, Bayes', lstm_mlp: 'LSTM, MLP',
+  conv_bayes: 'Conv, Bayes', conv_board_mlp: 'Conv, MLP + board',
   lightgbm: 'LightGBM', cnn: 'CNN', bert: 'BERT', finetuned: 'Fine-tuned' };
 
-// Predicted against true grade for every grading method and test subset, from
-// results/grade_climbs/confusion.json, with each method's RMSE and MAE from summary.json.
+// Predicted against true grade for every grading method and test subset, from each method's
+// results/<folder>/confusion.json (grade_climbs unless the method names another), with its RMSE and
+// MAE from that folder's summary.json. Every folder must score the same test subsets.
 export async function gradingConfusion(root = repo) {
-  const read = file => readFile(path.join(root, 'results/grade_climbs', file), 'utf8').then(JSON.parse);
-  const [confusion, summary] = await Promise.all([read('confusion.json'), read('summary.json')]);
-  const subsets = Object.entries(summary.subsets).map(([key, subset]) => ({
+  const folders = [...new Set(GRADING_METHODS.map(([, , folder = 'grade_climbs']) => folder))];
+  const loaded = Object.fromEntries(await Promise.all(folders.map(async folder => {
+    const read = file => readFile(path.join(root, 'results', folder, file), 'utf8').then(JSON.parse);
+    return [folder, { confusion: await read('confusion.json'), summary: await read('summary.json') }];
+  })));
+  const { summary: main, confusion: { grades } } = loaded.grade_climbs;
+  for (const [folder, { summary, confusion }] of Object.entries(loaded)) {
+    const rows = Object.fromEntries(Object.entries(summary.subsets).map(([key, subset]) => [key, subset.rows]));
+    if (JSON.stringify(rows) !== JSON.stringify(Object.fromEntries(Object.entries(main.subsets).map(([key, subset]) => [key, subset.rows])))
+      || JSON.stringify(confusion.grades) !== JSON.stringify(grades)) throw new Error(`${folder}: different test subsets or grades from grade_climbs`);
+  }
+  const subsets = Object.entries(main.subsets).map(([key, subset]) => ({
     key, suffix: subset.suffix, rows: subset.rows,
     label: key === 'all' ? 'All' : `Over ${key.match(/\d+/)[0]} ascents` }));
   const counts = {}, rmse = {}, mae = {}, seeds = {};
-  for (const [key] of GRADING_METHODS) {
+  for (const [key, , folder = 'grade_climbs'] of GRADING_METHODS) {
+    const { confusion, summary } = loaded[folder];
     counts[key] = {}; rmse[key] = {}; mae[key] = {};
     seeds[key] = summary.per_seed[key].length;
     for (const subset of subsets) {
@@ -116,7 +132,7 @@ export async function gradingConfusion(root = repo) {
     }
   }
   return {
-    kind: 'grading', grades: confusion.grades, minRows: 20, defaultMethod: 'model_mlp', seeds, counts, rmse, mae,
+    kind: 'grading', grades, minRows: 20, defaultMethod: 'model_mlp', seeds, counts, rmse, mae,
     methods: GRADING_METHODS.map(([key, label]) => ({ key, label, short: GRADING_SHORT[key] })),
     subsets: subsets.map(({ key, label, rows }) => ({ key, label: key === 'all' ? 'All test climbs' : label, rows })),
     title: 'Predicted against true grade',
@@ -148,7 +164,23 @@ export async function chartData(root = repo) {
   const generation = (await read('generation_baselines/samples_by_grade.csv'))
     .filter(r => r.split === 'test' && (r.method === 'scratch' || (r.method === 'real' && r.model === 'transformer')))
     .map(r => ({ ...r, method: r.method === 'real' ? 'real' : r.model }));
+  // Validation curves of experiments/conv_transformer.py on seed 42, the seed every configuration ran on.
+  // Epoch 1 is left out: at about 43 nats it would flatten the differences that matter.
+  const epochs = (await read('conv_transformer/epochs.csv')).filter(r => r.seed === '42' && Number(r.epoch) >= 2);
+  const convSeries = [['transformer', 'Transformer, no convolution'], ['local11_c32', 'Kernel 11 x 11 (1.1 m)'],
+    ['body23_c32', 'Kernel 23 x 23 (2.34 m)']];
+  const epochNumbers = [...new Set(epochs.map(r => Number(r.epoch)))].sort((a, b) => a - b);
   return {
+    'conv-validation-by-epoch': {
+      title: 'Validation nats per climb after each epoch',
+      subtitle: 'Mean over the three given-hold modes with the decoding rules, lower is better; seed 42, epochs 2 to 16',
+      xLabel: epoch => `${epoch}`, digits: 2, zero: false, x: epochNumbers,
+      series: convSeries.map(([config, name]) => ({ name, values: epochNumbers.map(epoch => {
+        const row = epochs.find(r => r.config === config && Number(r.epoch) === epoch);
+        if (!row) throw new Error(`conv_transformer epochs.csv: no epoch ${epoch} for ${config} on seed 42`);
+        return Number(row.validation_selection_nll_rules);
+      }) })),
+    },
     'generation-holds-by-grade': {
       title: 'Holds per climb by grade, by generator',
       subtitle: 'Mean holds in climbs generated from nothing with the decoding rules, and in the real test climbs of the same cells; mean of three seeds',
@@ -244,7 +276,8 @@ export async function attentionData(root = repo) {
 // Representations with a held-out prediction for every hold in holds.csv.
 const PROBE_REPRESENTATIONS = ['position', 'usage', 'identity', 'hold_vector', 'context'];
 // The models whose hold representations were probed: key, results folder, and name.
-export const PROBE_MODELS = [['transformer', 'hold_label_probes', 'Transformer'], ['lstm', 'hold_label_probes_lstm', 'LSTM']];
+export const PROBE_MODELS = [['transformer', 'hold_label_probes', 'Transformer'], ['lstm', 'hold_label_probes_lstm', 'LSTM'],
+  ['conv', 'hold_label_probes_conv', 'Transformer + convolution']];
 
 // One record per hold for the probe figures: its outline on the board, labels and training uses
 // (the same for every model), and for each model its position in the hold-vector projection and

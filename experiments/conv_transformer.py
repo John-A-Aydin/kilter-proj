@@ -16,13 +16,15 @@ decoding rules, and samples checked by kilter.quality.
 - **Sweep** (seed 42, validation ``selection_nll_rules``): 32 and 64 channels at the body-sized
   kernel, and a 11 x 11 kernel (1.1 m, half a body) to test whether the body size matters.
 - **Final**: the chosen configuration and the control on seeds 42, 43 and 44, each scored on
-  validation and then once on test. Outputs: results/conv_transformer/ (sweep.csv, summary.json) and
-  results/conv_transformer/control/summary.json.
+  validation and then once on test. Outputs: results/conv_transformer/ (sweep.csv, summary.json, and
+  epochs.csv: every run's validation score after each epoch, copied from its git-ignored run folder)
+  and results/conv_transformer/control/summary.json.
 
     .venv/bin/python experiments/conv_transformer.py                # sweep, then three seeds
     .venv/bin/python experiments/conv_transformer.py --stage sweep
 """
 import argparse
+import csv
 from dataclasses import replace
 import json
 
@@ -62,6 +64,21 @@ def chosen_runs(control=False):
     return {run["seed"]: ROOT / run["run"] for run in json.loads(summary.read_text())["runs"]}
 
 
+def write_epochs():
+    """results/conv_transformer/epochs.csv: each finished run's validation selection_nll_rules after every epoch."""
+    rows = []
+    for folder in sorted(RUNS.glob("*/summary.json")):
+        summary = json.loads(folder.read_text())
+        for line in (folder.parent / "metrics.jsonl").read_text().splitlines():
+            entry = json.loads(line)
+            rows.append({"config": summary["config"]["name"], "seed": summary["seed"], "epoch": entry["epoch"],
+                         "validation_selection_nll_rules": entry["validation_selection_nll_rules"]})
+    with (OUTPUT / "epochs.csv").open("w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--stage", choices=("sweep", "all"), default="all")
@@ -87,6 +104,7 @@ def main():
         (OUTPUT / "control").mkdir(parents=True, exist_ok=True)
         final(TRAINER, CONTROL, [control], data, device, RUNS, OUTPUT / "control",
               "Control: the same model and training loop with no convolution (ClimbTransformer)")
+        write_epochs()
 
 
 if __name__ == "__main__":

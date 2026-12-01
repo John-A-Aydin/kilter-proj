@@ -471,6 +471,11 @@ and recipe, the decoding rules in the loss, chosen on seed 42 by validation `sel
 | `body23_c64` | 23 x 23 (2.34 m) | 64 | 3,041,268 | 11 | 36.94 |
 | **`body23_c32`** (chosen) | 23 x 23 (2.34 m) | 32 | 2,948,820 | 15 | **36.90** |
 
+The convolution's lead is largest early (a full nat after the first epoch) and settles at about
+0.25 from epoch 5 on. `body23_c64` is left out of the chart because it stopped early, at epoch 13:
+
+<!-- chart: conv-validation-by-epoch -->
+
 **Three seeds**, nats per climb with the rules, mean over seeds 42-44 ± standard deviation:
 
 | Model | Validation mean | Test scratch | Test starts | Test starts + feet | Test mean | Test mean, null grade |
@@ -533,7 +538,9 @@ from `context` 23-24 degrees against 30-35. The context read also varies much le
 The convolution's weights describe offsets between cells, not holds, so this is a change in what the
 transformer learned alongside it. One reading, not tested here: with the convolution supplying
 where holds sit relative to each other, the hold embeddings carry more of what each hold is. The
-LSTM still encodes grip direction best in its embeddings.
+LSTM still encodes grip direction best in its embeddings. The figures in
+[Hold labels in the learned representations](#hold-labels-in-the-learned-representations) show it
+as a third model, next to the transformer and the LSTM.
 
 **It grades slightly better, too** ([`conv_grading.py`](conv_grading.py): `grade_climbs.py`'s
 heads, Bayes grader and tests, imported unchanged). The control's MLP read (1.307) reproduces
@@ -553,6 +560,8 @@ Every read improves on every seed. `conv_board_mlp` is the best frozen-generator
 level with LightGBM (1.295, p = 0.73), better than the CNN (1.318), and behind the graders trained
 for grading, BERT (1.265) and the fine-tuned generator (1.252). The gains are about 1% of the error,
 and on climbs with more than 25 ascents none of the differences from the control is significant.
+The heatmap in [Grading as a downstream task](#grading-as-a-downstream-task) includes its Bayes
+grader and its MLP with the board read.
 
 ## Hold representations
 

@@ -1,8 +1,8 @@
 // Figures for the "Hold labels in the learned representations" experiment on experiments.html.
-// experiments-page.mjs embeds results/hold_label_probes (the transformer) and
-// results/hold_label_probes_lstm (the LSTM) as #probe-data; experiments.mjs calls renderProbeFigure
-// for each <figure data-chart="probe-<view>">. The score chart shows both models; every other figure
-// has a Transformer / LSTM switch, and the switches move together. Every chart is redrawn at its
+// experiments-page.mjs embeds results/hold_label_probes (the transformer), results/hold_label_probes_lstm
+// (the LSTM) and results/hold_label_probes_conv (the transformer with convolutions) as #probe-data;
+// experiments.mjs calls renderProbeFigure for each <figure data-chart="probe-<view>">. The score chart
+// shows every model; every other figure has a model switch, and the switches move together. Every chart is redrawn at its
 // container's width, and every value is also in a table or the README's results table.
 const SVG = 'http://www.w3.org/2000/svg';
 export const TYPE_ORDER = ['edge', 'jug', 'pinch', 'sloper', 'foot'];
@@ -17,10 +17,10 @@ export const REPRESENTATIONS = {
   context: { name: 'In-context state', learned: true, note: 'final hidden state where the hold appears in a climb' },
 };
 const ORDER = ['position', 'usage', 'untrained', 'identity', 'hold_vector', 'context'];
-// Position and usage counts come from the board and the climbs alone, so they are the same for both models.
+// Position and usage counts come from the board and the climbs alone, so they are the same for every model.
 const SHARED = new Set(['position', 'usage']);
 const BOARD_REPRESENTATIONS = ['position', 'usage', 'identity', 'hold_vector', 'context'];
-const MODEL_COLORS = { transformer: 'var(--probe-learned)', lstm: 'var(--probe-lstm)' };
+const MODEL_COLORS = { transformer: 'var(--probe-learned)', lstm: 'var(--probe-lstm)', conv: 'var(--probe-conv)' };
 const typeColor = type => `var(--probe-${type})`;
 
 export const percent = (value, digits = 0) => `${(value * 100).toFixed(digits)}%`;
@@ -127,7 +127,7 @@ const modelName = data => data.models[shown.model].name;
 // Holds with a grip prediction: every hold but the kickboard foot chips (experiments/hold_label_probes.py).
 const inGripTask = hold => hold.pred[shown.model].hold_vector.grip !== null;
 
-// ---------- probe scores: both models, one row per representation, three tasks ----------
+// ---------- probe scores: every model, one row per representation, three tasks ----------
 function scores(figure, data) {
   const state = { metric: 'balanced_accuracy' };
   const { modelOrder, models } = data;
@@ -135,7 +135,7 @@ function scores(figure, data) {
   const highest = field => Math.max(...nulls.map(n => n[field]));
   caption(figure, 'Probe scores on held-out holds',
     'Bars are the mean of seeds 42, 43 and 44 and dots are the seeds. Position and usage counts do not depend on the model. '
-    + 'The shuffled-label line is the higher of the two models’ 95th percentiles.');
+    + 'The shuffled-label line is the highest of the models’ 95th percentiles.');
   const controls = html('div', { class: 'probe-controls' });
   controls.append(segmented('Type score', [['balanced_accuracy', 'Balanced accuracy'], ['macro_f1', 'Macro-F1']], state.metric,
     value => { state.metric = value; draw(); }));
@@ -166,7 +166,8 @@ function scores(figure, data) {
     if (!width) return;
     plot.replaceChildren();
     const wide = width >= 620;
-    const labelWidth = 118, rowHeight = 34, head = 52, foot = 24, gap = 22;
+    // Room for one bar per model (10 high, 2 apart) plus 8 between rows.
+    const labelWidth = 118, rowHeight = Math.max(34, modelOrder.length * 12 + 8), head = 52, foot = 24, gap = 22;
     const facetWidth = wide ? (width - labelWidth - gap * 2) / 3 : width - labelWidth;
     const facetHeight = head + rowHeight * ORDER.length + foot;
     const height = wide ? facetHeight : facetHeight * 3 + 12;
@@ -189,7 +190,7 @@ function scores(figure, data) {
         const cy = top + rowHeight * i + rowHeight / 2;
         if (t === 0 || !wide) svg('text', { class: 'probe-row-label', x: labelWidth - 10, y: cy + 4, 'text-anchor': 'end' }, root)
           .textContent = REPRESENTATIONS[name].name;
-        // One bar for a representation both models share, otherwise one per model.
+        // One bar for a representation every model shares, otherwise one per model.
         const bars = SHARED.has(name) ? [[modelOrder[0], 'var(--probe-control)', 1]]
           : modelOrder.map(key => [key, MODEL_COLORS[key], name === 'untrained' ? 0.4 : 1]);
         const thick = bars.length > 1 ? 10 : 13, step = thick + 2;
@@ -208,7 +209,7 @@ function scores(figure, data) {
         hit.addEventListener('pointermove', event => showTip(event, `<strong>${REPRESENTATIONS[name].name} · ${task.title}</strong>`
           + `<em>${REPRESENTATIONS[name].note}</em>` + bars.map(([key, color]) => {
             const stats = models[key].mean[name][task.metric];
-            return tipRow(SHARED.has(name) ? 'Both models' : models[key].name, `${task.format(stats.mean)} (seeds ${stats.values.map(task.format).join(', ')})`, color);
+            return tipRow(SHARED.has(name) ? 'Every model' : models[key].name, `${task.format(stats.mean)} (seeds ${stats.values.map(task.format).join(', ')})`, color);
           }).join('')));
         hit.addEventListener('pointerleave', hideTip);
       });
