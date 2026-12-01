@@ -173,11 +173,21 @@ def grading():
               "untrained_mlp": "Untrained model, MLP head", "untrained_linear": "Untrained model, ridge", "bag_mlp": "Bag of holds, MLP head",
               "model_linear": "Generator features, ridge", "bayes": "Generator, Bayes over grades",
               "model_mlp": "Generator features, MLP head", "finetuned": "Generator fine-tuned for grading",
-              "bert": "BERT-style encoder, trained for grading", "lightgbm": "LightGBM, bag of holds + geometry"}
+              "bert": "BERT-style encoder, trained for grading", "lightgbm": "LightGBM, bag of holds + geometry",
+              "cnn": "CNN on the board image, trained for grading", "lstm_linear": "LSTM generator features, ridge",
+              "lstm_bayes": "LSTM generator, Bayes over grades", "lstm_mlp": "LSTM generator features, MLP head"}
+    # The transformer with convolutions, scored on the same test rows by conv_grading.py.
+    with (RESULTS / "conv_grading/summary.json").open() as source:
+        conv = json.load(source)
+    conv_labels = {"conv_bayes": "Generator with convolutions, Bayes over grades",
+                   "conv_board_mlp": "Generator with convolutions, MLP head + board read",
+                   "conv_finetuned": "Generator with convolutions, fine-tuned for grading"}
+    methods = {**data["methods"], **{name: conv["methods"][name] for name in conv_labels}}
+    labels |= conv_labels
     rows = [{"method": name, "label": labels.get(name, name), "rmse": rounded(m["rmse"]["mean"]),
              "rmse_std": rounded(m["rmse"]["std"]), "mae": rounded(m["mae"]["mean"]),
              "within_one": rounded(m["within_one_grade"]["mean"])}
-            for name, m in data["methods"].items()]
+            for name, m in methods.items()]
     return {"variance": rounded(data["test_grade_variance"]), "rows": sorted(rows, key=lambda r: -r["rmse"])}
 
 

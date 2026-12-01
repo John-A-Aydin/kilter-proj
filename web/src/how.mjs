@@ -484,8 +484,8 @@ function gradeChart(samples) {
 }
 
 function gradingChart(grading) {
-  const group = method => (method.startsWith('model') || method === 'bayes' || method === 'finetuned' ? 'trained'
-    : method === 'bert' || method === 'lightgbm' ? 'supervised' : method.startsWith('untrained') ? 'untrained' : 'simple');
+  const group = method => (method.startsWith('model') || method.startsWith('conv') || method.startsWith('lstm') || method === 'bayes'
+    || method === 'finetuned' ? 'trained' : method === 'bert' || method === 'lightgbm' || method === 'cnn' ? 'supervised' : method.startsWith('untrained') ? 'untrained' : 'simple');
   const colors = { trained: COLOR.s1, supervised: COLOR.s2, untrained: COLOR.s3, simple: COLOR.quiet };
   legend($('grading-legend'), [{ name: 'Trained generator', color: colors.trained, kind: 'rect' },
     { name: 'Trained for grading only', color: colors.supervised, kind: 'rect' },

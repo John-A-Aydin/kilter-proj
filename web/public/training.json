@@ -1445,6 +1445,22 @@
     "within_one": 0.5734
    },
    {
+    "method": "lstm_bayes",
+    "label": "LSTM generator, Bayes over grades",
+    "rmse": 1.3754,
+    "rmse_std": 0.0048,
+    "mae": 1.0227,
+    "within_one": 0.5929
+   },
+   {
+    "method": "lstm_linear",
+    "label": "LSTM generator features, ridge",
+    "rmse": 1.3711,
+    "rmse_std": 0.0045,
+    "mae": 1.0295,
+    "within_one": 0.5863
+   },
+   {
     "method": "model_linear",
     "label": "Generator features, ridge",
     "rmse": 1.3586,
@@ -1459,6 +1475,30 @@
     "rmse_std": 0.0166,
     "mae": 1.0017,
     "within_one": 0.604
+   },
+   {
+    "method": "conv_bayes",
+    "label": "Generator with convolutions, Bayes over grades",
+    "rmse": 1.3339,
+    "rmse_std": 0.0074,
+    "mae": 0.986,
+    "within_one": 0.612
+   },
+   {
+    "method": "cnn",
+    "label": "CNN on the board image, trained for grading",
+    "rmse": 1.3181,
+    "rmse_std": 0.0058,
+    "mae": 0.9702,
+    "within_one": 0.6221
+   },
+   {
+    "method": "lstm_mlp",
+    "label": "LSTM generator features, MLP head",
+    "rmse": 1.3122,
+    "rmse_std": 0.0028,
+    "mae": 0.971,
+    "within_one": 0.622
    },
    {
     "method": "model_mlp",
@@ -1477,6 +1517,14 @@
     "within_one": 0.6264
    },
    {
+    "method": "conv_board_mlp",
+    "label": "Generator with convolutions, MLP head + board read",
+    "rmse": 1.2922,
+    "rmse_std": 0.0025,
+    "mae": 0.9501,
+    "within_one": 0.6305
+   },
+   {
     "method": "bert",
     "label": "BERT-style encoder, trained for grading",
     "rmse": 1.2649,
@@ -1491,6 +1539,14 @@
     "rmse_std": 0.001,
     "mae": 0.9159,
     "within_one": 0.6499
+   },
+   {
+    "method": "conv_finetuned",
+    "label": "Generator with convolutions, fine-tuned for grading",
+    "rmse": 1.2457,
+    "rmse_std": 0.0033,
+    "mae": 0.911,
+    "within_one": 0.654
    }
   ]
  }
