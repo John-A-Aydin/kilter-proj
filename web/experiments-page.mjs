@@ -157,7 +157,8 @@ export async function trainingCurves(root = repo) {
       if (!x.length) throw new Error(`training_curves: no rows for ${method.key} ${panel.key}`);
       return {
         title: `${method.label}: ${panel.title.charAt(0).toLowerCase()}${panel.title.slice(1)}`,
-        subtitle: `${panel.unit}, by ${panel.x_label.toLowerCase()}; mean of seeds ${meta.seeds.join(', ')}`,
+        subtitle: `${panel.unit}, by ${panel.x_label.toLowerCase()}; ${(method.seeds ?? meta.seeds).length === 1
+          ? `seed ${(method.seeds ?? meta.seeds)[0]} only` : `mean of seeds ${(method.seeds ?? meta.seeds).join(', ')}`}`,
         x, xLabels: x.map(String), digits: panel.digits, zero: false,
         series: panel.series.map(series => ({ name: series.name, values: x.map(step => {
           const values = own.filter(r => r.series === series.key && Number(r.step) === step).map(r => Number(r.value));

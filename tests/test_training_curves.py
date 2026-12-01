@@ -40,7 +40,7 @@ class OutputTest(unittest.TestCase):
                 for series in panel["series"]:
                     seeds = {r["seed"] for r in rows if r["method"] == method["key"] and r["panel"] == panel["key"]
                              and r["series"] == series["key"]}
-                    self.assertEqual(seeds, {"42", "43", "44"}, (method["key"], panel["key"], series["key"]))
+                    self.assertEqual(seeds, {str(s) for s in method["seeds"]}, (method["key"], panel["key"], series["key"]))
             self.assertTrue((training_curves.OUTPUT / "figures" / f"{method['key']}.png").exists())
 
 

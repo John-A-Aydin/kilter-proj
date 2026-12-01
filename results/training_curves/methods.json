@@ -34,6 +34,11 @@
             }
           ]
         }
+      ],
+      "seeds": [
+        42,
+        43,
+        44
       ]
     },
     {
@@ -60,6 +65,11 @@
             }
           ]
         }
+      ],
+      "seeds": [
+        42,
+        43,
+        44
       ]
     },
     {
@@ -86,6 +96,11 @@
             }
           ]
         }
+      ],
+      "seeds": [
+        42,
+        43,
+        44
       ]
     },
     {
@@ -112,6 +127,11 @@
             }
           ]
         }
+      ],
+      "seeds": [
+        42,
+        43,
+        44
       ]
     },
     {
@@ -147,6 +167,11 @@
             }
           ]
         }
+      ],
+      "seeds": [
+        42,
+        43,
+        44
       ]
     },
     {
@@ -182,10 +207,23 @@
             }
           ]
         }
+      ],
+      "seeds": [
+        42,
+        43,
+        44
       ]
     }
   ],
   "missing": [
+    {
+      "key": "conv_e32",
+      "label": "Transformer + convolution (body23_c32), 32 epochs"
+    },
+    {
+      "key": "conv64_e32",
+      "label": "Transformer + convolution (body23_c64), 32 epochs"
+    },
     {
       "key": "lstm",
       "label": "LSTM generator"
