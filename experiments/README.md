@@ -13,6 +13,8 @@ repository root.
 | [`lstm_generator.py`](lstm_generator.py) | How well does an LSTM generate climbs, with the transformer's task, data, recipe and decoding rules? | [`results/lstm_generator/`](../results/lstm_generator/) |
 | [`xgboost_generator.py`](xgboost_generator.py) | How well do gradient-boosted trees generate climbs, on the same task and data and with the same decoding rules? | [`results/xgboost_generator/`](../results/xgboost_generator/) |
 | [`genclimb_baseline.py`](genclimb_baseline.py) | How does GenClimb, a published Kilter climb generator, do when retrained on the same split and scored the same way? | [`results/genclimb_baseline/`](../results/genclimb_baseline/) |
+| [`conv_transformer.py`](conv_transformer.py) | Does adding body-sized convolutions over a picture of the board to the transformer help it generate climbs? | [`results/conv_transformer/`](../results/conv_transformer/) |
+| [`conv_grading.py`](conv_grading.py) | Does the convolution model grade climbs better than the same transformer without it? | [`results/conv_grading/`](../results/conv_grading/) |
 | [`generation_baselines.py`](generation_baselines.py) | How do these baselines compare with the transformer, scored by the same code? | [`results/generation_baselines/`](../results/generation_baselines/) |
 | [`hold_embeddings.py`](hold_embeddings.py) | What does the chosen model learn about holds in each role? | [`results/hold_embeddings/`](../results/hold_embeddings/) |
 | [`tag_conditioning.py`](tag_conditioning.py) | Does conditioning on style tags from climb names and descriptions help the model, and does turning a tag on change what it sets? | [`results/tag_conditioning/`](../results/tag_conditioning/) |
@@ -428,6 +430,129 @@ Caveats:
 - `summary.json` in [`results/generation_baselines/`](../results/generation_baselines/) has every
   number for every seed; `results/lstm_generator/` and `results/xgboost_generator/` have each
   sweep and the chosen runs.
+
+## Body-sized convolutions over the board
+
+```bash
+.venv/bin/python experiments/conv_transformer.py   # control and sweep on seed 42, then three seeds
+```
+
+The transformer reads a climb as a sequence; nothing in it says which holds lie near each other
+except what it learns from their coordinates. [`conv_transformer.py`](conv_transformer.py) adds
+convolution kernels the size of a climber to `null_rule_16`
+([`conv_transformer_model.py`](conv_transformer_model.py) has the model):
+
+- **The board picture.** Holds sit on a lattice of 4 raw units, and a unit is an inch (the 12 x 12
+  board is 144 units wide), so a cell is 10.16 cm. The picture is 35 columns (the bolt-on holds and
+  the screw-on footholds between them) by 38 rows (the two kickboard rows included), with one
+  channel per role. Three rows have no holds; every cell without a used hold is 0.
+- **The kernel.** Toe to fingertip, fully extended, is about 1.33 x stature plus about 10 cm for
+  pointed toes: about 2.4 m for a 1.75 m climber. Kernels are square (arm span is about stature)
+  and odd, to center on a cell: 23 x 23 cells, 2.34 m.
+- **Combining them.** At each step the convolution reads the climb so far and gives C detector
+  values for a body-sized window around each hold. The transformer's state reads them out per role,
+  and the result is added to that hold's logits. So the convolutions say what the climb looks like
+  around each candidate, and the transformer, which knows the order, grade, angle and what is still
+  needed, says which patterns to favor. The convolution is computed exactly, as a running sum of
+  each hold's response, only at the 476 hold cells; a test checks it against `F.conv2d` on the picture.
+- **Control.** `transformer` is the same model and training loop with no convolution: exactly
+  `ClimbTransformer`, `null_rule_16`'s 2,856,372 parameters. On seed 42 it reproduces `null_rule_16`
+  epoch for epoch (best 37.13 at epoch 15, against 37.14).
+
+Everything else is the generation baselines' protocol (above): `null_rule_16`'s rows, split, task
+and recipe, the decoding rules in the loss, chosen on seed 42 by validation `selection_nll_rules`.
+
+**Sweep**, seed 42, validation nats per climb with the rules:
+
+| Configuration | Kernel | Channels | Parameters | Best epoch | Validation mean |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `transformer` (control) | none | | 2,856,372 | 15 | 37.13 |
+| `local11_c32` | 11 x 11 (1.1 m) | 32 | 2,896,596 | 15 | 36.96 |
+| `body23_c64` | 23 x 23 (2.34 m) | 64 | 3,041,268 | 11 | 36.94 |
+| **`body23_c32`** (chosen) | 23 x 23 (2.34 m) | 32 | 2,948,820 | 15 | **36.90** |
+
+**Three seeds**, nats per climb with the rules, mean over seeds 42-44 ± standard deviation:
+
+| Model | Validation mean | Test scratch | Test starts | Test starts + feet | Test mean | Test mean, null grade |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Control (`ClimbTransformer`) | 37.15 ± 0.03 | 44.57 | 37.43 | 29.01 | 37.00 ± 0.03 | 37.52 |
+| **`body23_c32`** | **36.90 ± 0.02** | **44.32** | **37.24** | **28.78** | **36.78 ± 0.03** | **37.30** |
+
+**The convolutions help, by 0.22 nats per climb on test and 0.25 on validation**, in every mode
+and with a null grade, and every seed of `body23_c32` beats every seed of the control (test 36.75
+to 36.81, against 36.97 to 37.04). It is the best generator on this split so far: `null_rule_16`
+scores 37.01 ± 0.04 and the style-tag model 37.06 on validation, which this model beats without tags.
+
+**Body size is not shown to matter.** The half-body kernel gets most of the gain (0.17 of 0.23 on
+seed 42), and its 0.06 behind the body-sized one is about the spread between seeds. Doubling the
+channels did not help either. Some of the gain may be the kernel's sense of which holds are near
+each other, at any size up to half a body.
+
+**Samples look the same.** On test, 50 per grade and angle cell, the structural checks are within
+seed noise of the control (from nothing: `legacy_valid_v1` 94.1% against 93.5%, a foot-only hold
+94.9% against 93.9%). The largest vertical gap between hand holds at V11 is 0.23 of the board's
+height for this model on every seed, as for real climbs (0.23), against 0.21-0.23 for the control.
+Completing starts and feet, its climbs lose 2.5 holds from V2 to V11 on every seed, against 2.0-2.3
+for the control and 2.2 for real climbs. A likelihood gain of this size (about 0.016 nats per scored
+token) was not expected to show in these checks: the LSTM is 0.38 nats behind the transformer and
+its samples look the same too.
+
+**Cost.** The convolution adds 92,448 parameters (3%) and makes a training step about 3x slower
+(0.067 s against 0.021 s alone on an RTX A4500): 51-63 minutes per seed, sharing the GPU, against
+26-36 for the control. The website could not serve it as it is: `web/` runs `ClimbTransformer`, and
+would need the convolution added to its model and export.
+
+### Hold labels and grading with the convolution model
+
+```bash
+.venv/bin/python experiments/hold_label_probes.py --model conv          # and --model conv_control
+.venv/bin/python experiments/conv_grading.py
+```
+
+Both read `body23_c32` and its control on seeds 42-44, so each difference is the convolution's.
+The `null_rule_16` and LSTM rows are the committed results of the same scripts.
+
+**Its hold representations encode the hand-labeled hold types and grip directions much better**
+([hold label probes](#hold-labels-in-the-learned-representations), same probes, folds and nulls).
+Neither model saw the labels. Mean over seeds ± standard deviation:
+
+| Representation | `null_rule_16` | LSTM | Control | `body23_c32` |
+| --- | ---: | ---: | ---: | ---: |
+| Type, balanced accuracy: `identity` | 0.729 ± 0.017 | 0.749 ± 0.010 | 0.736 ± 0.007 | **0.800 ± 0.008** |
+| Type: `hold_vector` | 0.817 ± 0.013 | 0.762 ± 0.009 | 0.810 ± 0.008 | **0.850 ± 0.012** |
+| Type: `context` | 0.605 ± 0.044 | 0.636 ± 0.022 | 0.585 ± 0.041 | **0.703 ± 0.006** |
+| Hand type: `hold_vector` | 0.782 ± 0.011 | 0.712 ± 0.011 | 0.756 ± 0.011 | **0.816 ± 0.002** |
+| Grip error, degrees: `identity` | 26.5 ± 0.5 | **18.6 ± 0.1** | 27.2 ± 1.4 | 22.3 ± 0.8 |
+| Grip: `hold_vector` | 30.4 ± 0.4 | **19.4 ± 0.8** | 30.4 ± 0.2 | 25.0 ± 0.9 |
+| Grip: `context` | 31.0 ± 1.4 | 37.5 ± 0.5 | 32.2 ± 2.4 | **23.2 ± 0.6** |
+
+The position and usage controls are the same for every model, and the untrained networks of the
+control and `body23_c32` are identical, as they should be. Every seed of `body23_c32` beats every
+seed of the control on each row above: type from `context` 0.70-0.71 against 0.55-0.63, and grip
+from `context` 23-24 degrees against 30-35. The context read also varies much less between seeds.
+The convolution's weights describe offsets between cells, not holds, so this is a change in what the
+transformer learned alongside it. One reading, not tested here: with the convolution supplying
+where holds sit relative to each other, the hold embeddings carry more of what each hold is. The
+LSTM still encodes grip direction best in its embeddings.
+
+**It grades slightly better, too** ([`conv_grading.py`](conv_grading.py): `grade_climbs.py`'s
+heads, Bayes grader and tests, imported unchanged). The control's MLP read (1.307) reproduces
+`null_rule_16`'s (1.303). `conv_board_*` adds the convolution's own view of the finished climb, its
+32 detectors averaged and maxed over the hold cells, to the hidden state, which comes before the
+convolution. Test RMSE in grades, mean over seeds; differences are against the control, with a 95%
+climb-bootstrap interval and Holm-adjusted permutation p-value:
+
+| Read | Control | `body23_c32` | Difference | p (Holm) |
+| --- | ---: | ---: | ---: | ---: |
+| Ridge on the hidden state | 1.362 | 1.351 | -0.011 [-0.017, -0.004] | 0.005 |
+| MLP on the hidden state | 1.307 | 1.298 | -0.009 [-0.015, -0.003] | 0.014 |
+| Bayes, from the likelihood | 1.354 | 1.334 | -0.020 [-0.029, -0.012] | 0.0001 |
+| MLP on the hidden state and the board read | | **1.292** | -0.014 [-0.020, -0.008] | 0.0001 |
+
+Every read improves on every seed. `conv_board_mlp` is the best frozen-generator grader so far:
+level with LightGBM (1.295, p = 0.73), better than the CNN (1.318), and behind the graders trained
+for grading, BERT (1.265) and the fine-tuned generator (1.252). The gains are about 1% of the error,
+and on climbs with more than 25 ascents none of the differences from the control is significant.
 
 ## Hold representations
 

@@ -61,8 +61,18 @@ per-hold embedding plus the same geometry network) and has a final LayerNorm aft
 layers, so every representation means the same thing. Its outputs go to
 results/hold_label_probes_lstm/.
 
+With ``--model conv`` they read ``body23_c32``, the transformer with body-sized convolutions over
+the board chosen in experiments/conv_transformer.py (seeds 42 to 44), and with ``--model
+conv_control`` that experiment's control: the same transformer trained the same way without them.
+Both are ``ClimbTransformer`` underneath, so every representation means the same thing. The
+convolution's own weights are relative offsets between cells, not per hold, so they add no hold
+representation; ``context`` is the transformer's state, which trained alongside the convolution.
+Outputs go to results/hold_label_probes_conv/ and results/hold_label_probes_conv_control/.
+
     .venv/bin/python experiments/hold_label_probes.py
     .venv/bin/python experiments/hold_label_probes.py --model lstm
+    .venv/bin/python experiments/hold_label_probes.py --model conv
+    .venv/bin/python experiments/hold_label_probes.py --model conv_control
 """
 import argparse
 import csv
@@ -83,7 +93,7 @@ from kilter.experiment import load_run  # noqa: E402
 from kilter.hold_labels import read_hold_labels  # noqa: E402
 from kilter.sampling import LegalTokens  # noqa: E402
 
-MODELS = ("null_rule_16", "lstm")
+MODELS = ("null_rule_16", "lstm", "conv", "conv_control")
 SEEDS = (42, 43, 44)
 PLOT_SEED = 43
 TYPES = ("jug", "edge", "sloper", "pinch", "foot")
@@ -283,6 +293,15 @@ def load_lstm(seed, device):
     return load(ROOT / run, data, device), data["board"], data["arrays"], data["max_holds"], run
 
 
+def load_conv(seed, device, control=False):
+    """experiments/conv_transformer.py's chosen model (or its control) on ``seed``, with the transformer's rows and board."""
+    from conv_transformer import chosen_runs, generation_data
+    from conv_transformer_model import load
+    run = chosen_runs(control)[seed]
+    data = generation_data()
+    return load(run, data, device), data["board"], data["arrays"], data["max_holds"], str(run.relative_to(ROOT))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rows", type=int, default=60000, help="Training rows run through the model for context")
@@ -290,14 +309,16 @@ def main():
     parser.add_argument("--shuffles", type=int, default=20, help="Shuffled-label probes per seed")
     parser.add_argument("--labels", type=Path, default=ROOT / "data" / "hold_labels.csv")
     parser.add_argument("--model", choices=MODELS, default="null_rule_16",
-                        help="null_rule_16 (the transformer), or lstm (experiments/lstm_generator.py's chosen LSTM)")
-    parser.add_argument("--output", type=Path, help="Default: results/hold_label_probes/, with _lstm for the LSTM")
+                        help="null_rule_16 (the transformer), lstm (experiments/lstm_generator.py's chosen LSTM), "
+                             "conv or conv_control (experiments/conv_transformer.py's chosen model and its control)")
+    parser.add_argument("--output", type=Path, help="Default: results/hold_label_probes/, with _<model> for any other model")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
     torch.set_num_threads(4)
-    args.output = args.output or ROOT / "results" / ("hold_label_probes" + ("_lstm" if args.model == "lstm" else ""))
+    args.output = args.output or ROOT / "results" / ("hold_label_probes" + ("" if args.model == "null_rule_16" else f"_{args.model}"))
     args.output.mkdir(parents=True, exist_ok=True)
-    load = load_lstm if args.model == "lstm" else load_transformer
+    load = {"null_rule_16": load_transformer, "lstm": load_lstm, "conv": load_conv,
+            "conv_control": lambda seed, device: load_conv(seed, device, control=True)}[args.model]
 
     results, per_hold, sources = {}, None, {}
     for seed in SEEDS:
