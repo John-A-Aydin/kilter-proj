@@ -31,11 +31,13 @@ The comparisons (``COMPARISONS``) were fixed before any test score was read. ``n
 the LSTM generator are not rerun: their checkpoints are not needed, and their scores are in
 results/grade_climbs/. The control is ``null_rule_16``'s recipe, so its scores should be close.
 
-Outputs in results/conv_grading/: summary.json, and confusion.json and by_grade.csv as grade_climbs.py
-writes them.
+Outputs in results/conv_grading/: summary.json, confusion.json and by_grade.csv as grade_climbs.py
+writes them, and predictions.npz: every method's test predictions per seed, with the choices made
+on validation and a hash of the test rows. A run reads predictions.npz when it exists, so scores,
+subsets and tests can be recomputed on any machine without the checkpoints; delete it (or pass
+another ``--predictions`` path) to retrain the heads.
 
     .venv/bin/python experiments/conv_grading.py
-    .venv/bin/python experiments/conv_grading.py --predictions /tmp/conv_grade_predictions.npz
 """
 import argparse
 import csv
@@ -55,6 +57,7 @@ from grade_climbs import (EXTERNAL, GRADES, SEEDS, SUBSETS, TEST, TRAIN, VALIDAT
                           batches, confusion, external_predictions, fit_mlp, fit_ridge, grade_likelihoods, holm, posterior_mean,
                           mae, representations, rmse, rows_of, score, significance_in, subset_mask)
 from conv_transformer import chosen_runs, generation_data  # noqa: E402
+from graders import rows_sha256  # noqa: E402
 from conv_transformer_model import load  # noqa: E402
 from kilter.data import PAD  # noqa: E402
 from kilter.sampling import LegalTokens  # noqa: E402
@@ -157,7 +160,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output", type=Path, default=OUTPUT)
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
-    parser.add_argument("--predictions", type=Path,
+    parser.add_argument("--predictions", type=Path, default=OUTPUT / "predictions.npz",
                         help="npz of test predictions: read it if it exists instead of training, otherwise write it")
     args = parser.parse_args()
     data = generation_data()
@@ -168,15 +171,20 @@ def main():
     angles = {split: np.round(arrays["conditions"][rows_of(arrays, split), 1] * 90).astype(int)
               for split in (VALIDATION, TEST)}
     train_angles = np.round(arrays["conditions"][rows_of(arrays, TRAIN), 1] * 90).astype(int)
-    if args.predictions and args.predictions.exists():
+    rows_hash = rows_sha256(arrays["row_ids"][test_rows])
+    if args.predictions.exists():
         saved = np.load(args.predictions)
-        predictions = {name: list(saved[name]) for name in saved.files if name != "choices"}
+        if "rows_sha256" in saved.files and str(saved["rows_sha256"]) != rows_hash:
+            raise ValueError(f"{args.predictions} was made for different test rows")
+        predictions = {name: list(saved[name]) for name in saved.files if name not in ("choices", "rows_sha256")}
+        if any(len(p) != len(truth) for values in predictions.values() for p in values):
+            raise ValueError(f"{args.predictions} has predictions for a different number of test rows")
         choices = json.loads(str(saved["choices"]))
     else:
         predictions, choices = train_and_predict(data, y, angles, train_angles, args.device)
-        if args.predictions:
-            np.savez_compressed(args.predictions, choices=json.dumps(choices),
-                                **{name: np.stack(values) for name, values in predictions.items()})
+        args.predictions.parent.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(args.predictions, choices=json.dumps(choices), rows_sha256=rows_hash,
+                            **{name: np.stack(values) for name, values in predictions.items()})
     for name, folder in {**EXTERNAL, **FINETUNED}.items():
         external = external_predictions(folder, arrays["row_ids"][test_rows])
         if external is not None:
