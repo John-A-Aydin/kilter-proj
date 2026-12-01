@@ -73,6 +73,7 @@ def main():
     if args.smoke:
         print(json.dumps({"smoke": "ok", "layouts_scored": list(records[0]["validation"])}))
         return
+    OUTPUT.mkdir(parents=True, exist_ok=True)
     write_json(OUTPUT / "summary.json", {
         "description": __doc__.split("\n\n")[0], "config": TRAINER.config_dict(CONFIG),
         "layouts": {layout_key(*k): LAYOUT_NAMES[k] for k in LAYOUTS}, "data": data["multiboard"], "runs": records,
