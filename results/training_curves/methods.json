@@ -135,6 +135,64 @@
       ]
     },
     {
+      "key": "conv_e32",
+      "short": "Conv, 32 epochs",
+      "label": "Transformer + convolution (body23_c32), 32 epochs",
+      "group": "generator",
+      "note": "Seed 42 only: 32 epochs with no early stopping, the learning-rate schedule stretched over all 32 (conv_transformer.py --epochs 32 --no-early-stopping).",
+      "panels": [
+        {
+          "key": "loss",
+          "title": "Loss",
+          "unit": "nats per hold, with the decoding rules",
+          "x_label": "Epoch",
+          "digits": 3,
+          "series": [
+            {
+              "key": "train",
+              "name": "Training"
+            },
+            {
+              "key": "validation",
+              "name": "Validation"
+            }
+          ]
+        }
+      ],
+      "seeds": [
+        42
+      ]
+    },
+    {
+      "key": "conv64_e32",
+      "short": "Conv 64, 32 epochs",
+      "label": "Transformer + convolution (body23_c64), 32 epochs",
+      "group": "generator",
+      "note": "Seed 42 only: 64 channels, 32 epochs with no early stopping, the learning-rate schedule stretched over all 32.",
+      "panels": [
+        {
+          "key": "loss",
+          "title": "Loss",
+          "unit": "nats per hold, with the decoding rules",
+          "x_label": "Epoch",
+          "digits": 3,
+          "series": [
+            {
+              "key": "train",
+              "name": "Training"
+            },
+            {
+              "key": "validation",
+              "name": "Validation"
+            }
+          ]
+        }
+      ],
+      "seeds": [
+        42
+      ]
+    },
+    {
       "key": "conv_finetuned",
       "short": "Conv, fine-tuned",
       "label": "Transformer + convolution fine-tuned for grading",
@@ -216,14 +274,6 @@
     }
   ],
   "missing": [
-    {
-      "key": "conv_e32",
-      "label": "Transformer + convolution (body23_c32), 32 epochs"
-    },
-    {
-      "key": "conv64_e32",
-      "label": "Transformer + convolution (body23_c64), 32 epochs"
-    },
     {
       "key": "lstm",
       "label": "LSTM generator"
