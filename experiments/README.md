@@ -1,91 +1,35 @@
 # Experiments
 
-Each experiment is one script in [`experiments/`](.). It writes its results to
-`results/<script name>/`, which is committed. Checkpoints stay in the git-ignored
-`runs/` folder; [`results/compare_models/checkpoints.json`](../results/compare_models/checkpoints.json)
-records which run each result came from and its checksum. Run scripts from the
-repository root.
+Every experiment trains through the same `python -m kilter train` and writes its results to
+`results/<script name>/`, which is committed. The page is grouped by task: [climb
+generation](#climb-generation), [grading](#grading), and [what the models
+learned](#what-the-models-learned). [Reproducing the experiments](#reproducing-the-experiments)
+lists every script and how runs are trained, reused and scored.
 
-| Script | Question | Results |
-| --- | --- | --- |
-| [`compare_models.py`](compare_models.py) | How do the baseline and each model variant compare over three seeds, on validation? | [`results/model_selection/`](../results/model_selection/), and the historical [`results/compare_models/`](../results/compare_models/) |
-| [`final_test.py`](final_test.py) | How do the models chosen on validation score on test? Opens a test set once, on record. | `results/final_test/` |
-| [`lstm_generator.py`](lstm_generator.py) | How well does an LSTM generate climbs, with the transformer's task, data, recipe and decoding rules? | [`results/lstm_generator/`](../results/lstm_generator/) |
-| [`xgboost_generator.py`](xgboost_generator.py) | How well do gradient-boosted trees generate climbs, on the same task and data and with the same decoding rules? | [`results/xgboost_generator/`](../results/xgboost_generator/) |
-| [`genclimb_baseline.py`](genclimb_baseline.py) | How does GenClimb, a published Kilter climb generator, do when retrained on the same split and scored the same way? | [`results/genclimb_baseline/`](../results/genclimb_baseline/) |
-| [`conv_transformer.py`](conv_transformer.py) | Does adding body-sized convolutions over a picture of the board to the transformer help it generate climbs? | [`results/conv_transformer/`](../results/conv_transformer/) |
-| [`conv_finetune_grader.py`](conv_finetune_grader.py) | Fine-tuned end to end for grading, does the convolution model still grade better than the same transformer without it? | [`results/conv_finetune_grader/`](../results/conv_finetune_grader/) |
-| [`conv_grading.py`](conv_grading.py) | Does the convolution model grade climbs better than the same transformer without it? | [`results/conv_grading/`](../results/conv_grading/) |
-| [`generation_baselines.py`](generation_baselines.py) | How do these baselines compare with the transformer, scored by the same code? | [`results/generation_baselines/`](../results/generation_baselines/) |
-| [`hold_embeddings.py`](hold_embeddings.py) | What does the chosen model learn about holds in each role? | [`results/hold_embeddings/`](../results/hold_embeddings/) |
-| [`tag_conditioning.py`](tag_conditioning.py) | Does conditioning on style tags from climb names and descriptions help the model, and does turning a tag on change what it sets? | [`results/tag_conditioning/`](../results/tag_conditioning/) |
-| [`attention_climb.py`](attention_climb.py) | Where does the website's model look when it reads a climb: Drawing the Priest, and Digital Discomfort, set after the training data was collected? | [`results/attention_climb/`](../results/attention_climb/) |
-| [`hold_label_probes.py`](hold_label_probes.py) | Do the chosen model's hold representations already encode the hand-labeled hold types and grip directions? And the LSTM generator's? | [`results/hold_label_probes/`](../results/hold_label_probes/), [`results/hold_label_probes_lstm/`](../results/hold_label_probes_lstm/) |
-| [`training_curves.py`](training_curves.py) | How do training and validation loss move, epoch by epoch, for every trained model? | [`results/training_curves/`](../results/training_curves/) |
-| [`grade_climbs.py`](grade_climbs.py) | Does the model help predict a climb's grade? | [`results/grade_climbs/`](../results/grade_climbs/) |
-| [`bert_grader.py`](bert_grader.py) | How well does a BERT-style encoder trained only for grading do, on the same split? | [`results/bert_grader/`](../results/bert_grader/) |
-| [`finetune_grader.py`](finetune_grader.py) | How much does freezing the model cost for grading, against fine-tuning it end to end? | [`results/finetune_grader/`](../results/finetune_grader/) |
-| [`lightgbm_grader.py`](lightgbm_grader.py) | How well do gradient-boosted trees on the bag of holds plus geometry features grade? | [`results/lightgbm_grader/`](../results/lightgbm_grader/) |
+Three models come up throughout:
 
-To add an experiment, add a script to `experiments/` with a docstring that says what it measures
-and how to run it, write its outputs to `results/<script name>/`, and add a row above
-and a section below. New model settings go in [`configs/`](../configs/) or as
-`--set` overrides, so every experiment trains through the same `python -m kilter train`.
+| Model | What it is |
+| --- | --- |
+| `null_rule_16` | The transformer chosen on validation: half its rows with a null grade, the decoding rules in the loss, 16 epochs. Every other model is compared with it. |
+| `null_rule_16_tags` | `null_rule_16` also conditioned on [style tags](#style-tags-from-climb-names-and-descriptions). The website serves its seed 43. |
+| `body23_c32` | `null_rule_16` with [body-sized convolutions over the board](#body-sized-convolutions-over-the-board). The best generator and, fine-tuned, the best grader here. |
 
-## Model comparison
+**How numbers are reported.** Every model is trained on seeds 42, 43 and 44, and numbers are means
+over the three. Configurations are chosen on validation. Generation is scored in nats per held-out
+climb (lower is better), with the decoding rules unless noted, from nothing ("scratch"), given the
+start holds, and given the starts plus some feet. Everything here uses the historical split, whose
+test set was open while the transformer was developed, so its **test numbers are development
+evidence**, not a sealed benchmark. Version 1 of the quality checks, `legacy_valid_v1`, requires
+starts below finishes and at least one foot, which the decoding rules do not guarantee, so
+campus-style climbs fail it ([details](../docs/model.md#evaluation-modes)).
 
-```bash
-# Which runs would be reused or trained, and why.
-.venv/bin/python experiments/compare_models.py --status
-# Train what is missing and score on validation, on the historical or the family split.
-.venv/bin/python experiments/compare_models.py --models climb_v2_null_grade null_rule_16
-.venv/bin/python experiments/compare_models.py --split-manifest data/splits/family_v1.json --skip ar_transformer
-# After choosing on validation: write down why, then open test once.
-.venv/bin/python experiments/final_test.py --split-manifest data/splits/family_v1.json \
-  --models null_rule_16 --criteria "Lowest mean validation selection_nll_rules over seeds 42-44"
-```
+## Climb generation
 
-`compare_models.py` trains the baseline, the default and large models, the null-grade
-models, and the variants below on seeds 42, 43 and 44. It scores each on **validation
-only**, and samples 50 climbs per grade and angle cell. `--models`, `--skip`, and
-`--seeds` choose what to run. `--set section.key=value` applies to every model, for
-example a few batches to check the pipeline; it changes the identity, so such runs are
-never reused for real ones. The baseline supports only the historical split.
+### Model comparison
 
-**Reuse is by identity** ([`kilter/identity.py`](../kilter/identity.py)). Training writes
-`identity.json` into each run: the resolved config, a hash of each training source file,
-the dataset fingerprint (input contents, preprocessing code, filters, and split), the
-label and tag files, and the device type. A run is reused only when that identity
-matches the request exactly. Each evaluation file records an `"evaluation"` identity: the
-checkpoint hash, evaluator version and code, split, dataset, and every sampling setting.
-It is rerun when that identity does not match. `--status` lists what differs. Runs made
-before identities existed have none, so they are never reused.
-
-**Test is a separate, recorded step.** `final_test.py` never trains. Every requested
-run must already be scored on validation. Before it scores anything, it appends the
-time, commit, run identities, and your `--criteria` to
-`results/final_test/<split>/access.jsonl`, and it refuses to open a split's test set
-again without `--reopen`. The family split's test set has not been opened.
-
-Outputs go to `results/model_selection/<split>/` and `results/final_test/<split>/`:
-`all_metrics.csv` (every number for every run), `summary.csv` (mean, standard deviation,
-minimum and maximum over seeds), `epochs.csv`, `samples_by_grade.csv`, `runs.json` (run
-and evaluation identities), and `sweep.json`. On a family split, `likelihood_distant`,
-`likelihood_related`, and `likelihood_near_duplicate` give the same numbers per
-[similarity band](../data/README.md#splits).
-
-### Historical results
-
-Everything below and in [`results/compare_models/`](../results/compare_models/) was
-made before this workflow existed. It used the historical split, quality evaluator
-version 1, and scored validation and test together. Variants were then chosen with test
-results available, so treat its test numbers as **development evidence**, not a sealed
-benchmark. Version 1's `valid` is the conjunction now called `legacy_valid_v1`. It
-requires starts below finishes and at least one foot, which the decoding rules do not
-guarantee, so campus-style climbs fail it. Its `novel` counted rows removed from
-training (split 255) as training climbs ([details](../docs/model.md#evaluation-modes)).
-
-The baseline's three-seed means are 3.721 validation and 3.740 test loss per token,
+[`compare_models.py`](compare_models.py) trains the original small [baseline](../docs/baseline.md),
+the default and large transformers, and the variants below, and samples 50 climbs per grade and
+angle cell from each. The baseline's three-seed means are 3.721 validation and 3.740 test loss per token,
 and 50.59 validation and 50.45 test nats per climb.
 
 Real climbs get shorter as they get harder. From V2 to V11, real held-out climbs
@@ -162,34 +106,186 @@ features grow from 28 to 51 columns. `on_kickboard` was already a feature, so it
 only checked against the vocabulary. All 476 holds have a type and exactly one direction:
 195 edges, 170 foot chips, 80 jugs, 22 pinches and 9 slopers.
 
-Until 2026-11-26, 53 holds had several directions (every pinch among them, usually two
-opposite sides). Each now has one. The old runs also predate the relabeling of holds
-1283 and 1298 from edge to pinch. Both versions were trained and are shown below, with
-`null_rule_16` retrained under the current code as the control. It reproduced the
+`null_rule_16` was retrained under the current code as the control, and reproduced the
 historical runs to every digit. The model choice is made on validation, so the table is
-validation. Test scratch comes from the [style tag experiment](#tags-make-real-climbs-more-predictable),
-which scores the historical test split (development numbers). Mean over seeds 42, 43 and 44,
-nats per climb, with rules applied:
+validation. Test scratch comes from the [style tag experiment](#tags-make-real-climbs-more-predictable).
+Nats per climb, with rules applied:
 
-| Model | Grip labels | Validation mean | Scratch | Starts | Starts + feet | Rules-on valid | Test scratch |
+| Model | Hold labels | Validation mean | Scratch | Starts | Starts + feet | Rules-on valid | Test scratch |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `null_rule_16` | none | 37.14 | 44.70 | 37.60 | 29.14 | 95.0% | 44.58 |
-| `null_rule_16_labels` | several directions (old) | 37.12 | 44.67 | 37.57 | 29.12 | 94.3% | 44.56 |
-| `null_rule_16_labels` | one direction (2026-11-26) | 37.13 | 44.68 | 37.58 | 29.13 | 94.2% | 44.56 |
+| `null_rule_16_labels` | type and grip | 37.13 | 44.68 | 37.58 | 29.13 | 94.2% | 44.56 |
 
-The labels make no measurable difference, with either grip scheme. The validation mean
-improves by 0.01 nats per climb (0.03 with the old labels). Seed for seed, it is 0.01 and
+The labels make no measurable difference. The validation mean improves by 0.01 nats per
+climb. Seed for seed, it is 0.01 and
 0.03 worse on seeds 42 and 43 and 0.08 better on seed 44, whose `null_rule_16` run is the
 weakest of the three. The spread between seeds is 0.02 to 0.05. Validity is 0.8 points
 lower, and its sign changes from seed to seed. Best epochs are the same, 12 to 15. A likely reason is that every hold
 already has its own learned embedding, trained on about 300,000 climb rows, so anything
 fixed about a hold, such as its type or grip, can already be learned from how it is used.
 Labels like these would matter more for holds with few climbs, or for a board
-the model has not seen. The labels model was not served. The next section
-tests the explanation directly: [`null_rule_16`'s hold representations already
-encode most of the labels](#hold-labels-in-the-learned-representations).
+the model has not seen. The labels model was not served. [Hold labels in the learned representations](#hold-labels-in-the-learned-representations)
+tests that explanation directly: `null_rule_16`'s hold representations already encode most
+of the labels.
 
-## Generation baselines: an LSTM and gradient-boosted trees
+### Style tags from climb names and descriptions
+
+```bash
+.venv/bin/python data/export_climb_tags.py      # tags every climb
+.venv/bin/python experiments/compare_models.py  # trains null_rule_16_tags
+.venv/bin/python experiments/tag_conditioning.py
+```
+
+Setters often say how a climb moves in its name or description: "big dyno", "pinchy",
+"drop knee to finish". This experiment reads 21 style tags from that text, gives them
+to the model next to grade and angle, and asks two questions. Do the tags make real
+climbs more predictable? And does turning a tag on change what the model sets the way
+real climbs with that tag differ?
+
+#### The tags
+
+[`kilter/climb_tags.py`](../kilter/climb_tags.py) marks a tag when one of its terms
+appears as a whole word in the climb's name or setter description and is not negated.
+The Kilter data has no style tags of its own, so the text is the only source.
+
+- Ambiguous words (power, cross, finger, throw, pump) count only in descriptions,
+  since names are often puns ("Power Nap", "Pinch of Salt").
+- A negator (no, not, without, don't, never, sin, sans, kein…) among the 3 words before
+  a term cancels it, unless a rule word such as "match" or "feet" sits in between
+  ("no matching, just jump" still counts as dynamic).
+- Known idioms never count: "pinch of salt", "Achilles heel", "Tension Board",
+  "lemon squeezy", "power of".
+- `crimp` includes fingery climbs. "Hard for short people" marks a climb `reachy`.
+
+[`data/export_climb_tags.py`](../data/export_climb_tags.py) writes every climb's tags
+to `data/training/climb_tags.csv.gz`, and the text behind each tag to
+[`results/climb_tags/`](../results/climb_tags/). 16,946 of the 207,175 climbs (8.2%)
+mention at least one tag. A tag means the setter mentioned the style; a climb without
+it may still have it.
+
+The audit column is 15 random matches per tag read by hand, counting the ones that
+really describe the climb. It was done before the last round of idiom fixes, so it is
+a floor.
+
+| Tag | Climbs | From description | Audit | What counts |
+| --- | ---: | ---: | ---: | --- |
+| `dynamic` | 3,535 | 30% | 15/15 | dyno, dynamic, jump, lunge, deadpoint, pogo, double clutch; in descriptions also dino, throw, jeté, salto |
+| `campus` | 3,527 | 47% | 15/15 | campus, footless, no feet |
+| `pinch` | 2,266 | 20% | 15/15 | pinch, pinchy, pinches; pince, pinza, Zange in descriptions; not "pinch of salt" |
+| `crimp` | 1,432 | 28% | 14/15 | crimp, crimpy, edgy, fingery; edges, fingers, réglette, regleta in descriptions |
+| `reachy` | 1,345 | 45% | 13/15 | reach, reachy, wingspan, morpho, big moves, tall people, "hard for short people" |
+| `jug` | 1,005 | 26% | 13/15 | jug, jugs, juggy; bac, Henkel in descriptions |
+| `traverse` | 709 | 22% | 15/15 | traverse, traversing, traversé |
+| `body_tension` | 609 | 28% | 12/15 | tension, body tension; not "Tension Board" |
+| `crossover` | 488 | 63% | 15/15 | crossover, cross-through, cross to/into; bare "cross" in descriptions |
+| `heel_hook` | 481 | 32% | 12/15 | heel, heel hook; talon, talón in descriptions; not "Achilles heel" |
+| `undercling` | 420 | 37% | 15/15 | undercling, undies; inversé, Untergriff in descriptions |
+| `endurance` | 415 | 35% | 13/15 | endurance, power endurance, 4x4, resistance, stamina; pump in descriptions |
+| `short_friendly` | 408 | 41% | 12/15 | shorties, short people, short kings, short friendly, "for the short" |
+| `gaston` | 395 | 26% | 12/15 | gaston |
+| `compression` | 278 | 14% | 11/15 | compression, compy, compress, squeeze; not "lemon squeezy" |
+| `drop_knee` | 247 | 40% | 15/15 | drop knee, dropknee, knee drop, egyptian |
+| `toe_hook` | 208 | 52% | 15/15 | toe hook, toehook, toe cam, bicycle |
+| `powerful` | 182 | 100% | 14/15 | power, powerful, in descriptions only; not "power endurance" |
+| `coordination` | 165 | 34% | 15/15 | coordination, coordo, paddle, run and jump, parkour, comp style, double clutch |
+| `lock_off` | 160 | 34% | 15/15 | lock off, lockoff, locky |
+| `high_feet` | 160 | 44% | 15/15 | high feet, high foot, high step, rockover |
+
+#### How the model uses them
+
+Each climb's tags become a vector of 21 zeros and ones, appended to the grade and angle
+features. The model's condition network (linear, GELU, linear) turns grade, angle, the
+null-grade flag and the tags into one vector added to every token, so the tags can
+change every step of generation. A climb with no tags gets all zeros, the same input
+as "tags off". `null_rule_16_tags` is `null_rule_16` with
+`model.climb_tags = "data/training/climb_tags.csv.gz"` and nothing else changed,
+trained on seeds 42, 43 and 44 by `compare_models.py`. The website serves seed 43, the
+lowest validation score of the three (37.02 nats, against 37.07 and 37.08), and lets you
+pick tags when generating.
+
+#### Tags make real climbs more predictable
+
+Nats per held-out test climb, generated from nothing with the decoding rules and its
+real grade. "All off" scores the same model with every tag set to zero.
+`null_rule_16_tags_labels` also has the [hand-labeled hold features](#hand-labeled-hold-features).
+
+| Model | Tags given | Tagged climbs (1,415) | Untagged (15,482) | All (16,897) |
+| --- | --- | ---: | ---: | ---: |
+| `null_rule_16` | none | 42.61 | 44.75 | 44.58 |
+| `null_rule_16_tags` | true tags | 41.53 | 44.74 | 44.47 |
+| `null_rule_16_tags` | all off | 42.87 | 44.74 | 44.58 |
+| `null_rule_16_tags_labels` | true tags | 41.60 | 44.73 | 44.47 |
+| `null_rule_16_tags_labels` | all off | 43.01 | 44.73 | 44.59 |
+
+On the 1,415 test climbs that have a tag, giving the model their tags saves 1.35 nats
+per climb, and the tagged model beats `null_rule_16` by 1.09. On untagged climbs the
+two are about equal (44.74 against 44.75). With every tag turned off, tagged climbs score worse than under
+`null_rule_16` (42.87 against 42.61), because the model has learned that no tags means
+a typical untagged climb. The hand-labeled hold features add nothing on top of the tags.
+
+On validation, every sample from `null_rule_16_tags` is schema-valid, and 96.7% pass the
+version 1 checks (`legacy_valid_v1`, which also needs a foot-only hold), against 95.0% for
+`null_rule_16`. `tag_conditioning.py` records `schema_valid`, `starts_below_finishes`
+and `explicit_feet_present` for each tag separately. That matters most for `campus`,
+whose climbs legitimately have no feet.
+
+The gain depends on the tag. Campus (3.8 nats), traverse (2.0) and pinch (1.5) help
+most. Tags with fewer than 20 test climbs are left out, and ones with few more give noisy
+numbers, including the slightly negative ones for `jug` and `heel_hook`.
+
+<!-- chart: tags-gain -->
+
+#### Turning a tag on changes what the model sets
+
+For each tag, 200 grade and angle pairs are drawn from real climbs with the tag. At
+each pair the model samples one climb with only that tag on and one with every tag off,
+so the two sets differ only in the tag. This is repeated on all three seeds. The
+generated climbs are then measured two ways.
+
+1. **A tag recognizer.** One logistic regression per tag on the bag of a climb's
+   (hold, role) tokens, trained on the 186,039 training climbs with each tag's examples
+   up-weighted to balance them. On the 10,344 test climbs it finds campus (ROC AUC
+   0.94), pinch (0.91), traverse (0.90) and undercling (0.87) well. It cannot find
+   high feet or body tension (AUC 0.43 and 0.53): those describe how a climb is done,
+   which the holds alone do not show.
+2. **Plain statistics.** Holds, feet, hand holds, the mean and longest move between
+   hand holds ordered by height, the width and height the hand holds span (cm, from the
+   board's 12 ft width), and the share of hand holds you labeled pinch, jug, edge or
+   sloper, or whose grip points down (undercling) or sideways (sidepull). Each is
+   compared with how real climbs with the tag differ from real climbs without it in the
+   same grade and angle cell, in standard deviations of the statistic.
+   The grip shares read each hold's labeled direction as the way you pull. A pinch's
+   direction is 90° to the pull, so a pinch you pull sideways does not count as a sidepull.
+
+<!-- chart: tags-steering -->
+
+Tags the holds can show steer strongly. Turning on `campus` cuts feet from 3.8 to 0.3
+per climb, `traverse` widens the hand holds from 141 to 231 cm, and `pinch` raises the
+pinch share of hand holds from 7% to 45% (shares use the current hold labels). Across all
+21 tags and 13 statistics, the generated changes follow the real differences with a
+correlation of 0.84 (0.84 for `null_rule_16_tags_labels` too).
+
+<!-- chart: tags-scatter -->
+
+#### Limits
+
+- Tags are sparse. A missing tag does not mean the climb lacks the style, so "all tags
+  off" means "a typical untagged climb", not "no dynamic moves".
+- Some effects are weaker than in real climbs. Real endurance climbs are 1.7 standard
+  deviations longer, but turning the tag on adds only 0.2. The undercling share rises
+  about half as much as in real climbs (1.0 standard deviations against 2.1).
+- Movement tags such as high feet and body tension cannot be checked from holds alone.
+  The model may follow them, but neither test can tell.
+- Turning a tag on costs some version 1 validity: 91.9% of samples pass with one tag on,
+  against 96.9% with all tags off. Every sample stays schema-valid. Most of the drop is
+  `campus` climbs without foot holds, which is what the tag asks for, and most of the rest
+  is `traverse` climbs whose starts are not below their finishes.
+- The tags come from free text with simple rules, so each carries some noise.
+
+`summary.json` in [`results/tag_conditioning/`](../results/tag_conditioning/) has every
+number for every seed, and `examples.json` has generated climbs for a few tags.
+
+### Generation baselines: an LSTM and gradient-boosted trees
 
 ```bash
 .venv/bin/python experiments/lstm_generator.py        # sweep on validation, then the chosen one on three seeds
@@ -216,8 +312,7 @@ change only the model. Everything else is the transformer's:
   the script's sweep is trained on seed 42, the one with the lowest validation
   `selection_nll_rules` (the criterion `null_rule_16` was chosen by) is trained on seeds 43 and 44,
   and only then is test scored. Each round of the sweep was chosen after reading the previous
-  round's validation scores. On the historical split, test numbers are development numbers, as
-  elsewhere on this page.
+  round's validation scores.
 
 The two models:
 
@@ -243,7 +338,7 @@ training climb. The hold head trains on 80,000 of them (765,000 rows), because i
 round 2,000, still improving. Unlike the two neural models, the trees are not trained with the
 decoding rules in the loss; they are only scored with them.
 
-### Sweeps
+#### Sweeps
 
 Validation `selection_nll_rules` on seed 42, nats per climb; every row is in
 `results/<script>/sweep.csv`:
@@ -268,7 +363,7 @@ which is the spread between seeds. The trees gained 0.3 nats from the slower lea
 twice the rounds; a further round was not tried, since each hold head takes about 50 minutes and
 the gap to the neural models is ten times larger.
 
-### Results
+#### Results
 
 Nats per held-out climb with the decoding rules (`nll_rules`), real grade unless noted. Mean over
 seeds 42, 43 and 44, ± standard deviation:
@@ -332,6 +427,19 @@ transformer's architecture adds the last 0.4 nats per climb, with fewer paramete
 | XGBoost | 2.4 hours (4 runs, one failed), one at a time | 50 minutes, almost all of it the hold head (about 2,200 rounds) |
 
 Scoring one seed on one split, likelihood and samples together, takes 1 to 3 minutes for each model.
+
+#### Caveats
+
+- The LSTM chosen has 4.05M parameters, against the transformer's 2.86M. The best one of the
+  transformer's size, `d320_l3_epochs_10_dropout_0.05` (2.84M), scored 0.05 nats worse on validation.
+- The trees' hold head sees about a quarter of the training climbs (80,000 of 303,547), and one
+  given set per climb, where the neural models draw a new one every epoch (16 for the
+  transformer, 10 for the LSTM). A larger GPU, or training on the CPU, would let them
+  use more; the round-2,000 loss of the 100,000-climb run (3.565 nats per hold, against 3.586 at
+  80,000) suggests more data helps them a little.
+- `summary.json` in [`results/generation_baselines/`](../results/generation_baselines/) has every
+  number for every seed; `results/lstm_generator/` and `results/xgboost_generator/` have each
+  sweep and the chosen runs.
 
 ### GenClimb, a published generator, retrained on this split
 
@@ -418,22 +526,7 @@ Caveats:
 - The best epochs vary a lot between seeds (4 to 8), and the seed spread is larger than for the
   other models (0.26 to 0.49 nats).
 
-### Caveats
-
-- The LSTM chosen has 4.05M parameters, against the transformer's 2.86M. The best one of the
-  transformer's size, `d320_l3_epochs_10_dropout_0.05` (2.84M), scored 0.05 nats worse on validation.
-- The trees' hold head sees about a quarter of the training climbs (80,000 of 303,547), and one
-  given set per climb, where the neural models draw a new one every epoch (16 for the
-  transformer, 10 for the LSTM). A larger GPU, or training on the CPU, would let them
-  use more; the round-2,000 loss of the 100,000-climb run (3.565 nats per hold, against 3.586 at
-  80,000) suggests more data helps them a little.
-- As everywhere on the historical split, the test set was open during the transformer's
-  development, so test numbers are development numbers. Both baselines were chosen on validation.
-- `summary.json` in [`results/generation_baselines/`](../results/generation_baselines/) has every
-  number for every seed; `results/lstm_generator/` and `results/xgboost_generator/` have each
-  sweep and the chosen runs.
-
-## Body-sized convolutions over the board
+### Body-sized convolutions over the board
 
 ```bash
 .venv/bin/python experiments/conv_transformer.py   # control and sweep on seed 42, then three seeds
@@ -461,7 +554,7 @@ convolution kernels the size of a climber to `null_rule_16`
   `ClimbTransformer`, `null_rule_16`'s 2,856,372 parameters. On seed 42 it reproduces `null_rule_16`
   epoch for epoch (best 37.13 at epoch 15, against 37.14).
 
-Everything else is the generation baselines' protocol (above): `null_rule_16`'s rows, split, task
+Everything else is the [generation baselines'](#generation-baselines-an-lstm-and-gradient-boosted-trees) protocol: `null_rule_16`'s rows, split, task
 and recipe, the decoding rules in the loss, chosen on seed 42 by validation `selection_nll_rules`.
 
 **Sweep**, seed 42, validation nats per climb with the rules:
@@ -509,581 +602,10 @@ its samples look the same too.
 26-36 for the control. The website could not serve it as it is: `web/` runs `ClimbTransformer`, and
 would need the convolution added to its model and export.
 
-### Hold labels and grading with the convolution model
+The same model's [hold representations](#hold-labels-in-the-convolution-model) and
+[grading](#the-convolution-model-as-a-grader) are compared with the control below.
 
-```bash
-.venv/bin/python experiments/hold_label_probes.py --model conv          # and --model conv_control
-.venv/bin/python experiments/conv_grading.py
-```
-
-Both read `body23_c32` and its control on seeds 42-44, so each difference is the convolution's.
-The `null_rule_16` and LSTM rows are the committed results of the same scripts.
-
-**Its hold representations encode the hand-labeled hold types and grip directions much better**
-([hold label probes](#hold-labels-in-the-learned-representations), same probes, folds and nulls).
-Neither model saw the labels. Mean over seeds ± standard deviation:
-
-| Representation | `null_rule_16` | LSTM | Control | `body23_c32` |
-| --- | ---: | ---: | ---: | ---: |
-| Type, balanced accuracy: `identity` | 0.729 ± 0.017 | 0.749 ± 0.010 | 0.736 ± 0.007 | **0.800 ± 0.008** |
-| Type: `hold_vector` | 0.817 ± 0.013 | 0.762 ± 0.009 | 0.810 ± 0.008 | **0.850 ± 0.012** |
-| Type: `context` | 0.605 ± 0.044 | 0.636 ± 0.022 | 0.585 ± 0.041 | **0.703 ± 0.006** |
-| Hand type: `hold_vector` | 0.782 ± 0.011 | 0.712 ± 0.011 | 0.756 ± 0.011 | **0.816 ± 0.002** |
-| Grip error, degrees: `identity` | 26.5 ± 0.5 | **18.6 ± 0.1** | 27.2 ± 1.4 | 22.3 ± 0.8 |
-| Grip: `hold_vector` | 30.4 ± 0.4 | **19.4 ± 0.8** | 30.4 ± 0.2 | 25.0 ± 0.9 |
-| Grip: `context` | 31.0 ± 1.4 | 37.5 ± 0.5 | 32.2 ± 2.4 | **23.2 ± 0.6** |
-
-The position and usage controls are the same for every model, and the untrained networks of the
-control and `body23_c32` are identical, as they should be. Every seed of `body23_c32` beats every
-seed of the control on each row above: type from `context` 0.70-0.71 against 0.55-0.63, and grip
-from `context` 23-24 degrees against 30-35. The context read also varies much less between seeds.
-The convolution's weights describe offsets between cells, not holds, so this is a change in what the
-transformer learned alongside it. One reading, not tested here: with the convolution supplying
-where holds sit relative to each other, the hold embeddings carry more of what each hold is. The
-LSTM still encodes grip direction best in its embeddings. The figures in
-[Hold labels in the learned representations](#hold-labels-in-the-learned-representations) show it
-as a third model, next to the transformer and the LSTM.
-
-**It grades slightly better, too** ([`conv_grading.py`](conv_grading.py): `grade_climbs.py`'s
-heads, Bayes grader and tests, imported unchanged). The control's MLP read (1.307) reproduces
-`null_rule_16`'s (1.303). `conv_board_*` adds the convolution's own view of the finished climb, its
-32 detectors averaged and maxed over the hold cells, to the hidden state, which comes before the
-convolution. Test RMSE in grades, mean over seeds; differences are against the control, with a 95%
-climb-bootstrap interval and Holm-adjusted permutation p-value:
-
-| Read | Control | `body23_c32` | Difference | p (Holm) |
-| --- | ---: | ---: | ---: | ---: |
-| Ridge on the hidden state | 1.362 | 1.351 | -0.011 [-0.017, -0.004] | 0.009 |
-| MLP on the hidden state | 1.307 | 1.298 | -0.009 [-0.015, -0.003] | 0.023 |
-| Bayes, from the likelihood | 1.354 | 1.334 | -0.020 [-0.029, -0.012] | 0.0002 |
-| MLP on the hidden state and the board read | | **1.292** | -0.014 [-0.020, -0.008] | 0.0002 |
-
-Every read improves on every seed. `conv_board_mlp` is the best frozen-generator grader so far:
-level with LightGBM (1.295, p = 1.0), better than the CNN (1.318), and behind the graders trained
-for grading, BERT (1.265) and the fine-tuned generator (1.252). The gains are about 1% of the error,
-and on climbs with more than 25 ascents none of the differences from the control is significant.
-The heatmap in [Grading as a downstream task](#grading-as-a-downstream-task) includes its Bayes
-grader and its MLP with the board read.
-
-```bash
-.venv/bin/python experiments/conv_finetune_grader.py   # then conv_grading.py again
-```
-
-**Fine-tuned end to end, it is the best grader here.**
-[`conv_finetune_grader.py`](conv_finetune_grader.py) fine-tunes `body23_c32` and the control with
-[`finetune_grader.py`](finetune_grader.py)'s chosen recipe, unchanged (`ce_wd_0.05`: a distribution
-over grades, 10 epochs, the generator at a tenth of the head's learning rate). That script's sweep
-of 11 configurations moved validation MSE by at most 2%, so there is no new sweep. Its training,
-selection and prediction code ([`graders.py`](graders.py)) is imported unchanged. The head reads
-what `finetuned`'s head reads, plus the board read for `body23_c32`, so gradients reach the
-convolution too. Test RMSE in grades, mean over seeds, with the same tests (p-values Holm-adjusted
-over all 17 comparisons):
-
-| Grader | Test RMSE | Seeds | Difference from `conv_finetuned` | p (Holm) |
-| --- | ---: | --- | ---: | ---: |
-| **`body23_c32`, fine-tuned (`conv_finetuned`)** | **1.246** | 1.246, 1.249, 1.242 | | |
-| Control, fine-tuned (`control_finetuned`) | 1.251 | 1.254, 1.249, 1.250 | -0.005 [-0.010, -0.001] | 0.032 |
-| `null_rule_16`, fine-tuned (`finetuned`) | 1.252 | 1.252, 1.252, 1.251 | -0.006 [-0.010, -0.002] | 0.021 |
-| BERT-style encoder, trained for grading | 1.265 | | -0.019 [-0.027, -0.012] | 0.0002 |
-| `body23_c32`, frozen, MLP with the board read | 1.292 | | -0.047 [-0.056, -0.036] | 0.0002 |
-
-The control fine-tuned reproduces `null_rule_16` fine-tuned (difference 0.001, p = 1.0), so the
-recipe carries over. Against it, the convolution model is better on seeds 42 and 44 and level on
-seed 43 (+0.0003): fine-tuning closes about two thirds of the frozen lead (0.005 of 0.014), as the
-transformer adapts to grading itself. On climbs with more than 25 ascents it scores 0.993 against
-1.008 for the control and 1.013 for `finetuned` (p = 0.08 and 0.007). It costs more to train:
-about 16 minutes per seed against 6 for the control, on an RTX A4500 with three runs sharing it.
-
-## Hold representations
-
-```bash
-.venv/bin/python experiments/hold_embeddings.py
-```
-
-Asks what `null_rule_16` learned about holds in each role. Token embeddings are
-`hold + geometry + role`, so a projection of the table separates the roles for any
-model. Every measure is therefore repeated on an untrained copy. Means over three seeds:
-
-| Measure | Untrained | Trained |
-| --- | ---: | ---: |
-| Role recognized on unseen holds, position removed | 86% | 78% |
-| Same hold in different roles, hidden-state cosine | 0.86 | 0.46 |
-| Same role, wall distance vs similarity (Spearman) | -0.21 | -0.65 |
-| Hold and role preferences vs real usage (Spearman) | 0.23 | 0.89 |
-| Foot share explained by the hold vector (held-out R²) | 0.30 | 0.94 |
-
-Role separation is not learned. What training adds is that a hold's representation
-comes to depend on its role, nearby holds grow similar, and foot use is stored in the
-hold vectors, mostly through the learned geometry network. The foot share comes from
-the training climbs, so this shows what the model stored, not that it generalizes.
-
-## Attention on a climb
-
-```bash
-.venv/bin/python experiments/attention_climb.py                                  # Drawing the Priest, 40°
-.venv/bin/python experiments/attention_climb.py --name "Drawing the Priest" --angle 45
-# A climb set after the training data was collected, read from a newer snapshot kept outside data/raw:
-.venv/bin/python data/download.py --latest --raw-dir ~/kilter-latest
-.venv/bin/python experiments/attention_climb.py --name "Digital Discomfort" --angle 45 --snapshot ~/kilter-latest
-```
-
-What does the model look at when it reads a climb? The widget below shows the attention of
-`null_rule_16_tags` (seed 43), the model this website runs, on two climbs; a switch at the top
-picks one. The script finds that checkpoint by the hash the website's model was exported from.
-
-- **Drawing the Priest** at 40° (V6, 76,158 ascents) is in the historical split's test set, so the
-  model never trained on it.
-- **Digital Discomfort** at 45° (V6, 1 ascent) was set on November 22, 2026, a month after the
-  catalogue snapshot the model's data comes from (October 21), so it is in none of the splits.
-  The script reads it from Boardsesh's November 28 snapshot, kept outside `data/raw` so the
-  project's data stays as it is, and selects, decodes and grades it with `data/prepare.py`'s own
-  query and functions. It passes every filter the encoded dataset applies, and no climb in the
-  data has the same holds.
-
-Each climb is read with its real grade and its style tags (neither has any) in the three
-given-hold modes the model is scored in: from nothing, given the starts, and given the starts plus
-every other foot.
-
-The model has 6 layers of 6 heads. In each head, every token spreads one unit of attention over
-itself and the tokens before it, `softmax(Q Kᵀ / √d)` with the causal mask, and mixes their values
-by those weights. The script recomputes the weights from each layer's input and checks that they
-rebuild the layer's real output, so they are exactly what the model uses.
-
-How to read it:
-
-- **Heatmap.** Row *i* is the token just read; its cells are how much it attends to each earlier
-  token. The model then predicts token *i* + 1. The color uses a square-root scale, so small weights
-  stay visible. Underlined tokens are given; the model predicts only after SEP.
-- **Board.** The selected row on the climb: the hold just read is ringed, and each hold it
-  attends to gets a line and a halo sized by the weight. Attention to BOS and SEP, which are not
-  holds, is listed under the board. Below it, the real next token and the model's probability for it.
-- **Every layer and head.** The grid shows all 36 heads at once; click one to show it, or pick
-  "All" or "Mean" to average.
-
-<!-- chart: attention-climb -->
-
-From nothing, the model gives Drawing the Priest 26.2 nats, against 44.5 for the average test
-climb; given the starts, 19.2, and given the starts and two of its feet, 17.3. A few patterns stand
-out, for this climb:
-
-- **Layer 1 is local.** Heads 3 and 4 put 85% to 88% of each hold's attention on the hold itself,
-  and head 2 puts 58% on the hold just before it (in canonical order, the previous hold of the same
-  role, or the last one of the role before).
-- **Later layers lean on BOS.** From layer 2 on, many heads send a large share of their attention
-  to BOS, up to 55% in some heads. Transformers often use the first token as a resting place
-  when a head has nothing useful to add, so a large weight on BOS is better read as "this head is
-  mostly idle here" than as information about BOS.
-- **Given holds are read.** With the starts and two feet given, the holds the model places spend
-  16% to 27% of their attention on the given holds, depending on the layer.
-
-Digital Discomfort is harder for the model: 44.0 nats from nothing, about the average test climb;
-30.6 given the starts, and 26.3 given the starts and two of its feet. Most of the gap is its
-start. The second start, hold 1492 at the left edge of the board, gets 0.02% (8.5 nats); the
-training climbs use that hold as a start in 269 of 339,659 rows, and as a foot in 3,041. The
-attention patterns are much the same as for Drawing the Priest:
-
-- **Layer 1 is local.** Heads 3 and 4 put 79% and 88% of each hold's attention on the hold itself.
-  Head 2 puts 37% on the token just before it, less than on Drawing the Priest.
-- **Later layers lean on BOS** in much the same heads: over the 30 heads of layers 2 to 6, the
-  share of each hold's attention on BOS ranks the heads almost the same way for both climbs
-  (Spearman 0.92, from nothing).
-- **Given holds are read.** With the starts and two feet given, the holds the model places spend
-  16% to 23% of their attention on the given holds, depending on the layer.
-
-Attention weights show where information can flow, not what the model does with it: each head's
-values are mixed and passed through the rest of the network, so a large weight does not mean that
-hold decided the prediction. These are two climbs' patterns, not averages over many climbs.
-
-## Hold labels in the learned representations
-
-```bash
-.venv/bin/python experiments/hold_label_probes.py               # the transformer, null_rule_16
-.venv/bin/python experiments/hold_label_probes.py --model lstm  # the LSTM generator
-```
-
-Adding the hand labels as features did not improve `null_rule_16`
-([above](#hand-labeled-hold-features)). This experiment asks whether that is because
-the model already knows them. It probes two generators trained on climbs only, which never
-saw [`data/hold_labels.csv`](../data/hold_labels.csv): the transformer `null_rule_16`, and
-the [LSTM](#generation-baselines-an-lstm-and-gradient-boosted-trees) trained on the same
-task. For each of their hold representations, a simple model called a *probe* is fit to
-predict the labels from the representation, and then scored on holds it was not fit on. If a
-probe beats chance and the controls below, the representation contains that label.
-
-The probes are deliberately linear and small, so a high score means the label can be
-read straight out of the representation, not computed by a powerful probe. All three
-seeds (42, 43 and 44) of each model are probed, and every number is their mean.
-
-### What is predicted
-
-| Task | Holds | Target | Score |
-| --- | ---: | --- | --- |
-| Hand-hold type | 306 | edge, jug, pinch or sloper | balanced accuracy (chance 25%) and macro-F1 |
-| All five types | 476 | the four above or foot chip | balanced accuracy (chance 20%) and macro-F1 |
-| Grip direction | 441 | each hold's one labeled direction, kickboard left out | mean angle between predicted and labeled direction |
-
-Hand-hold type is the main test. A foot chip is easy to find without learning anything,
-because 153 of the 170 are screw-on holds and the screw-on flag is one of the models'
-position inputs.
-
-Both type scores count each type equally, so the 9 slopers weigh as much as the 195 edges.
-**Balanced accuracy** is the mean over types of the share of that type predicted correctly
-(its recall); always guessing "edge" scores exactly chance. **Macro-F1** also charges for
-false alarms. A type's F1 is `2 TP / (2 TP + FP + FN)`, the harmonic mean of its recall and
-its precision (how many holds predicted as that type are that type), and macro-F1 is the
-mean over types. Guessing "sloper" for many holds finds the slopers, which balanced accuracy
-rewards, but costs precision. Macro-F1 has no fixed chance level, since it depends on the
-class sizes and on how often a probe guesses each type, so its baseline is the shuffled-label
-probe below.
-
-The angle between two directions is `|((p − l + 180) mod 360) − 180|` degrees, so it
-runs from 0° (exact) to 180° (opposite). Every hold has exactly one labeled direction.
-For edges, jugs, slopers and foot chips it is the direction you pull. For the 22 pinches
-it is 90° to the pulling force, either way, so a pinch's direction is really an axis: 0°
-and 180° mean the same pinch. The error does not know that, so a pinch predicted
-exactly backwards scores 180° when it is right. The 35 kickboard holds, both rows of foot
-chips at the bottom of the board, are left out of the grip task: they are pushed with the feet
-against a near-vertical board, and their labeled directions scatter (10 of them point straight
-down).
-
-### What is probed
-
-Each representation is one vector per hold. Both models build a hold's token the same way,
-from a learned per-hold embedding, a learned geometry network and a role vector, and both
-end in a layer norm, so every representation below exists in both. The first three are
-controls: they contain position or simple counts, but nothing the model learned. Position
-and usage counts do not depend on the model at all.
-
-| Representation | Width | What it is |
-| --- | ---: | --- |
-| Position | 28 | The models' fixed input features for the hold: x, y, kickboard flag, screw-on flag, and sin/cos of x and y at 6 frequencies. |
-| Usage counts | 8 | How many training climbs use the hold as hand, foot, start and finish: `log(1 + count)` for each role, and each role's share of the hold's uses. |
-| Untrained model | 192 or 384 | The hold vector below, computed by the same network re-initialized to random weights, as at the start of training. It is a random function of position. |
-| Hold embedding | 192 or 384 | The learned per-hold vector, `hold_embedding[h]`. It has no position input, so anything it encodes was learned from the climbs. |
-| Hold vector | 192 or 384 | `hold_embedding[h] + geometry(position features of h)`, where `geometry` is the learned two-layer network (linear, GELU, linear). Every token for the hold is this vector plus a role vector, so this is the model's whole static picture of the hold. |
-| In-context state | 192 or 384 | The model's final hidden state (after the last layer norm) at each place the hold appears, over 60,000 training climbs read from scratch with their real grade. Each sequence position's mean state is subtracted first, since starts come first and feet last. The states are averaged per hold over all its roles. |
-
-The transformer is 192 wide and the LSTM 384; both are cut to 20 dimensions before probing.
-
-### How the probes work
-
-[How the hold-type probes work](https://claude.ai/artifact/SYvidXFYzoMhqfXR6BkRdw) walks
-through the pipeline below in more depth, with a diagram of where each representation is
-read from the transformer, every tensor shape, and how the holds are split for fitting
-and scoring.
-
-1. **Prepare the features.** Each representation is centered. The wide ones (192 or 384
-   columns) are cut to their top 20 principal components (by singular value decomposition,
-   which uses no labels). Position and usage counts keep every column: a projection would
-   drop low-variance columns such as the screw-on flag. Every column is then scaled to unit
-   variance.
-2. **Type probe: multinomial logistic regression.** One weight vector per type and a
-   bias. The probabilities are `softmax(z · W + b)`, and the fit minimizes
-   cross-entropy plus an L2 penalty `λ · ‖W‖² / n`. Each type's examples are weighted
-   by `n / (types × count of that type)`, so rare types are not ignored. It is fit with
-   L-BFGS (up to 200 iterations, strong Wolfe line search) in double precision.
-3. **Grip probe: ridge regression onto a unit vector.** The labeled direction `θ` is
-   turned into `(cos θ, sin θ)`, so 350° and 10° are close. Ridge regression predicts
-   both numbers with the closed form `W = (ZᵀZ + λI)⁻¹ Zᵀ (Y − mean Y)`, and the
-   predicted direction is `atan2` of the two predictions.
-4. **Score on held-out holds: cross-validation.** The holds are split into 5 folds.
-   Each fold is predicted by a probe fit on the other 4. Type folds are stratified, so
-   every fold has the same mix of types. The whole 5-fold run is repeated 5 times with
-   new random folds. Each repeat's held-out predictions are scored, by balanced accuracy and
-   macro-F1 for type, and the scores are averaged.
-5. **Choose the penalty without the test fold: nested cross-validation.** For every
-   outer fold, `λ` is picked from 0.01, 0.1, 1, 10 and 100 by a 4-fold
-   cross-validation on that fold's training holds only. The pick maximizes balanced
-   accuracy for type and minimizes mean angle error for grip. The held-out fold never
-   influences its own probe.
-6. **Nulls.** The hold-vector probe is refit 20 times per seed on labels shuffled
-   across holds, which shows what a probe scores when there is nothing to find. For
-   grip there is also a constant guess: always predict the labels' average direction.
-
-### Results
-
-Mean ± standard deviation over the three seeds of each model:
-
-| Representation | Model | Hand-hold type | Hand-hold macro-F1 | All five types | All five macro-F1 | Grip error | Grip within 45° |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Position | either | 21.6 ± 0.6% | 20.0 ± 0.5% | 36.7 ± 0.8% | 35.7 ± 0.6% | 40.8 ± 0.2° | 63.0% |
-| Usage counts | either | 52.9 ± 0.6% | 34.1 ± 0.5% | 61.1 ± 0.2% | 44.8 ± 0.3% | 38.0 ± 0.3° | 62.3% |
-| Untrained model | transformer | 22.4 ± 4.9% | 21.3 ± 1.9% | 21.2 ± 3.6% | 21.2 ± 1.7% | 40.5 ± 0.2° | 63.0% |
-| | LSTM | 22.8 ± 2.2% | 21.6 ± 1.3% | 26.4 ± 2.7% | 25.5 ± 1.6% | 40.5 ± 0.3° | 63.5% |
-| Hold embedding | transformer | 75.9 ± 2.6% | 67.3 ± 2.7% | 72.9 ± 1.7% | 65.1 ± 1.7% | 26.5 ± 0.5° | 80.8% |
-| | LSTM | 73.3 ± 1.4% | 65.1 ± 2.1% | 74.9 ± 1.0% | 68.1 ± 1.0% | 18.6 ± 0.1° | 91.7% |
-| Hold vector | transformer | 78.2 ± 1.1% | 67.7 ± 1.3% | 81.7 ± 1.3% | 72.8 ± 0.8% | 30.4 ± 0.4° | 75.8% |
-| | LSTM | 71.2 ± 1.1% | 63.3 ± 2.2% | 76.2 ± 0.9% | 69.6 ± 2.6% | 19.4 ± 0.8° | 90.8% |
-| In-context state | transformer | 51.2 ± 6.6% | 40.9 ± 6.2% | 60.5 ± 4.4% | 52.0 ± 4.3% | 31.0 ± 1.4° | 75.2% |
-| | LSTM | 56.4 ± 0.7% | 46.8 ± 1.1% | 63.6 ± 2.2% | 54.5 ± 1.2% | 37.5 ± 0.5° | 69.3% |
-| Chance | | 25% | | 20% | | | |
-| Shuffled labels, mean (95th percentile) | transformer | 25.9% (33.9%) | 21.3% (25.2%) | 20.9% (29.1%) | 16.4% (20.2%) | 40.5° | |
-|  | LSTM | 25.4% (33.7%) | 21.1% (25.5%) | 20.9% (29.1%) | 16.5% (20.2%) | 40.5° | |
-| Constant average direction | either | | | | | 38.5° | |
-
-<!-- chart: probe-scores -->
-
-**Type is encoded, about equally in both models.** From position alone a probe cannot
-tell the hand-hold types apart (22%, chance is 25%), and the untrained networks do no
-better. The learned hold embedding reaches 76% for the transformer and 73% for the LSTM,
-and the hold vector 78% and 71%, far above the shuffled-label null. They also beat usage
-counts (53%), the strongest control. So both models store more than how often each hold is
-used in each role, likely which holds are used together, at what grades and angles, and in
-what order.
-
-The hold embedding, which has no position input, does about as well as the full hold
-vector. The information sits in what each hold learned for itself, not in the geometry
-network. The in-context state is weaker and varies more: after the position average is
-removed, it mixes the hold with whatever surrounds it. It is 2.5 to 6 points better in the
-LSTM than in the transformer, and varies much less between the LSTM's seeds.
-
-Macro-F1 ranks the representations the same way, but every score is lower, mostly
-because of slopers. The type weights make the probes guess sloper often, so they find most
-of the 9 slopers but raise many false alarms: the transformer's hold vector has a sloper F1
-of 35%, against 83% for edges and 87% for pinches. Usage counts lose the most (from 53% to
-34% for hand-hold type), since their good sloper recall came mostly from guessing sloper.
-
-On the boards below, each hold on the right is colored by the probe's prediction made
-while that hold was held out, for seed 43 of the chosen model. Ringed holds are wrong.
-Switch between the models and representations, or to grip to compare labeled and predicted
-directions. The model switches on the figures below move together.
-
-<!-- chart: probe-boards -->
-
-Pinches are the easiest hand-hold type: the hold vector recovers 98% of them in the
-transformer and 94% in the LSTM, against 55% from usage counts. Edges and jugs are
-recovered 69% to 76% of the time by both and are mostly mistaken for each other. Slopers
-are the hardest (70% for the transformer, 46% for the LSTM, though with 9 slopers that is
-about two holds). Usage counts find slopers well (77%), probably because they are used in
-their own way. Holds 1283 and 1298 were labeled edge until they were checked again. Before
-that, the transformer's hold-vector, in-context and usage probes had already predicted pinch
-for both, which was scored as wrong. They are now labeled pinch.
-
-<!-- chart: probe-confusion -->
-
-The projection below is the hold vector's top two principal components, found
-without labels. The first one partly tracks how often a hold is used as a foot. In
-two dimensions the types overlap, so this view shows the shape of the space, while
-the probes, using 20 dimensions, are the test.
-
-<!-- chart: probe-projection -->
-
-**Grip direction is partly encoded, and much better by the LSTM.** A third of the 441 holds
-in the grip task (153) are labeled straight up, and always guessing the average direction is
-off by 38.5° on average. The transformer's hold embedding is off by 26.5°, and the LSTM's by
-18.6°, with 92% of holds within 45° of the labeled direction against 81%; the LSTM's three
-seeds agree to within a degree. Usage counts are off by 38.0°. A likely reason for the gap: the
-LSTM can pass what it knows about a hold forward only through its running state, so more of
-how the hold is used has to be stored in its own vector, while attention can look back at
-the hold when it needs to. The LSTM's in-context state, on the other hand, carries little
-direction (37.5°, against 31.0° for the transformer's). Pinches are scored as if their direction were a pull direction (see
-[what is predicted](#what-is-predicted)), so these errors slightly understate what the
-representations hold.
-
-<!-- chart: probe-grip -->
-
-So the 0.4 nats per climb the LSTM gives up to the transformer do not show up as missing
-knowledge about holds. In grading they show up only as a small gap
-([The LSTM generator as a grader](#the-lstm-generator-as-a-grader)).
-
-### Caveats
-
-- The labels are one person's, made while looking at the board artwork. The models
-  never see images, so whatever they know about type came from the climbs.
-- A linear probe finds information that is linearly readable. A score near chance
-  does not prove the information is absent, only that it is not stored that simply.
-- Slopers (9) and pinches (22) are few, so their per-type scores move by several
-  points between seeds.
-- The chosen LSTM is the larger model (4.05M parameters and 384 wide, against 2.86M and
-  192), though both are cut to the same 20 dimensions.
-- Usage counts and the models all come from the same training climbs, and the labels
-  were made after training. Nothing about the labels leaked into the models.
-- These results use the labels of 2026-11-26, with one grip direction for every hold.
-  Before then, 53 holds with several directions (every pinch among them) were left out of
-  the grip task, which had 423 holds; the transformer's scores there were 30.6° for the hold
-  embedding and 40.0° for usage counts.
-- Until 2026-11-28 the grip task also included the 35 kickboard foot chips (476 holds). With
-  them every grip error was 3 to 5° larger: 30.4° for the transformer's hold embedding, 23.4°
-  for the LSTM's, 41.6° for usage counts and 41.9° for the constant guess. Leaving them out
-  changes the random folds of the probes scored after the grip task, so the type scores also
-  moved, by up to 1.4 points, within the spread between seeds.
-
-The script writes `summary.json` (every score for every seed, with per-type recall, F1
-and confusion matrices) and `holds.csv` (each hold's labels, usage counts, the
-projection, and the held-out predictions of seed 43) to
-[`results/hold_label_probes/`](../results/hold_label_probes/) for the transformer and
-[`results/hold_label_probes_lstm/`](../results/hold_label_probes_lstm/) for the LSTM.
-
-## Style tags from climb names and descriptions
-
-```bash
-.venv/bin/python data/export_climb_tags.py      # tags every climb
-.venv/bin/python experiments/compare_models.py  # trains null_rule_16_tags
-.venv/bin/python experiments/tag_conditioning.py
-```
-
-Setters often say how a climb moves in its name or description: "big dyno", "pinchy",
-"drop knee to finish". This experiment reads 21 style tags from that text, gives them
-to the model next to grade and angle, and asks two questions. Do the tags make real
-climbs more predictable? And does turning a tag on change what the model sets the way
-real climbs with that tag differ?
-
-Five tags were removed on 2026-11-20: `static`, `cut_loose`, `bump`, `technical` and
-`shouldery`. Everything below, including both tag models, was redone with the 21 that remain.
-
-### The tags
-
-[`kilter/climb_tags.py`](../kilter/climb_tags.py) marks a tag when one of its terms
-appears as a whole word in the climb's name or setter description and is not negated.
-The Kilter data has no style tags of its own, so the text is the only source.
-
-- Ambiguous words (power, cross, finger, throw, pump) count only in descriptions,
-  since names are often puns ("Power Nap", "Pinch of Salt").
-- A negator (no, not, without, don't, never, sin, sans, kein…) among the 3 words before
-  a term cancels it, unless a rule word such as "match" or "feet" sits in between
-  ("no matching, just jump" still counts as dynamic).
-- Known idioms never count: "pinch of salt", "Achilles heel", "Tension Board",
-  "lemon squeezy", "power of".
-- `crimp` includes fingery climbs. "Hard for short people" marks a climb `reachy`.
-
-[`data/export_climb_tags.py`](../data/export_climb_tags.py) writes every climb's tags
-to `data/training/climb_tags.csv.gz`, and the text behind each tag to
-[`results/climb_tags/`](../results/climb_tags/). 16,946 of the 207,175 climbs (8.2%)
-mention at least one tag. A tag means the setter mentioned the style; a climb without
-it may still have it.
-
-The audit column is 15 random matches per tag read by hand, counting the ones that
-really describe the climb. It was done before the last round of idiom fixes, so it is
-a floor.
-
-| Tag | Climbs | From description | Audit | What counts |
-| --- | ---: | ---: | ---: | --- |
-| `dynamic` | 3,535 | 30% | 15/15 | dyno, dynamic, jump, lunge, deadpoint, pogo, double clutch; in descriptions also dino, throw, jeté, salto |
-| `campus` | 3,527 | 47% | 15/15 | campus, footless, no feet |
-| `pinch` | 2,266 | 20% | 15/15 | pinch, pinchy, pinches; pince, pinza, Zange in descriptions; not "pinch of salt" |
-| `crimp` | 1,432 | 28% | 14/15 | crimp, crimpy, edgy, fingery; edges, fingers, réglette, regleta in descriptions |
-| `reachy` | 1,345 | 45% | 13/15 | reach, reachy, wingspan, morpho, big moves, tall people, "hard for short people" |
-| `jug` | 1,005 | 26% | 13/15 | jug, jugs, juggy; bac, Henkel in descriptions |
-| `traverse` | 709 | 22% | 15/15 | traverse, traversing, traversé |
-| `body_tension` | 609 | 28% | 12/15 | tension, body tension; not "Tension Board" |
-| `crossover` | 488 | 63% | 15/15 | crossover, cross-through, cross to/into; bare "cross" in descriptions |
-| `heel_hook` | 481 | 32% | 12/15 | heel, heel hook; talon, talón in descriptions; not "Achilles heel" |
-| `undercling` | 420 | 37% | 15/15 | undercling, undies; inversé, Untergriff in descriptions |
-| `endurance` | 415 | 35% | 13/15 | endurance, power endurance, 4x4, resistance, stamina; pump in descriptions |
-| `short_friendly` | 408 | 41% | 12/15 | shorties, short people, short kings, short friendly, "for the short" |
-| `gaston` | 395 | 26% | 12/15 | gaston |
-| `compression` | 278 | 14% | 11/15 | compression, compy, compress, squeeze; not "lemon squeezy" |
-| `drop_knee` | 247 | 40% | 15/15 | drop knee, dropknee, knee drop, egyptian |
-| `toe_hook` | 208 | 52% | 15/15 | toe hook, toehook, toe cam, bicycle |
-| `powerful` | 182 | 100% | 14/15 | power, powerful, in descriptions only; not "power endurance" |
-| `coordination` | 165 | 34% | 15/15 | coordination, coordo, paddle, run and jump, parkour, comp style, double clutch |
-| `lock_off` | 160 | 34% | 15/15 | lock off, lockoff, locky |
-| `high_feet` | 160 | 44% | 15/15 | high feet, high foot, high step, rockover |
-
-### How the model uses them
-
-Each climb's tags become a vector of 21 zeros and ones, appended to the grade and angle
-features. The model's condition network (linear, GELU, linear) turns grade, angle, the
-null-grade flag and the tags into one vector added to every token, so the tags can
-change every step of generation. A climb with no tags gets all zeros, the same input
-as "tags off". `null_rule_16_tags` is `null_rule_16` with
-`model.climb_tags = "data/training/climb_tags.csv.gz"` and nothing else changed,
-trained on seeds 42, 43 and 44 by `compare_models.py`. The website serves seed 43, the
-lowest validation score of the three (37.02 nats, against 37.07 and 37.08), and lets you
-pick tags when generating.
-
-### Tags make real climbs more predictable
-
-Nats per held-out test climb, generated from nothing with the decoding rules and its
-real grade, mean of three seeds. "All off" scores the same model with every tag set to
-zero. The historical split's test set is used here as before; it was already open during
-development, so these are development numbers (see [historical results](#historical-results)).
-The tag models were retrained with the 21 tags, and `null_rule_16_tags_labels` again with the
-hold labels of 2026-11-26; `null_rule_16` is the historical run.
-
-| Model | Tags given | Tagged climbs (1,415) | Untagged (15,482) | All (16,897) |
-| --- | --- | ---: | ---: | ---: |
-| `null_rule_16` | none | 42.61 | 44.75 | 44.58 |
-| `null_rule_16_tags` | true tags | 41.53 | 44.74 | 44.47 |
-| `null_rule_16_tags` | all off | 42.87 | 44.74 | 44.58 |
-| `null_rule_16_tags_labels` | true tags | 41.60 | 44.73 | 44.47 |
-| `null_rule_16_tags_labels` | all off | 43.01 | 44.73 | 44.59 |
-
-On the 1,415 test climbs that have a tag, giving the model their tags saves 1.35 nats
-per climb, and the tagged model beats `null_rule_16` by 1.09. On untagged climbs the
-two are about equal (44.74 against 44.75). With every tag turned off, tagged climbs score worse than under
-`null_rule_16` (42.87 against 42.61), because the model has learned that no tags means
-a typical untagged climb. The hand-labeled hold features add nothing on top of the tags.
-With the five tags removed, the tagged climbs are fewer (1,415, from 1,484) and the gain
-is the same (1.35 nats, from 1.34).
-
-On validation, every sample from `null_rule_16_tags` is schema-valid, and 96.7% pass the
-version 1 checks (`legacy_valid_v1`, which also needs a foot-only hold), against 95.0% for
-`null_rule_16`. `tag_conditioning.py` records `schema_valid`, `starts_below_finishes`
-and `explicit_feet_present` for each tag separately. That matters most for `campus`,
-whose climbs legitimately have no feet.
-
-The gain depends on the tag. Campus (3.8 nats), traverse (2.0) and pinch (1.5) help
-most. Tags with fewer than 20 test climbs are left out, and ones with few more give noisy
-numbers, including the slightly negative ones for `jug` and `heel_hook`.
-
-<!-- chart: tags-gain -->
-
-### Turning a tag on changes what the model sets
-
-For each tag, 200 grade and angle pairs are drawn from real climbs with the tag. At
-each pair the model samples one climb with only that tag on and one with every tag off,
-so the two sets differ only in the tag. This is repeated on all three seeds. The
-generated climbs are then measured two ways.
-
-1. **A tag recognizer.** One logistic regression per tag on the bag of a climb's
-   (hold, role) tokens, trained on the 186,039 training climbs with each tag's examples
-   up-weighted to balance them. On the 10,344 test climbs it finds campus (ROC AUC
-   0.94), pinch (0.91), traverse (0.90) and undercling (0.87) well. It cannot find
-   high feet or body tension (AUC 0.43 and 0.53): those describe how a climb is done,
-   which the holds alone do not show.
-2. **Plain statistics.** Holds, feet, hand holds, the mean and longest move between
-   hand holds ordered by height, the width and height the hand holds span (cm, from the
-   board's 12 ft width), and the share of hand holds you labeled pinch, jug, edge or
-   sloper, or whose grip points down (undercling) or sideways (sidepull). Each is
-   compared with how real climbs with the tag differ from real climbs without it in the
-   same grade and angle cell, in standard deviations of the statistic.
-   The grip shares read each hold's labeled direction as the way you pull. Since
-   2026-11-26 a pinch's direction is 90° to the pull instead, so a pinch you pull
-   sideways is labeled about 0° and no longer counts as a sidepull. With that change,
-   real `pinch` climbs stand out for sidepulls by 0.38 standard deviations, down from
-   1.16, and for underclings by −0.33, from +0.23. No other tag's grip share moved by
-   more than 0.23.
-
-<!-- chart: tags-steering -->
-
-Tags the holds can show steer strongly. Turning on `campus` cuts feet from 3.8 to 0.3
-per climb, `traverse` widens the hand holds from 141 to 231 cm, and `pinch` raises the
-pinch share of hand holds from 7% to 45% (shares use the current hold labels). Across all
-21 tags and 13 statistics, the generated changes follow the real differences with a
-correlation of 0.84 (0.84 for `null_rule_16_tags_labels` too).
-
-<!-- chart: tags-scatter -->
-
-### Limits
-
-- Tags are sparse. A missing tag does not mean the climb lacks the style, so "all tags
-  off" means "a typical untagged climb", not "no dynamic moves".
-- Some effects are weaker than in real climbs. Real endurance climbs are 1.7 standard
-  deviations longer, but turning the tag on adds only 0.2. The undercling share rises
-  about half as much as in real climbs (1.0 standard deviations against 2.1).
-- Movement tags such as high feet and body tension cannot be checked from holds alone.
-  The model may follow them, but neither test can tell.
-- Turning a tag on costs some version 1 validity: 91.9% of samples pass with one tag on,
-  against 96.9% with all tags off. Every sample stays schema-valid. Most of the drop is
-  `campus` climbs without foot holds, which is what the tag asks for, and most of the rest
-  is `traverse` climbs whose starts are not below their finishes.
-- The tags come from free text with simple rules, so each carries some noise.
-
-`summary.json` in [`results/tag_conditioning/`](../results/tag_conditioning/) has every
-number for every seed, and `examples.json` has generated climbs for a few tags.
-
-## Grading as a downstream task
+## Grading
 
 ```bash
 .venv/bin/python experiments/grade_climbs.py
@@ -1112,7 +634,7 @@ RMSE (root mean squared error) and MAE (mean absolute error) are in grades; each
 over three seeds of that seed's value. RMSE weighs large misses more heavily than MAE. The
 transformer with convolutions comes from [`conv_grading.py`](conv_grading.py) on the same test
 rows; its comparisons and tests are in
-[Hold labels and grading with the convolution model](#hold-labels-and-grading-with-the-convolution-model).
+[The convolution model as a grader](#the-convolution-model-as-a-grader).
 
 **RMSE** (grades, lower is better)
 
@@ -1177,8 +699,7 @@ method except the bag of holds with ridge does better on the better-climbed subs
 all test climbs, though their grades vary more. The bag of holds with ridge does slightly
 worse there, and so does the training mean, which can only guess the average. Ridge and Bayes
 on `null_rule_16` beat the bag of holds with an MLP head on all test climbs, but their lead
-shrinks as the ascent count rises. Earlier versions of this table used climbs with 5 or more ascents (4,324 rows); the
-numbers on all test climbs are unchanged.
+shrinks as the ascent count rises.
 
 ### Statistical significance
 
@@ -1279,7 +800,7 @@ to show how much that leaves behind:
   L2 penalty and dropout 0.5, and a softmax over grades. It trains as the thesis does: Adam at
   learning rate 0.001, cross entropy, stopping when validation loss has not improved for 18 epochs,
   batch 32 (the thesis gives none, so Keras's default). Like the thesis it grades V0 to V13 only;
-  see [the CNN baseline](#a-cnn-on-the-board-image-grades-about-as-well-as-the-frozen-probe).
+  see [the CNN baseline](#a-cnn-on-the-board-image).
 
 BERT, the fine-tuned generator and LightGBM use the same 303,547 training and 16,936 validation
 rows as the generator; the CNN uses the 303,500 and 16,930 of them graded V0 to V13, and predicts
@@ -1403,7 +924,7 @@ all the distances between consecutive hands. The generator learned features wort
 without being given them. Hold-by-hold features alone, the bag of holds with an MLP head, are
 0.12 to 0.15 grades of RMSE behind both, depending on the subset.
 
-#### A CNN on the board image grades about as well as the frozen probe
+#### A CNN on the board image
 
 The CNN of Heijari (2026) beats the main baseline in every subset, by 0.11 to 0.13 grades of RMSE
 and about 0.10 of MAE. The frozen probe on `null_rule_16` is 0.015 grades of RMSE and 0.01 of MAE ahead
@@ -1470,6 +991,407 @@ head can likely make up for a weaker likelihood from the hidden states; the Baye
 The chosen LSTM is the larger model (4.05M parameters against 2.86M). The caveats above apply:
 seeds are averaged, not resampled, and the historical test set was seen during development.
 
+### The convolution model as a grader
+
+```bash
+.venv/bin/python experiments/conv_grading.py
+.venv/bin/python experiments/conv_finetune_grader.py   # then conv_grading.py again
+```
+
+These read [`body23_c32`](#body-sized-convolutions-over-the-board) and its control on seeds
+42-44, so each difference is the convolution's.
+
+**Frozen, it grades slightly better** ([`conv_grading.py`](conv_grading.py): `grade_climbs.py`'s
+heads, Bayes grader and tests, imported unchanged). The control's MLP read (1.307) reproduces
+`null_rule_16`'s (1.303). `conv_board_*` adds the convolution's own view of the finished climb, its
+32 detectors averaged and maxed over the hold cells, to the hidden state, which comes before the
+convolution. Test RMSE in grades, mean over seeds; differences are against the control, with a 95%
+climb-bootstrap interval and Holm-adjusted permutation p-value:
+
+| Read | Control | `body23_c32` | Difference | p (Holm) |
+| --- | ---: | ---: | ---: | ---: |
+| Ridge on the hidden state | 1.362 | 1.351 | -0.011 [-0.017, -0.004] | 0.009 |
+| MLP on the hidden state | 1.307 | 1.298 | -0.009 [-0.015, -0.003] | 0.023 |
+| Bayes, from the likelihood | 1.354 | 1.334 | -0.020 [-0.029, -0.012] | 0.0002 |
+| MLP on the hidden state and the board read | | **1.292** | -0.014 [-0.020, -0.008] | 0.0002 |
+
+Every read improves on every seed. `conv_board_mlp` is the best frozen-generator grader so far:
+level with LightGBM (1.295, p = 1.0), better than the CNN (1.318), and behind the graders trained
+for grading, BERT (1.265) and the fine-tuned generator (1.252). The gains are about 1% of the error,
+and on climbs with more than 25 ascents none of the differences from the control is significant.
+The [heatmap](#grading) includes its Bayes grader and its MLP with the board read.
+
+**Fine-tuned end to end, it is the best grader here.**
+[`conv_finetune_grader.py`](conv_finetune_grader.py) fine-tunes `body23_c32` and the control with
+[`finetune_grader.py`](finetune_grader.py)'s chosen recipe, unchanged (`ce_wd_0.05`: a distribution
+over grades, 10 epochs, the generator at a tenth of the head's learning rate). That script's sweep
+of 11 configurations moved validation MSE by at most 2%, so there is no new sweep. Its training,
+selection and prediction code ([`graders.py`](graders.py)) is imported unchanged. The head reads
+what `finetuned`'s head reads, plus the board read for `body23_c32`, so gradients reach the
+convolution too. Test RMSE in grades, mean over seeds, with the same tests (p-values Holm-adjusted
+over all 17 comparisons):
+
+| Grader | Test RMSE | Seeds | Difference from `conv_finetuned` | p (Holm) |
+| --- | ---: | --- | ---: | ---: |
+| **`body23_c32`, fine-tuned (`conv_finetuned`)** | **1.246** | 1.246, 1.249, 1.242 | | |
+| Control, fine-tuned (`control_finetuned`) | 1.251 | 1.254, 1.249, 1.250 | -0.005 [-0.010, -0.001] | 0.032 |
+| `null_rule_16`, fine-tuned (`finetuned`) | 1.252 | 1.252, 1.252, 1.251 | -0.006 [-0.010, -0.002] | 0.021 |
+| BERT-style encoder, trained for grading | 1.265 | | -0.019 [-0.027, -0.012] | 0.0002 |
+| `body23_c32`, frozen, MLP with the board read | 1.292 | | -0.047 [-0.056, -0.036] | 0.0002 |
+
+The control fine-tuned reproduces `null_rule_16` fine-tuned (difference 0.001, p = 1.0), so the
+recipe carries over. Against it, the convolution model is better on seeds 42 and 44 and level on
+seed 43 (+0.0003): fine-tuning closes about two thirds of the frozen lead (0.005 of 0.014), as the
+transformer adapts to grading itself. On climbs with more than 25 ascents it scores 0.993 against
+1.008 for the control and 1.013 for `finetuned` (p = 0.08 and 0.007). It costs more to train:
+about 16 minutes per seed against 6 for the control, on an RTX A4500 with three runs sharing it.
+
+## What the models learned
+
+The generators are trained only to predict climbs. These experiments look inside them: what their
+hold representations encode, and where the transformer attends when it reads a climb.
+
+### Hold embeddings by role
+
+```bash
+.venv/bin/python experiments/hold_embeddings.py
+```
+
+Asks what `null_rule_16` learned about holds in each role. Token embeddings are
+`hold + geometry + role`, so a projection of the table separates the roles for any
+model. Every measure is therefore repeated on an untrained copy. Means over three seeds:
+
+| Measure | Untrained | Trained |
+| --- | ---: | ---: |
+| Role recognized on unseen holds, position removed | 86% | 78% |
+| Same hold in different roles, hidden-state cosine | 0.86 | 0.46 |
+| Same role, wall distance vs similarity (Spearman) | -0.21 | -0.65 |
+| Hold and role preferences vs real usage (Spearman) | 0.23 | 0.89 |
+| Foot share explained by the hold vector (held-out R²) | 0.30 | 0.94 |
+
+Role separation is not learned. What training adds is that a hold's representation
+comes to depend on its role, nearby holds grow similar, and foot use is stored in the
+hold vectors, mostly through the learned geometry network. The foot share comes from
+the training climbs, so this shows what the model stored, not that it generalizes.
+
+### Hold labels in the learned representations
+
+```bash
+.venv/bin/python experiments/hold_label_probes.py               # the transformer, null_rule_16
+.venv/bin/python experiments/hold_label_probes.py --model lstm  # the LSTM generator
+```
+
+Adding the hand labels as features did not improve `null_rule_16`
+([climb generation](#hand-labeled-hold-features)). This experiment asks whether that is because
+the model already knows them. It probes two generators trained on climbs only, which never
+saw [`data/hold_labels.csv`](../data/hold_labels.csv): the transformer `null_rule_16`, and
+the [LSTM](#generation-baselines-an-lstm-and-gradient-boosted-trees) trained on the same
+task. For each of their hold representations, a simple model called a *probe* is fit to
+predict the labels from the representation, and then scored on holds it was not fit on. If a
+probe beats chance and the controls below, the representation contains that label.
+
+The probes are deliberately linear and small, so a high score means the label can be
+read straight out of the representation, not computed by a powerful probe. All three
+seeds (42, 43 and 44) of each model are probed, and every number is their mean.
+
+#### What is predicted
+
+| Task | Holds | Target | Score |
+| --- | ---: | --- | --- |
+| Hand-hold type | 306 | edge, jug, pinch or sloper | balanced accuracy (chance 25%) and macro-F1 |
+| All five types | 476 | the four above or foot chip | balanced accuracy (chance 20%) and macro-F1 |
+| Grip direction | 441 | each hold's one labeled direction, kickboard left out | mean angle between predicted and labeled direction |
+
+Hand-hold type is the main test. A foot chip is easy to find without learning anything,
+because 153 of the 170 are screw-on holds and the screw-on flag is one of the models'
+position inputs.
+
+Both type scores count each type equally, so the 9 slopers weigh as much as the 195 edges.
+**Balanced accuracy** is the mean over types of the share of that type predicted correctly
+(its recall); always guessing "edge" scores exactly chance. **Macro-F1** also charges for
+false alarms. A type's F1 is `2 TP / (2 TP + FP + FN)`, the harmonic mean of its recall and
+its precision (how many holds predicted as that type are that type), and macro-F1 is the
+mean over types. Guessing "sloper" for many holds finds the slopers, which balanced accuracy
+rewards, but costs precision. Macro-F1 has no fixed chance level, since it depends on the
+class sizes and on how often a probe guesses each type, so its baseline is the shuffled-label
+probe below.
+
+The angle between two directions is `|((p − l + 180) mod 360) − 180|` degrees, so it
+runs from 0° (exact) to 180° (opposite). Every hold has exactly one labeled direction.
+For edges, jugs, slopers and foot chips it is the direction you pull. For the 22 pinches
+it is 90° to the pulling force, either way, so a pinch's direction is really an axis: 0°
+and 180° mean the same pinch. The error does not know that, so a pinch predicted
+exactly backwards scores 180° when it is right. The 35 kickboard holds, both rows of foot
+chips at the bottom of the board, are left out of the grip task: they are pushed with the feet
+against a near-vertical board, and their labeled directions scatter (10 of them point straight
+down).
+
+#### What is probed
+
+Each representation is one vector per hold. Both models build a hold's token the same way,
+from a learned per-hold embedding, a learned geometry network and a role vector, and both
+end in a layer norm, so every representation below exists in both. The first three are
+controls: they contain position or simple counts, but nothing the model learned. Position
+and usage counts do not depend on the model at all.
+
+| Representation | Width | What it is |
+| --- | ---: | --- |
+| Position | 28 | The models' fixed input features for the hold: x, y, kickboard flag, screw-on flag, and sin/cos of x and y at 6 frequencies. |
+| Usage counts | 8 | How many training climbs use the hold as hand, foot, start and finish: `log(1 + count)` for each role, and each role's share of the hold's uses. |
+| Untrained model | 192 or 384 | The hold vector below, computed by the same network re-initialized to random weights, as at the start of training. It is a random function of position. |
+| Hold embedding | 192 or 384 | The learned per-hold vector, `hold_embedding[h]`. It has no position input, so anything it encodes was learned from the climbs. |
+| Hold vector | 192 or 384 | `hold_embedding[h] + geometry(position features of h)`, where `geometry` is the learned two-layer network (linear, GELU, linear). Every token for the hold is this vector plus a role vector, so this is the model's whole static picture of the hold. |
+| In-context state | 192 or 384 | The model's final hidden state (after the last layer norm) at each place the hold appears, over 60,000 training climbs read from scratch with their real grade. Each sequence position's mean state is subtracted first, since starts come first and feet last. The states are averaged per hold over all its roles. |
+
+The transformer is 192 wide and the LSTM 384; both are cut to 20 dimensions before probing.
+
+#### How the probes work
+
+[How the hold-type probes work](https://claude.ai/artifact/SYvidXFYzoMhqfXR6BkRdw) walks
+through the pipeline below in more depth, with a diagram of where each representation is
+read from the transformer, every tensor shape, and how the holds are split for fitting
+and scoring.
+
+1. **Prepare the features.** Each representation is centered. The wide ones (192 or 384
+   columns) are cut to their top 20 principal components (by singular value decomposition,
+   which uses no labels). Position and usage counts keep every column: a projection would
+   drop low-variance columns such as the screw-on flag. Every column is then scaled to unit
+   variance.
+2. **Type probe: multinomial logistic regression.** One weight vector per type and a
+   bias. The probabilities are `softmax(z · W + b)`, and the fit minimizes
+   cross-entropy plus an L2 penalty `λ · ‖W‖² / n`. Each type's examples are weighted
+   by `n / (types × count of that type)`, so rare types are not ignored. It is fit with
+   L-BFGS (up to 200 iterations, strong Wolfe line search) in double precision.
+3. **Grip probe: ridge regression onto a unit vector.** The labeled direction `θ` is
+   turned into `(cos θ, sin θ)`, so 350° and 10° are close. Ridge regression predicts
+   both numbers with the closed form `W = (ZᵀZ + λI)⁻¹ Zᵀ (Y − mean Y)`, and the
+   predicted direction is `atan2` of the two predictions.
+4. **Score on held-out holds: cross-validation.** The holds are split into 5 folds.
+   Each fold is predicted by a probe fit on the other 4. Type folds are stratified, so
+   every fold has the same mix of types. The whole 5-fold run is repeated 5 times with
+   new random folds. Each repeat's held-out predictions are scored, by balanced accuracy and
+   macro-F1 for type, and the scores are averaged.
+5. **Choose the penalty without the test fold: nested cross-validation.** For every
+   outer fold, `λ` is picked from 0.01, 0.1, 1, 10 and 100 by a 4-fold
+   cross-validation on that fold's training holds only. The pick maximizes balanced
+   accuracy for type and minimizes mean angle error for grip. The held-out fold never
+   influences its own probe.
+6. **Nulls.** The hold-vector probe is refit 20 times per seed on labels shuffled
+   across holds, which shows what a probe scores when there is nothing to find. For
+   grip there is also a constant guess: always predict the labels' average direction.
+
+#### Results
+
+Mean ± standard deviation over the three seeds of each model:
+
+| Representation | Model | Hand-hold type | Hand-hold macro-F1 | All five types | All five macro-F1 | Grip error | Grip within 45° |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Position | either | 21.6 ± 0.6% | 20.0 ± 0.5% | 36.7 ± 0.8% | 35.7 ± 0.6% | 40.8 ± 0.2° | 63.0% |
+| Usage counts | either | 52.9 ± 0.6% | 34.1 ± 0.5% | 61.1 ± 0.2% | 44.8 ± 0.3% | 38.0 ± 0.3° | 62.3% |
+| Untrained model | transformer | 22.4 ± 4.9% | 21.3 ± 1.9% | 21.2 ± 3.6% | 21.2 ± 1.7% | 40.5 ± 0.2° | 63.0% |
+| | LSTM | 22.8 ± 2.2% | 21.6 ± 1.3% | 26.4 ± 2.7% | 25.5 ± 1.6% | 40.5 ± 0.3° | 63.5% |
+| Hold embedding | transformer | 75.9 ± 2.6% | 67.3 ± 2.7% | 72.9 ± 1.7% | 65.1 ± 1.7% | 26.5 ± 0.5° | 80.8% |
+| | LSTM | 73.3 ± 1.4% | 65.1 ± 2.1% | 74.9 ± 1.0% | 68.1 ± 1.0% | 18.6 ± 0.1° | 91.7% |
+| Hold vector | transformer | 78.2 ± 1.1% | 67.7 ± 1.3% | 81.7 ± 1.3% | 72.8 ± 0.8% | 30.4 ± 0.4° | 75.8% |
+| | LSTM | 71.2 ± 1.1% | 63.3 ± 2.2% | 76.2 ± 0.9% | 69.6 ± 2.6% | 19.4 ± 0.8° | 90.8% |
+| In-context state | transformer | 51.2 ± 6.6% | 40.9 ± 6.2% | 60.5 ± 4.4% | 52.0 ± 4.3% | 31.0 ± 1.4° | 75.2% |
+| | LSTM | 56.4 ± 0.7% | 46.8 ± 1.1% | 63.6 ± 2.2% | 54.5 ± 1.2% | 37.5 ± 0.5° | 69.3% |
+| Chance | | 25% | | 20% | | | |
+| Shuffled labels, mean (95th percentile) | transformer | 25.9% (33.9%) | 21.3% (25.2%) | 20.9% (29.1%) | 16.4% (20.2%) | 40.5° | |
+|  | LSTM | 25.4% (33.7%) | 21.1% (25.5%) | 20.9% (29.1%) | 16.5% (20.2%) | 40.5° | |
+| Constant average direction | either | | | | | 38.5° | |
+
+<!-- chart: probe-scores -->
+
+**Type is encoded, about equally in both models.** From position alone a probe cannot
+tell the hand-hold types apart (22%, chance is 25%), and the untrained networks do no
+better. The learned hold embedding reaches 76% for the transformer and 73% for the LSTM,
+and the hold vector 78% and 71%, far above the shuffled-label null. They also beat usage
+counts (53%), the strongest control. So both models store more than how often each hold is
+used in each role, likely which holds are used together, at what grades and angles, and in
+what order.
+
+The hold embedding, which has no position input, does about as well as the full hold
+vector. The information sits in what each hold learned for itself, not in the geometry
+network. The in-context state is weaker and varies more: after the position average is
+removed, it mixes the hold with whatever surrounds it. It is 2.5 to 6 points better in the
+LSTM than in the transformer, and varies much less between the LSTM's seeds.
+
+Macro-F1 ranks the representations the same way, but every score is lower, mostly
+because of slopers. The type weights make the probes guess sloper often, so they find most
+of the 9 slopers but raise many false alarms: the transformer's hold vector has a sloper F1
+of 35%, against 83% for edges and 87% for pinches. Usage counts lose the most (from 53% to
+34% for hand-hold type), since their good sloper recall came mostly from guessing sloper.
+
+On the boards below, each hold on the right is colored by the probe's prediction made
+while that hold was held out, for seed 43 of the chosen model. Ringed holds are wrong.
+Switch between the models and representations, or to grip to compare labeled and predicted
+directions. The model switches on the figures below move together.
+
+<!-- chart: probe-boards -->
+
+Pinches are the easiest hand-hold type: the hold vector recovers 98% of them in the
+transformer and 94% in the LSTM, against 55% from usage counts. Edges and jugs are
+recovered 69% to 76% of the time by both and are mostly mistaken for each other. Slopers
+are the hardest (70% for the transformer, 46% for the LSTM, though with 9 slopers that is
+about two holds). Usage counts find slopers well (77%), probably because they are used in
+their own way. The probes also caught two labeling mistakes: holds 1283 and 1298, first labeled edge,
+were predicted pinch by the transformer's hold-vector, in-context and usage probes, and on a
+second look are pinches.
+
+<!-- chart: probe-confusion -->
+
+The projection below is the hold vector's top two principal components, found
+without labels. The first one partly tracks how often a hold is used as a foot. In
+two dimensions the types overlap, so this view shows the shape of the space, while
+the probes, using 20 dimensions, are the test.
+
+<!-- chart: probe-projection -->
+
+**Grip direction is partly encoded, and much better by the LSTM.** A third of the 441 holds
+in the grip task (153) are labeled straight up, and always guessing the average direction is
+off by 38.5° on average. The transformer's hold embedding is off by 26.5°, and the LSTM's by
+18.6°, with 92% of holds within 45° of the labeled direction against 81%; the LSTM's three
+seeds agree to within a degree. Usage counts are off by 38.0°. A likely reason for the gap: the
+LSTM can pass what it knows about a hold forward only through its running state, so more of
+how the hold is used has to be stored in its own vector, while attention can look back at
+the hold when it needs to. The LSTM's in-context state, on the other hand, carries little
+direction (37.5°, against 31.0° for the transformer's). Pinches are scored as if their direction were a pull direction (see
+[what is predicted](#what-is-predicted)), so these errors slightly understate what the
+representations hold.
+
+<!-- chart: probe-grip -->
+
+So the 0.4 nats per climb the LSTM gives up to the transformer do not show up as missing
+knowledge about holds. In grading they show up only as a small gap
+([The LSTM generator as a grader](#the-lstm-generator-as-a-grader)).
+
+#### Hold labels in the convolution model
+
+```bash
+.venv/bin/python experiments/hold_label_probes.py --model conv          # and --model conv_control
+```
+
+[`body23_c32`](#body-sized-convolutions-over-the-board) and its control, probed with the same
+probes, folds and nulls, on seeds 42-44. Its hold representations encode the hand-labeled hold
+types and grip directions much better. Neither model saw the labels. Mean over seeds ± standard deviation:
+
+| Representation | `null_rule_16` | LSTM | Control | `body23_c32` |
+| --- | ---: | ---: | ---: | ---: |
+| Type, balanced accuracy: `identity` | 0.729 ± 0.017 | 0.749 ± 0.010 | 0.736 ± 0.007 | **0.800 ± 0.008** |
+| Type: `hold_vector` | 0.817 ± 0.013 | 0.762 ± 0.009 | 0.810 ± 0.008 | **0.850 ± 0.012** |
+| Type: `context` | 0.605 ± 0.044 | 0.636 ± 0.022 | 0.585 ± 0.041 | **0.703 ± 0.006** |
+| Hand type: `hold_vector` | 0.782 ± 0.011 | 0.712 ± 0.011 | 0.756 ± 0.011 | **0.816 ± 0.002** |
+| Grip error, degrees: `identity` | 26.5 ± 0.5 | **18.6 ± 0.1** | 27.2 ± 1.4 | 22.3 ± 0.8 |
+| Grip: `hold_vector` | 30.4 ± 0.4 | **19.4 ± 0.8** | 30.4 ± 0.2 | 25.0 ± 0.9 |
+| Grip: `context` | 31.0 ± 1.4 | 37.5 ± 0.5 | 32.2 ± 2.4 | **23.2 ± 0.6** |
+
+The position and usage controls are the same for every model, and the untrained networks of the
+control and `body23_c32` are identical, as they should be. Every seed of `body23_c32` beats every
+seed of the control on each row above: type from `context` 0.70-0.71 against 0.55-0.63, and grip
+from `context` 23-24 degrees against 30-35. The context read also varies much less between seeds.
+The convolution's weights describe offsets between cells, not holds, so this is a change in what the
+transformer learned alongside it. One reading, not tested here: with the convolution supplying
+where holds sit relative to each other, the hold embeddings carry more of what each hold is. The
+LSTM still encodes grip direction best in its embeddings. The figures above show it as a
+third model, next to the transformer and the LSTM.
+
+#### Caveats
+
+- The labels are one person's, made while looking at the board artwork. The models
+  never see images, so whatever they know about type came from the climbs.
+- A linear probe finds information that is linearly readable. A score near chance
+  does not prove the information is absent, only that it is not stored that simply.
+- Slopers (9) and pinches (22) are few, so their per-type scores move by several
+  points between seeds.
+- The chosen LSTM is the larger model (4.05M parameters and 384 wide, against 2.86M and
+  192), though both are cut to the same 20 dimensions.
+- Usage counts and the models all come from the same training climbs, and the labels
+  were made after training. Nothing about the labels leaked into the models.
+
+The script writes `summary.json` (every score for every seed, with per-type recall, F1
+and confusion matrices) and `holds.csv` (each hold's labels, usage counts, the
+projection, and the held-out predictions of seed 43) to
+[`results/hold_label_probes/`](../results/hold_label_probes/) for the transformer and
+[`results/hold_label_probes_lstm/`](../results/hold_label_probes_lstm/) for the LSTM.
+
+### Attention on a climb
+
+```bash
+.venv/bin/python experiments/attention_climb.py                                  # Drawing the Priest, 40°
+.venv/bin/python experiments/attention_climb.py --name "Drawing the Priest" --angle 45
+# A climb set after the training data was collected, read from a newer snapshot kept outside data/raw:
+.venv/bin/python data/download.py --latest --raw-dir ~/kilter-latest
+.venv/bin/python experiments/attention_climb.py --name "Digital Discomfort" --angle 45 --snapshot ~/kilter-latest
+```
+
+What does the model look at when it reads a climb? The widget below shows the attention of
+`null_rule_16_tags` (seed 43), the model this website runs, on two climbs; a switch at the top
+picks one. The script finds that checkpoint by the hash the website's model was exported from.
+
+- **Drawing the Priest** at 40° (V6, 76,158 ascents) is in the historical split's test set, so the
+  model never trained on it.
+- **Digital Discomfort** at 45° (V6, 1 ascent) was set on November 22, 2026, a month after the
+  catalogue snapshot the model's data comes from (October 21), so it is in none of the splits.
+  The script reads it from Boardsesh's November 28 snapshot, kept outside `data/raw` so the
+  project's data stays as it is, and selects, decodes and grades it with `data/prepare.py`'s own
+  query and functions. It passes every filter the encoded dataset applies, and no climb in the
+  data has the same holds.
+
+Each climb is read with its real grade and its style tags (neither has any) in the three
+given-hold modes the model is scored in: from nothing, given the starts, and given the starts plus
+every other foot.
+
+The model has 6 layers of 6 heads. In each head, every token spreads one unit of attention over
+itself and the tokens before it, `softmax(Q Kᵀ / √d)` with the causal mask, and mixes their values
+by those weights. The script recomputes the weights from each layer's input and checks that they
+rebuild the layer's real output, so they are exactly what the model uses.
+
+How to read it:
+
+- **Heatmap.** Row *i* is the token just read; its cells are how much it attends to each earlier
+  token. The model then predicts token *i* + 1. The color uses a square-root scale, so small weights
+  stay visible. Underlined tokens are given; the model predicts only after SEP.
+- **Board.** The selected row on the climb: the hold just read is ringed, and each hold it
+  attends to gets a line and a halo sized by the weight. Attention to BOS and SEP, which are not
+  holds, is listed under the board. Below it, the real next token and the model's probability for it.
+- **Every layer and head.** The grid shows all 36 heads at once; click one to show it, or pick
+  "All" or "Mean" to average.
+
+<!-- chart: attention-climb -->
+
+From nothing, the model gives Drawing the Priest 26.2 nats, against 44.5 for the average test
+climb; given the starts, 19.2, and given the starts and two of its feet, 17.3. A few patterns stand
+out, for this climb:
+
+- **Layer 1 is local.** Heads 3 and 4 put 85% to 88% of each hold's attention on the hold itself,
+  and head 2 puts 58% on the hold just before it (in canonical order, the previous hold of the same
+  role, or the last one of the role before).
+- **Later layers lean on BOS.** From layer 2 on, many heads send a large share of their attention
+  to BOS, up to 55% in some heads. Transformers often use the first token as a resting place
+  when a head has nothing useful to add, so a large weight on BOS is better read as "this head is
+  mostly idle here" than as information about BOS.
+- **Given holds are read.** With the starts and two feet given, the holds the model places spend
+  16% to 27% of their attention on the given holds, depending on the layer.
+
+Digital Discomfort is harder for the model: 44.0 nats from nothing, about the average test climb;
+30.6 given the starts, and 26.3 given the starts and two of its feet. Most of the gap is its
+start. The second start, hold 1492 at the left edge of the board, gets 0.02% (8.5 nats); the
+training climbs use that hold as a start in 269 of 339,659 rows, and as a foot in 3,041. The
+attention patterns are much the same as for Drawing the Priest:
+
+- **Layer 1 is local.** Heads 3 and 4 put 79% and 88% of each hold's attention on the hold itself.
+  Head 2 puts 37% on the token just before it, less than on Drawing the Priest.
+- **Later layers lean on BOS** in much the same heads: over the 30 heads of layers 2 to 6, the
+  share of each hold's attention on BOS ranks the heads almost the same way for both climbs
+  (Spearman 0.92, from nothing).
+- **Given holds are read.** With the starts and two feet given, the holds the model places spend
+  16% to 23% of their attention on the given holds, depending on the layer.
+
+Attention weights show where information can flow, not what the model does with it: each head's
+values are mixed and passed through the rest of the network, so a large weight does not mean that
+hold decided the prediction. These are two climbs' patterns, not averages over many climbs.
+
 ## Training curves
 
 ```bash
@@ -1499,3 +1421,78 @@ validation turns back up. The LSTM, GenClimb, XGBoost, BERT, `null_rule_16` fine
 are not drawn yet: their per-epoch logs are only in `runs/` on the machine that trained them, and
 running the script there adds them. LightGBM logs no per-round history, and the frozen grade heads
 and hold-label probes are not trained by epochs, so they have no curves.
+
+## Reproducing the experiments
+
+Each experiment is one script in [`experiments/`](.). Run scripts from the repository root.
+Checkpoints stay in the git-ignored `runs/` folder;
+[`results/compare_models/checkpoints.json`](../results/compare_models/checkpoints.json) records which
+run each result came from and its checksum.
+
+| Script | Question | Results |
+| --- | --- | --- |
+| [`compare_models.py`](compare_models.py) | How do the baseline and each model variant compare over three seeds, on validation? | [`results/model_selection/`](../results/model_selection/), and the historical [`results/compare_models/`](../results/compare_models/) |
+| [`final_test.py`](final_test.py) | How do the models chosen on validation score on test? Opens a test set once, on record. | `results/final_test/` |
+| [`lstm_generator.py`](lstm_generator.py) | How well does an LSTM generate climbs, with the transformer's task, data, recipe and decoding rules? | [`results/lstm_generator/`](../results/lstm_generator/) |
+| [`xgboost_generator.py`](xgboost_generator.py) | How well do gradient-boosted trees generate climbs, on the same task and data and with the same decoding rules? | [`results/xgboost_generator/`](../results/xgboost_generator/) |
+| [`genclimb_baseline.py`](genclimb_baseline.py) | How does GenClimb, a published Kilter climb generator, do when retrained on the same split and scored the same way? | [`results/genclimb_baseline/`](../results/genclimb_baseline/) |
+| [`conv_transformer.py`](conv_transformer.py) | Does adding body-sized convolutions over a picture of the board to the transformer help it generate climbs? | [`results/conv_transformer/`](../results/conv_transformer/) |
+| [`conv_finetune_grader.py`](conv_finetune_grader.py) | Fine-tuned end to end for grading, does the convolution model still grade better than the same transformer without it? | [`results/conv_finetune_grader/`](../results/conv_finetune_grader/) |
+| [`conv_grading.py`](conv_grading.py) | Does the convolution model grade climbs better than the same transformer without it? | [`results/conv_grading/`](../results/conv_grading/) |
+| [`generation_baselines.py`](generation_baselines.py) | How do these baselines compare with the transformer, scored by the same code? | [`results/generation_baselines/`](../results/generation_baselines/) |
+| [`hold_embeddings.py`](hold_embeddings.py) | What does the chosen model learn about holds in each role? | [`results/hold_embeddings/`](../results/hold_embeddings/) |
+| [`tag_conditioning.py`](tag_conditioning.py) | Does conditioning on style tags from climb names and descriptions help the model, and does turning a tag on change what it sets? | [`results/tag_conditioning/`](../results/tag_conditioning/) |
+| [`attention_climb.py`](attention_climb.py) | Where does the website's model look when it reads a climb: Drawing the Priest, and Digital Discomfort, set after the training data was collected? | [`results/attention_climb/`](../results/attention_climb/) |
+| [`hold_label_probes.py`](hold_label_probes.py) | Do the chosen model's hold representations already encode the hand-labeled hold types and grip directions? And the LSTM generator's? | [`results/hold_label_probes/`](../results/hold_label_probes/), [`results/hold_label_probes_lstm/`](../results/hold_label_probes_lstm/) |
+| [`training_curves.py`](training_curves.py) | How do training and validation loss move, epoch by epoch, for every trained model? | [`results/training_curves/`](../results/training_curves/) |
+| [`grade_climbs.py`](grade_climbs.py) | Does the model help predict a climb's grade? | [`results/grade_climbs/`](../results/grade_climbs/) |
+| [`bert_grader.py`](bert_grader.py) | How well does a BERT-style encoder trained only for grading do, on the same split? | [`results/bert_grader/`](../results/bert_grader/) |
+| [`finetune_grader.py`](finetune_grader.py) | How much does freezing the model cost for grading, against fine-tuning it end to end? | [`results/finetune_grader/`](../results/finetune_grader/) |
+| [`lightgbm_grader.py`](lightgbm_grader.py) | How well do gradient-boosted trees on the bag of holds plus geometry features grade? | [`results/lightgbm_grader/`](../results/lightgbm_grader/) |
+
+To add an experiment, add a script to `experiments/` with a docstring that says what it measures
+and how to run it, write its outputs to `results/<script name>/`, and add a row above
+and a section in the topic it belongs to. New model settings go in [`configs/`](../configs/) or as
+`--set` overrides, so every experiment trains through the same `python -m kilter train`.
+
+### Training, reuse and the test set
+
+```bash
+# Which runs would be reused or trained, and why.
+.venv/bin/python experiments/compare_models.py --status
+# Train what is missing and score on validation, on the historical or the family split.
+.venv/bin/python experiments/compare_models.py --models climb_v2_null_grade null_rule_16
+.venv/bin/python experiments/compare_models.py --split-manifest data/splits/family_v1.json --skip ar_transformer
+# After choosing on validation: write down why, then open test once.
+.venv/bin/python experiments/final_test.py --split-manifest data/splits/family_v1.json \
+  --models null_rule_16 --criteria "Lowest mean validation selection_nll_rules over seeds 42-44"
+```
+
+`compare_models.py` trains the baseline, the default and large models, the null-grade
+models, and the variants below on seeds 42, 43 and 44. It scores each on **validation
+only**, and samples 50 climbs per grade and angle cell. `--models`, `--skip`, and
+`--seeds` choose what to run. `--set section.key=value` applies to every model, for
+example a few batches to check the pipeline; it changes the identity, so such runs are
+never reused for real ones. The baseline supports only the historical split.
+
+**Reuse is by identity** ([`kilter/identity.py`](../kilter/identity.py)). Training writes
+`identity.json` into each run: the resolved config, a hash of each training source file,
+the dataset fingerprint (input contents, preprocessing code, filters, and split), the
+label and tag files, and the device type. A run is reused only when that identity
+matches the request exactly. Each evaluation file records an `"evaluation"` identity: the
+checkpoint hash, evaluator version and code, split, dataset, and every sampling setting.
+It is rerun when that identity does not match. `--status` lists what differs. Runs made
+before identities existed have none, so they are never reused.
+
+**Test is a separate, recorded step.** `final_test.py` never trains. Every requested
+run must already be scored on validation. Before it scores anything, it appends the
+time, commit, run identities, and your `--criteria` to
+`results/final_test/<split>/access.jsonl`, and it refuses to open a split's test set
+again without `--reopen`. The family split's test set has not been opened.
+
+Outputs go to `results/model_selection/<split>/` and `results/final_test/<split>/`:
+`all_metrics.csv` (every number for every run), `summary.csv` (mean, standard deviation,
+minimum and maximum over seeds), `epochs.csv`, `samples_by_grade.csv`, `runs.json` (run
+and evaluation identities), and `sweep.json`. On a family split, `likelihood_distant`,
+`likelihood_related`, and `likelihood_near_duplicate` give the same numbers per
+[similarity band](../data/README.md#splits).
