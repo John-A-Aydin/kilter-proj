@@ -1,4 +1,5 @@
-import { cp, mkdir, rm, access, readdir } from 'node:fs/promises';
+import { cp, mkdir, rm, access, readdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildExperimentsPage } from './experiments-page.mjs';
@@ -20,4 +21,29 @@ await buildExperimentsPage(path.join(root, 'dist/experiments.html'));
 for (const name of ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) {
   await cp(path.join(root, 'node_modules/onnxruntime-web/dist', name), path.join(root, 'dist/vendor/ort', name));
 }
+await versionAssets(path.join(root, 'dist'));
 console.log('Built dist/ with the trained model, local ONNX Runtime assets, and the experiments page.');
+
+// GitHub Pages lets browsers cache files for 10 minutes, so right after a deploy a new page could
+// run a cached old script, which can fail on data it does not know. Every page's ./src/ scripts and
+// stylesheets, and every relative module a script imports or starts as a worker, get ?v=<hash of all
+// of dist/src>, so a page only ever loads the code it was built with. Modules resolve to one URL
+// each, so a module imported from two places is still one instance.
+export async function versionAssets(dist) {
+  const src = path.join(dist, 'src');
+  const names = (await readdir(src)).filter(name => /\.(mjs|css)$/.test(name)).sort();
+  const hash = createHash('sha256');
+  for (const name of names) hash.update(name).update(await readFile(path.join(src, name)));
+  const version = hash.digest('hex').slice(0, 12);
+  for (const name of names.filter(name => name.endsWith('.mjs'))) {
+    const file = path.join(src, name);
+    const code = await readFile(file, 'utf8');
+    await writeFile(file, code.replace(/(['"])(\.\/[\w-]+\.mjs)\1/g, `$1$2?v=${version}$1`));
+  }
+  for (const page of (await readdir(dist)).filter(name => name.endsWith('.html'))) {
+    const file = path.join(dist, page);
+    const html = await readFile(file, 'utf8');
+    await writeFile(file, html.replace(/((?:src|href)=")(\.\/src\/[\w-]+\.(?:mjs|css))"/g, `$1$2?v=${version}"`));
+  }
+  return version;
+}

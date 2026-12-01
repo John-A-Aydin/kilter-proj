@@ -737,3 +737,20 @@ test('the training-curve figure switches methods and keeps training blue and val
   await expect(figure.locator('.curves-panels .chart-tooltip').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('a figure that cannot be drawn says so, and the figures after it still render', async ({ page }) => {
+  // As when a cached older script meets newer chart data: give the training curves a kind no code knows.
+  await page.route('**/experiments.html', async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace('"kind":"curves"', '"kind":"from-the-future"');
+    await route.fulfill({ response, body });
+  });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/experiments.html');
+  await expect(page.locator('body')).toHaveAttribute('data-probes-ready', 'true');
+  await expect(page.locator('body')).toHaveAttribute('data-tags-ready', 'true');
+  await expect(page.locator('figure[data-chart="training-curves"]')).toContainText('This figure did not load');
+  await expect(page.locator('figure[data-chart="probe-scores"] svg').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

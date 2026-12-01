@@ -121,42 +121,61 @@ export function lineChart(figure, spec) {
   new ResizeObserver(() => { if (Math.abs(plot.clientWidth - geometry.width) > 1) draw(); }).observe(plot);
 }
 
+// One figure that fails (a bug, or data this code does not know) says so in its own box instead of
+// stopping the figures after it.
+function failed(figure, error) {
+  console.error(`Figure ${figure.dataset.chart}:`, error);
+  figure.classList.add('chart-failed');
+  figure.replaceChildren(Object.assign(document.createElement('p'), {
+    textContent: 'This figure did not load. Reloading the page usually fixes it.' }));
+}
+
 const source = globalThis.document?.getElementById('chart-data');
 if (source) {
   const charts = JSON.parse(source.textContent);
   const probes = [], tags = [];
+  const lazy = (figure, load, ready) => load().then(ready).catch(error => failed(figure, error));
   for (const figure of document.querySelectorAll('figure[data-chart]')) {
     const spec = charts[figure.dataset.chart];
-    if (spec?.kind === 'probe') probes.push([figure, spec.view]);
-    else if (spec?.kind === 'tags') tags.push([figure, spec.view]);
-    else if (spec?.kind === 'attention') import('./attention.mjs').then(({ renderAttention }) => {
-      renderAttention(figure, spec);
-      document.body.dataset.attentionReady = 'true';
-    });
-    else if (spec?.kind === 'curves') import('./curves-figure.mjs').then(({ renderCurvesFigure }) => {
-      renderCurvesFigure(figure, spec);
-      document.body.dataset.curvesReady = 'true';
-    });
-    else if (spec?.kind === 'grading') import('./grading-figure.mjs').then(({ renderGradingFigure }) => {
-      renderGradingFigure(figure, spec);
-      document.body.dataset.gradingReady = 'true';
-    });
-    else if (spec) lineChart(figure, spec);
+    try {
+      if (spec?.kind === 'probe') probes.push([figure, spec.view]);
+      else if (spec?.kind === 'tags') tags.push([figure, spec.view]);
+      else if (spec?.kind === 'attention') lazy(figure, () => import('./attention.mjs'), ({ renderAttention }) => {
+        renderAttention(figure, spec);
+        document.body.dataset.attentionReady = 'true';
+      });
+      else if (spec?.kind === 'curves') lazy(figure, () => import('./curves-figure.mjs'), ({ renderCurvesFigure }) => {
+        renderCurvesFigure(figure, spec);
+        document.body.dataset.curvesReady = 'true';
+      });
+      else if (spec?.kind === 'grading') lazy(figure, () => import('./grading-figure.mjs'), ({ renderGradingFigure }) => {
+        renderGradingFigure(figure, spec);
+        document.body.dataset.gradingReady = 'true';
+      });
+      else if (spec && !spec.kind && Array.isArray(spec.x)) lineChart(figure, spec);
+      else throw new Error(`no renderer for chart kind ${JSON.stringify(spec?.kind)}`);
+    } catch (error) {
+      failed(figure, error);
+    }
   }
   // The style-tag figures have their own data block and module.
   if (tags.length) {
     const data = JSON.parse(document.getElementById('tag-data').textContent);
     import('./tag-figures.mjs').then(({ renderTagFigure }) => {
-      for (const [figure, view] of tags) renderTagFigure(figure, view, data);
+      for (const [figure, view] of tags) {
+        try { renderTagFigure(figure, view, data); } catch (error) { failed(figure, error); }
+      }
       document.body.dataset.tagsReady = 'true';
-    });
+    }).catch(error => tags.forEach(([figure]) => failed(figure, error)));
   }
   // The hold-label probe figures share one data block and their own module.
   if (probes.length) {
     const data = JSON.parse(document.getElementById('probe-data').textContent);
     import('./probes.mjs').then(({ renderProbeFigure }) => {
-      for (const [figure, view] of probes) renderProbeFigure(figure, view, data);
+      for (const [figure, view] of probes) {
+        try { renderProbeFigure(figure, view, data); } catch (error) { failed(figure, error); }
+      }
       document.body.dataset.probesReady = 'true';
-    });
+    }).catch(error => probes.forEach(([figure]) => failed(figure, error)));
   }
 }

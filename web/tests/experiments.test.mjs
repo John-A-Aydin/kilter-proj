@@ -99,7 +99,7 @@ test('axis ticks are round and cover the data', () => {
 test('the built experiments page links every relative path to GitHub', async () => {
   const page = await readFile(new URL('../dist/experiments.html', import.meta.url), 'utf8');
   const hrefs = [...page.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
-  const local = hrefs.filter(h => !/^(https:|#|data:|\.\/(|experiments\.html|how\.html|label\.html|src\/style\.css|src\/probes\.css)$)/.test(h));
+  const local = hrefs.filter(h => !/^(https:|#|data:|\.\/(|experiments\.html|how\.html|label\.html|src\/style\.css\?v=\w+|src\/probes\.css\?v=\w+)$)/.test(h));
   assert.deepEqual(local, []);
   assert.doesNotMatch(page, /<!-- (TOC|EXPERIMENTS|CHART DATA|PROBE DATA|TAG DATA) -->|\{\{REPOSITORY\}\}/);
 });
@@ -236,4 +236,29 @@ test('the training curves have finite values at every step of every panel, with 
   }
   const readme = await readFile(new URL('../../experiments/README.md', import.meta.url), 'utf8');
   assert.match(readme, /<!-- chart: training-curves -->/);
+});
+
+test('every built page loads its scripts and stylesheets, and every script its modules, at one version', async () => {
+  const dist = new URL('../dist/', import.meta.url);
+  const versions = new Set();
+  for (const page of ['index.html', 'how.html', 'label.html', 'experiments.html']) {
+    const html = await readFile(new URL(page, dist), 'utf8');
+    const assets = [...html.matchAll(/(?:src|href)="(\.\/src\/[^"]+)"/g)].map(m => m[1]);
+    assert.ok(assets.length >= 2, page);
+    for (const asset of assets) {
+      const match = asset.match(/^\.\/src\/[\w-]+\.(?:mjs|css)\?v=(\w{12})$/);
+      assert.ok(match, `${page}: ${asset} has no version`);
+      versions.add(match[1]);
+    }
+  }
+  const { readdir } = await import('node:fs/promises');
+  for (const name of (await readdir(new URL('src/', dist))).filter(n => n.endsWith('.mjs'))) {
+    const code = await readFile(new URL(`src/${name}`, dist), 'utf8');
+    for (const [, specifier] of code.matchAll(/['"](\.\/[\w-]+\.mjs[^'"]*)['"]/g)) {
+      const match = specifier.match(/\?v=(\w{12})$/);
+      assert.ok(match, `${name}: ${specifier} has no version`);
+      versions.add(match[1]);
+    }
+  }
+  assert.equal(versions.size, 1);
 });
