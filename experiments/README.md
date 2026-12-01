@@ -1137,7 +1137,7 @@ rows; its comparisons and tests are in
 
 **MAE** (grades, lower is better)
 
-| Method | All | Over 5 | Over 10 | Over 25 | Within 1 grade, all |
+| Method | All | Over 5 | Over 10 | Over 25 | Within 1 grade, unrounded, all |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Training mean at that angle | 1.78 | 2.13 | 2.22 | 2.32 | 34.1% |
 | Bag of holds, ridge | 1.30 | 1.32 | 1.33 | 1.34 | 47.7% |
@@ -1163,7 +1163,7 @@ grade's test climbs were predicted. Choose a method and a test subset above it. 
 `null_rule_16` with an MLP head, the rounded prediction is exactly right for 35% of all test
 climbs and within one grade for 80% (37% and 84% with more than 5 ascents), against 32%
 and 76% for the bag of holds. These count rounded predictions, so they are higher than the
-table's "within 1 grade", which needs the unrounded prediction within one grade. The training mean's prediction depends only on the angle,
+table's "within 1 grade, unrounded", which needs the unrounded prediction within one grade. The training mean's prediction depends only on the angle,
 so every row falls in the same band, V2 to V7, whatever the true grade.
 
 <!-- chart: grading-confusion -->

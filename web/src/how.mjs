@@ -495,10 +495,10 @@ function gradingChart(grading) {
   rowChart($('grading-chart'), {
     domain: [0, hi], ticks: niceTicks(0, hi, 5), format: fixed(1), valueFormat: fixed(2), axisLabel: 'test RMSE (grades)',
     rows: rows.map(r => ({ label: r.label, strong: group(r.method) === 'trained',
-      marks: [{ name: `RMSE · MAE ${r.mae.toFixed(2)} · ${percent(r.within_one)} within 1 grade`, value: r.rmse, color: colors[group(r.method)] }] })),
+      marks: [{ name: `RMSE · MAE ${r.mae.toFixed(2)} · ${percent(r.within_one)} within 1 grade, unrounded`, value: r.rmse, color: colors[group(r.method)] }] })),
     ariaLabel: 'Test root mean squared error of grade predictions for each method.',
   });
-  table($('grading-table'), ['Method', 'RMSE', 'MAE', 'Within 1 grade'],
+  table($('grading-table'), ['Method', 'RMSE', 'MAE', 'Within 1 grade, unrounded'],
     rows.map(r => [r.label, r.rmse.toFixed(2), r.mae.toFixed(2), percent(r.within_one)]));
 }
 
