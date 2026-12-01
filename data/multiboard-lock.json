@@ -1,0 +1,186 @@
+{
+  "manifest": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/manifest.json",
+  "generated_at": "2026-12-01T20:09:22.919Z",
+  "snapshots": [
+    {
+      "board": "tension",
+      "layout_id": 9,
+      "name": "Tension Board 1",
+      "built_at": "2026-12-01T07:21:54.822Z",
+      "schema_version": 16,
+      "tables": {
+        "board_climbs": 73294,
+        "board_climb_stats": 80407
+      },
+      "climbs": {
+        "file": "tension_9.climbs.sqlite3",
+        "gzip": true,
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/9/2026-12-01T07-21-54-822Z.db",
+        "bytes": 33271808,
+        "sha256": "449513af53db1356dd90532d504ade310d919467e4910de3fbaeb5047b0c0a73"
+      },
+      "grades": {
+        "file": "tension_9.grades.sqlite3",
+        "gzip": true,
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/9/2026-12-01T07-21-54-822Z-grades.db",
+        "bytes": 10432512,
+        "sha256": "3339c49b0c9b80da1100a585e2aa5f97aa1275952ce425456f61629a6c886878"
+      }
+    },
+    {
+      "board": "tension",
+      "layout_id": 10,
+      "name": "Tension Board 2 Mirror",
+      "built_at": "2026-12-01T20:07:26.973Z",
+      "schema_version": 16,
+      "tables": {
+        "board_climbs": 59528,
+        "board_climb_stats": 61567
+      },
+      "climbs": {
+        "file": "tension_10.climbs.sqlite3",
+        "gzip": true,
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/10/2026-12-01T20-07-26-973Z.db",
+        "bytes": 26902528,
+        "sha256": "540bc3ed58a9ef0d7ce82049a727008b024c73bbfc07635a20dab19cd00915a9"
+      },
+      "grades": {
+        "file": "tension_10.grades.sqlite3",
+        "gzip": true,
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/10/2026-12-01T20-07-26-973Z-grades.db",
+        "bytes": 7917568,
+        "sha256": "35eb918501c8a41a6ac68f3a5b2e1d86d82d166f9897fe06f42c212ed28a3a7f"
+      }
+    },
+    {
+      "board": "tension",
+      "layout_id": 11,
+      "name": "Tension Board 2 Spray",
+      "built_at": "2026-12-01T18:22:47.297Z",
+      "schema_version": 16,
+      "tables": {
+        "board_climbs": 36220,
+        "board_climb_stats": 43296
+      },
+      "climbs": {
+        "file": "tension_11.climbs.sqlite3",
+        "gzip": true,
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/11/2026-12-01T18-22-47-297Z.db",
+        "bytes": 17092608,
+        "sha256": "a481592ce9c4e2aac47c8129671accc7a5af4e2f8111da6303a1270204a7a5d2"
+      },
+      "grades": {
+        "file": "tension_11.grades.sqlite3",
+        "gzip": true,
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/11/2026-12-01T18-22-47-297Z-grades.db",
+        "bytes": 5599232,
+        "sha256": "0e467361fcbe8f83bd2b56d74f7e58a2b843e9998fce81d2c88b218dda3f35e9"
+      }
+    },
+    {
+      "board": "moonboard",
+      "layout_id": 2,
+      "name": "MoonBoard 2016",
+      "built_at": "2026-12-01T07:21:54.822Z",
+      "schema_version": 16,
+      "tables": {
+        "board_climbs": 95640,
+        "board_climb_stats": 95568
+      },
+      "climbs": {
+        "file": "moonboard_2.climbs.sqlite3",
+        "gzip": true,
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/moonboard/2/2026-12-01T07-21-54-822Z.db",
+        "bytes": 36564992,
+        "sha256": "947b63569314efe42fba8d4c2747bbfaf1f3da8efbb8de98935a91434dbbaad6"
+      },
+      "grades": {
+        "file": "moonboard_2.grades.sqlite3",
+        "gzip": true,
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/moonboard/2/2026-12-01T07-21-54-822Z-grades.db",
+        "bytes": 161558528,
+        "sha256": "6ca3913ff0f42388534ddb0bbc2f7a9e7ca1a65e053c353a567f98fa4c8a6448"
+      }
+    },
+    {
+      "board": "moonboard",
+      "layout_id": 3,
+      "name": "MoonBoard 2024",
+      "built_at": "2026-12-01T07:21:54.822Z",
+      "schema_version": 16,
+      "tables": {
+        "board_climbs": 43217,
+        "board_climb_stats": 43298
+      },
+      "climbs": {
+        "file": "moonboard_3.climbs.sqlite3",
+        "gzip": true,
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/moonboard/3/2026-12-01T07-21-54-822Z.db",
+        "bytes": 17620992,
+        "sha256": "50f442b580968e6212b0bbe25de93975ba2f7787bbea3fb377986069173d3c66"
+      },
+      "grades": {
+        "file": "moonboard_3.grades.sqlite3",
+        "gzip": true,
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/moonboard/3/2026-12-01T07-21-54-822Z-grades.db",
+        "bytes": 60588032,
+        "sha256": "d9dc4cd413d57e210a774cd2ac9c6090c549467dd5bb81838983767a4cbecc89"
+      }
+    },
+    {
+      "board": "moonboard",
+      "layout_id": 4,
+      "name": "MoonBoard Masters 2017",
+      "built_at": "2026-12-01T07:21:54.822Z",
+      "schema_version": 16,
+      "tables": {
+        "board_climbs": 75654,
+        "board_climb_stats": 75426
+      },
+      "climbs": {
+        "file": "moonboard_4.climbs.sqlite3",
+        "gzip": true,
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/moonboard/4/2026-12-01T07-21-54-822Z.db",
+        "bytes": 29396992,
+        "sha256": "a2779bfa77737b3dc2188b3a78e1d83bce8b8559b146f5492cd4def68e12f7a9"
+      },
+      "grades": {
+        "file": "moonboard_4.grades.sqlite3",
+        "gzip": true,
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/moonboard/4/2026-12-01T07-21-54-822Z-grades.db",
+        "bytes": 136843264,
+        "sha256": "ceb48b5fb78649ab5809d212647f7beef31e6c466b72bdb37b16917e4f2f5387"
+      }
+    },
+    {
+      "board": "moonboard",
+      "layout_id": 5,
+      "name": "MoonBoard Masters 2019",
+      "built_at": "2026-12-01T07:21:54.822Z",
+      "schema_version": 16,
+      "tables": {
+        "board_climbs": 59586,
+        "board_climb_stats": 59602
+      },
+      "climbs": {
+        "file": "moonboard_5.climbs.sqlite3",
+        "gzip": true,
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/moonboard/5/2026-12-01T07-21-54-822Z.db",
+        "bytes": 24158208,
+        "sha256": "4a872ca1d0e983a4c42df8ec198d2fa50e0e932ae20336b773594d97b53e483f"
+      },
+      "grades": {
+        "file": "moonboard_5.grades.sqlite3",
+        "gzip": true,
+        "url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/moonboard/5/2026-12-01T07-21-54-822Z-grades.db",
+        "bytes": 101888000,
+        "sha256": "71d45496a0e9a93f4c7170f0c1f8788e7fee65ae5efc6dce84c9ef3e267675dd"
+      }
+    }
+  ],
+  "tension_app": {
+    "file": "data/raw/tension.sqlite3",
+    "sha256": "108cc0b0be6c9564e3671c3022483b0fa9bd8a7fcbe3446b4695a22bb62ef514",
+    "source": "boardlib.db.aurora.download_database('tension')"
+  }
+}
