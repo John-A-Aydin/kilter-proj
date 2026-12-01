@@ -122,6 +122,27 @@ class ModelTest(unittest.TestCase):
         logits.logsumexp(-1).sum().backward()
         self.assertGreater(float(self.model.body.weight.grad.abs().sum()), 0.0)
 
+    def test_fine_tuning_board_read_equals_the_responses_after_the_last_hold(self):
+        from graders import FineTuneConfig
+        from conv_finetune_grader import ConvFineTunedGenerator
+        grader = ConvFineTunedGenerator(FineTuneConfig("test", loss="ce"), self.model).eval()
+        holds = torch.tensor([[token(3, START), token(40, HAND), token(200, FINISH)],
+                              [token(5, START), token(90, FINISH), PAD]])
+        tokens = torch.cat([torch.tensor([[BOS, SEP]] * 2), holds], dim=1)
+        with torch.no_grad():
+            responses = self.model.body.responses(tokens)
+            last = responses[torch.arange(2), (tokens != PAD).sum(1) - 1]
+            detectors = F.gelu(last)
+            torch.testing.assert_close(grader.board(tokens), torch.cat([detectors.mean(1), detectors.amax(1)], 1))
+            self.assertEqual(grader(holds, torch.tensor([0.4, 0.5])).shape, (2, 17))
+
+    def test_cached_stamps_follow_in_place_averaging(self):
+        # graders.EMA updates its copy with torch._foreach_lerp_; the stamp cache must see it.
+        with torch.no_grad():
+            before = self.model.body.stamps().clone()
+            torch._foreach_lerp_([self.model.body.weight], [torch.zeros_like(self.model.body.weight)], 0.5)
+            torch.testing.assert_close(self.model.body.stamps(), before * 0.5)
+
     def test_generates_with_the_decoding_rules(self):
         generator = torch.Generator().manual_seed(0)
         climb = generate(self.model, BOARD, 5, 40, given=[(BOARD.holds[3], START)], generator=generator)

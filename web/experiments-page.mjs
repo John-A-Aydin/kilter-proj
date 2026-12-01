@@ -88,6 +88,8 @@ export const GRADING_METHODS = [
   // and the generator fine-tuned.
   ['lightgbm', 'LightGBM, bag of holds + geometry'], ['cnn', 'CNN on the board image (Heijari 2026)'], ['bert', 'BERT-style encoder, trained for grading'],
   ['finetuned', 'null_rule_16, fine-tuned for grading'],
+  // The transformer with convolutions, fine-tuned the same way (experiments/conv_finetune_grader.py).
+  ['conv_finetuned', 'Transformer + convolution, fine-tuned for grading', 'conv_grading'],
 ];
 
 // Short names for the method buttons.
@@ -95,7 +97,7 @@ const GRADING_SHORT = { mean_at_angle: 'Mean at angle', bag_linear: 'Bag, ridge'
   bag_mlp: 'Bag, MLP', model_linear: 'Model, ridge', bayes: 'Model, Bayes', model_mlp: 'Model, MLP',
   lstm_linear: 'LSTM, ridge', lstm_bayes: 'LSTM, Bayes', lstm_mlp: 'LSTM, MLP',
   conv_bayes: 'Conv, Bayes', conv_board_mlp: 'Conv, MLP + board',
-  lightgbm: 'LightGBM', cnn: 'CNN', bert: 'BERT', finetuned: 'Fine-tuned' };
+  lightgbm: 'LightGBM', cnn: 'CNN', bert: 'BERT', finetuned: 'Fine-tuned', conv_finetuned: 'Conv, fine-tuned' };
 
 // Predicted against true grade for every grading method and test subset, from each method's
 // results/<folder>/confusion.json (grade_climbs unless the method names another), with its RMSE and

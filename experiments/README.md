@@ -14,6 +14,7 @@ repository root.
 | [`xgboost_generator.py`](xgboost_generator.py) | How well do gradient-boosted trees generate climbs, on the same task and data and with the same decoding rules? | [`results/xgboost_generator/`](../results/xgboost_generator/) |
 | [`genclimb_baseline.py`](genclimb_baseline.py) | How does GenClimb, a published Kilter climb generator, do when retrained on the same split and scored the same way? | [`results/genclimb_baseline/`](../results/genclimb_baseline/) |
 | [`conv_transformer.py`](conv_transformer.py) | Does adding body-sized convolutions over a picture of the board to the transformer help it generate climbs? | [`results/conv_transformer/`](../results/conv_transformer/) |
+| [`conv_finetune_grader.py`](conv_finetune_grader.py) | Fine-tuned end to end for grading, does the convolution model still grade better than the same transformer without it? | [`results/conv_finetune_grader/`](../results/conv_finetune_grader/) |
 | [`conv_grading.py`](conv_grading.py) | Does the convolution model grade climbs better than the same transformer without it? | [`results/conv_grading/`](../results/conv_grading/) |
 | [`generation_baselines.py`](generation_baselines.py) | How do these baselines compare with the transformer, scored by the same code? | [`results/generation_baselines/`](../results/generation_baselines/) |
 | [`hold_embeddings.py`](hold_embeddings.py) | What does the chosen model learn about holds in each role? | [`results/hold_embeddings/`](../results/hold_embeddings/) |
@@ -551,17 +552,46 @@ climb-bootstrap interval and Holm-adjusted permutation p-value:
 
 | Read | Control | `body23_c32` | Difference | p (Holm) |
 | --- | ---: | ---: | ---: | ---: |
-| Ridge on the hidden state | 1.362 | 1.351 | -0.011 [-0.017, -0.004] | 0.005 |
-| MLP on the hidden state | 1.307 | 1.298 | -0.009 [-0.015, -0.003] | 0.014 |
-| Bayes, from the likelihood | 1.354 | 1.334 | -0.020 [-0.029, -0.012] | 0.0001 |
-| MLP on the hidden state and the board read | | **1.292** | -0.014 [-0.020, -0.008] | 0.0001 |
+| Ridge on the hidden state | 1.362 | 1.351 | -0.011 [-0.017, -0.004] | 0.009 |
+| MLP on the hidden state | 1.307 | 1.298 | -0.009 [-0.015, -0.003] | 0.023 |
+| Bayes, from the likelihood | 1.354 | 1.334 | -0.020 [-0.029, -0.012] | 0.0002 |
+| MLP on the hidden state and the board read | | **1.292** | -0.014 [-0.020, -0.008] | 0.0002 |
 
 Every read improves on every seed. `conv_board_mlp` is the best frozen-generator grader so far:
-level with LightGBM (1.295, p = 0.73), better than the CNN (1.318), and behind the graders trained
+level with LightGBM (1.295, p = 1.0), better than the CNN (1.318), and behind the graders trained
 for grading, BERT (1.265) and the fine-tuned generator (1.252). The gains are about 1% of the error,
 and on climbs with more than 25 ascents none of the differences from the control is significant.
 The heatmap in [Grading as a downstream task](#grading-as-a-downstream-task) includes its Bayes
 grader and its MLP with the board read.
+
+```bash
+.venv/bin/python experiments/conv_finetune_grader.py   # then conv_grading.py again
+```
+
+**Fine-tuned end to end, it is the best grader here.**
+[`conv_finetune_grader.py`](conv_finetune_grader.py) fine-tunes `body23_c32` and the control with
+[`finetune_grader.py`](finetune_grader.py)'s chosen recipe, unchanged (`ce_wd_0.05`: a distribution
+over grades, 10 epochs, the generator at a tenth of the head's learning rate). That script's sweep
+of 11 configurations moved validation MSE by at most 2%, so there is no new sweep. Its training,
+selection and prediction code ([`graders.py`](graders.py)) is imported unchanged. The head reads
+what `finetuned`'s head reads, plus the board read for `body23_c32`, so gradients reach the
+convolution too. Test RMSE in grades, mean over seeds, with the same tests (p-values Holm-adjusted
+over all 17 comparisons):
+
+| Grader | Test RMSE | Seeds | Difference from `conv_finetuned` | p (Holm) |
+| --- | ---: | --- | ---: | ---: |
+| **`body23_c32`, fine-tuned (`conv_finetuned`)** | **1.246** | 1.246, 1.249, 1.242 | | |
+| Control, fine-tuned (`control_finetuned`) | 1.251 | 1.254, 1.249, 1.250 | -0.005 [-0.010, -0.001] | 0.032 |
+| `null_rule_16`, fine-tuned (`finetuned`) | 1.252 | 1.252, 1.252, 1.251 | -0.006 [-0.010, -0.002] | 0.021 |
+| BERT-style encoder, trained for grading | 1.265 | | -0.019 [-0.027, -0.012] | 0.0002 |
+| `body23_c32`, frozen, MLP with the board read | 1.292 | | -0.047 [-0.056, -0.036] | 0.0002 |
+
+The control fine-tuned reproduces `null_rule_16` fine-tuned (difference 0.001, p = 1.0), so the
+recipe carries over. Against it, the convolution model is better on seeds 42 and 44 and level on
+seed 43 (+0.0003): fine-tuning closes about two thirds of the frozen lead (0.005 of 0.014), as the
+transformer adapts to grading itself. On climbs with more than 25 ascents it scores 0.993 against
+1.008 for the control and 1.013 for `finetuned` (p = 0.08 and 0.007). It costs more to train:
+about 16 minutes per seed against 6 for the control, on an RTX A4500 with three runs sharing it.
 
 ## Hold representations
 

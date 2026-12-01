@@ -23,6 +23,9 @@ Methods:
   The convolution never sees the grade.
 - ``bert``, ``finetuned``, ``lightgbm`` and ``cnn``: the graders trained by their own scripts,
   read from results/<script>/test_predictions.npz (grade_climbs.external_predictions).
+- ``conv_finetuned`` and ``control_finetuned``: ``body23_c32`` (with the board read) and the control
+  fine-tuned end to end with ``finetuned``'s recipe, by experiments/conv_finetune_grader.py, read
+  the same way when they exist.
 
 The comparisons (``COMPARISONS``) were fixed before any test score was read. ``null_rule_16`` and
 the LSTM generator are not rerun: their checkpoints are not needed, and their scores are in
@@ -65,7 +68,13 @@ COMPARISONS = (
     ("conv_mlp", "bag_mlp"), ("control_mlp", "bag_mlp"), ("conv_board_mlp", "bag_mlp"),
     # Against the graders trained for grading.
     ("conv_board_mlp", "finetuned"), ("conv_board_mlp", "bert"), ("conv_board_mlp", "lightgbm"),
-    ("conv_board_mlp", "cnn"))
+    ("conv_board_mlp", "cnn"),
+    # Fine-tuned end to end (conv_finetune_grader.py): the convolution's effect, against null_rule_16
+    # fine-tuned the same way, against freezing, and against the encoder trained for grading.
+    ("conv_finetuned", "control_finetuned"), ("conv_finetuned", "finetuned"), ("control_finetuned", "finetuned"),
+    ("conv_finetuned", "conv_board_mlp"), ("conv_finetuned", "bert"))
+# Fine-tuned graders written by conv_finetune_grader.py: name -> results folder.
+FINETUNED = {"conv_finetuned": "conv_finetune_grader", "control_finetuned": "conv_finetune_grader/control"}
 
 
 @torch.no_grad()
@@ -168,7 +177,7 @@ def main():
         if args.predictions:
             np.savez_compressed(args.predictions, choices=json.dumps(choices),
                                 **{name: np.stack(values) for name, values in predictions.items()})
-    for name, folder in EXTERNAL.items():
+    for name, folder in {**EXTERNAL, **FINETUNED}.items():
         external = external_predictions(folder, arrays["row_ids"][test_rows])
         if external is not None:
             predictions[name], choices[name] = external

@@ -1,0 +1,80 @@
+{
+  "chosen": {
+    "ascent_weighting": "none",
+    "backbone_learning_rate": 0.0001,
+    "batch_size": 512,
+    "ema_decay": 0.999,
+    "epochs": 10,
+    "grad_clip": 1.0,
+    "label_sigma": 0.75,
+    "learning_rate": 0.001,
+    "loss": "ce",
+    "min_lr_ratio": 0.02,
+    "name": "ce_wd_0.05",
+    "probe_epochs": 0,
+    "warmup_fraction": 0.05,
+    "weight_decay": 0.05
+  },
+  "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+  "description": "body23_c32 (experiments/conv_transformer.py) fine-tuned end to end for grading, with finetune_grader.py's chosen recipe and the convolution's board read in the head",
+  "generator": "body23_c32",
+  "runs": [
+    {
+      "best_epoch": 8,
+      "minutes": 15.86,
+      "parameters": 3315815,
+      "run": "runs/conv_finetune_grader/body23_c32_s42_0c69d7b909fcd5b8",
+      "run_id": "0c69d7b909fcd5b8",
+      "seed": 42,
+      "validation": {
+        "mae": 0.915925155631779,
+        "mse": 1.5813579151660992,
+        "rmse": 1.2575205426417888,
+        "within_one_grade": 0.656176192725555
+      }
+    },
+    {
+      "best_epoch": 8,
+      "minutes": 15.87,
+      "parameters": 3315815,
+      "run": "runs/conv_finetune_grader/body23_c32_s43_9567c773e06f1b7c",
+      "run_id": "9567c773e06f1b7c",
+      "seed": 43,
+      "validation": {
+        "mae": 0.9161378081305499,
+        "mse": 1.5873094169068103,
+        "rmse": 1.259884683971835,
+        "within_one_grade": 0.6503897024090695
+      }
+    },
+    {
+      "best_epoch": 8,
+      "minutes": 15.87,
+      "parameters": 3315815,
+      "run": "runs/conv_finetune_grader/body23_c32_s44_09c58fcc6b256662",
+      "run_id": "09c58fcc6b256662",
+      "seed": 44,
+      "validation": {
+        "mae": 0.920230673308439,
+        "mse": 1.5953412618144844,
+        "rmse": 1.2630681936516668,
+        "within_one_grade": 0.651334435521965
+      }
+    }
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "selection": "the epoch with the lowest validation MSE; the recipe is finetune_grader.py's choice, not re-swept",
+  "test_note": "Test scores are computed by conv_grading.py from test_predictions.npz, with every other method.",
+  "test_rows": 16897,
+  "test_rows_sha256": "9b5bfde43bb5ff1df1380e6c9ce2fac4433a2d1bd577ae297d3ea81125225544",
+  "validation_mean": {
+    "mae": 0.9174312123569227,
+    "mse": 1.5880028646291313,
+    "rmse": 1.260157806755097,
+    "within_one_grade": 0.6526334435521965
+  }
+}
