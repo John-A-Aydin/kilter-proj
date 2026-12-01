@@ -382,7 +382,7 @@ test('the experiments tab renders the write-up and interactive charts, and links
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Experiments');
   await expect(page.locator('#model-comparison')).toBeVisible();
   // Line charts: holds by grade, the two generation-baseline charts, the convolution's validation curves, and grading error.
-  await expect(page.locator('figure[data-chart]:not([data-chart^="probe-"]):not([data-chart^="tags-"]):not([data-chart^="attention-"]) svg')).toHaveCount(5);
+  await expect(page.locator('figure[data-chart]:not([data-chart^="probe-"]):not([data-chart^="tags-"]):not([data-chart^="attention-"]):not([data-chart="training-curves"]) svg')).toHaveCount(5);
   const generation = page.locator('figure[data-chart="generation-holds-by-grade"]');
   await expect(generation.locator('.series-line')).toHaveCount(4);
   await expect(generation.locator('.chart-legend')).toContainText('XGBoost');
@@ -714,5 +714,26 @@ test('an imported climb keeps its own source and unknown grade through export an
   expect(derived.source.kind).toBe('generated');
   expect(derived.source.derived_from.source.climb_uuid).toBe('ROW');
   expect(derived.source.request.selected_holds).toHaveLength(2);
+  expect(errors).toEqual([]);
+});
+
+test('the training-curve figure switches methods and keeps training blue and validation orange in every panel', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/experiments.html');
+  await expect(page.locator('body')).toHaveAttribute('data-curves-ready', 'true');
+  const figure = page.locator('figure[data-chart="training-curves"]');
+  await expect(figure.locator('.curves-panels > figure.chart')).toHaveCount(1);
+  await expect(figure.locator('.curves-panels svg .series-line')).toHaveCount(2);
+  await expect(figure.locator('.curves-panels svg .series-line').nth(1)).toHaveAttribute('stroke', 'var(--series-2)');
+  await figure.getByRole('button', { name: 'Conv, fine-tuned' }).click();
+  await expect(figure.getByRole('button', { name: 'Conv, fine-tuned' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(figure.locator('.curves-panels > figure.chart')).toHaveCount(2);
+  // The second panel holds only validation, which keeps its color.
+  await expect(figure.locator('.curves-panels > figure.chart').nth(1).locator('.series-line')).toHaveAttribute('stroke', 'var(--series-2)');
+  await expect(figure.locator('.curves-note')).toContainText('board read');
+  await figure.locator('.curves-panels svg').first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(figure.locator('.curves-panels .chart-tooltip').first()).toBeVisible();
   expect(errors).toEqual([]);
 });

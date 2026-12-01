@@ -130,3 +130,7 @@ button.probe-key[aria-pressed=true]{border-color:var(--probe-ink-2);color:var(--
 .attention-thumb:hover{border-color:var(--probe-axis)}
 .attention-thumb.selected{border-color:var(--probe-learned)}
 .attention-thumb[aria-pressed=true]{border-color:var(--probe-ink);box-shadow:0 0 0 1px var(--probe-ink)}
+/* Training-curve figure (src/curves-figure.mjs): its panels are the page's line charts. */
+.curves-note{margin:10px 0 0;font-size:13px;color:var(--probe-ink-2)}
+.curves-missing{margin:4px 0 0;font-size:12px;color:var(--probe-muted)}
+.curves-panels .chart{margin:12px 0 4px}

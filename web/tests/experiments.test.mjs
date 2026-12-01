@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
-import { GENERATION_SERIES, GRADING_METHODS, PROBE_FIGURES, PROBE_MODELS, attentionData, REPOSITORY, TAG_FIGURES, chartData, gradingConfusion, parseCsv, probeData, renderMarkdown, repositoryLink, tagData } from '../experiments-page.mjs';
+import { GENERATION_SERIES, GRADING_METHODS, PROBE_FIGURES, PROBE_MODELS, attentionData, REPOSITORY, TAG_FIGURES, chartData, gradingConfusion, parseCsv, probeData, renderMarkdown, repositoryLink, tagData, trainingCurves } from '../experiments-page.mjs';
 import { percent } from '../src/attention.mjs';
 import { niceTicks } from '../src/experiments.mjs';
 import { SCALE_MAX, agreement, cellMix, count } from '../src/grading-figure.mjs';
@@ -214,4 +214,26 @@ test('heatmap cells use one fixed scale, and agreement counts exact and off-by-o
   assert.equal(result.withinOne, 0.9);
   assert.equal(count(1900.99999), '1,901');
   assert.equal(count(12.34), '12.3');
+});
+
+test('the training curves have finite values at every step of every panel, with training and validation named', async () => {
+  const data = await trainingCurves();
+  assert.equal(data.kind, 'curves');
+  assert.ok(data.methods.length >= 1);
+  assert.deepEqual(new Set(data.methods.map(m => m.key)).size, data.methods.length);
+  for (const method of data.methods) {
+    assert.ok(method.short && method.label && method.note, method.key);
+    assert.ok(method.panels.length >= 1, method.key);
+    for (const panel of method.panels) {
+      assert.ok(panel.x.length >= 2, `${method.key}: ${panel.title}`);
+      assert.deepEqual(panel.x, [...panel.x].sort((a, b) => a - b));
+      for (const series of panel.series) {
+        assert.ok(['Training', 'Validation'].includes(series.name), series.name);
+        assert.equal(series.values.length, panel.x.length);
+        assert.ok(series.values.every(Number.isFinite), `${method.key}: ${series.name}`);
+      }
+    }
+  }
+  const readme = await readFile(new URL('../../experiments/README.md', import.meta.url), 'utf8');
+  assert.match(readme, /<!-- chart: training-curves -->/);
 });

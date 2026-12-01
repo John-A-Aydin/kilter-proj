@@ -1,0 +1,214 @@
+{
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "validation_tokens_per_climb": {
+    "scratch": 13.607286254133207,
+    "starts": 11.850259801606045,
+    "starts_feet": 9.4031648559282
+  },
+  "methods": [
+    {
+      "key": "transformer",
+      "short": "Transformer",
+      "label": "Transformer (null_rule_16)",
+      "group": "generator",
+      "note": "The chosen generator, trained by kilter.experiment.train.",
+      "panels": [
+        {
+          "key": "loss",
+          "title": "Loss",
+          "unit": "nats per hold, with the decoding rules",
+          "x_label": "Epoch",
+          "digits": 3,
+          "series": [
+            {
+              "key": "train",
+              "name": "Training"
+            },
+            {
+              "key": "validation",
+              "name": "Validation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "baseline",
+      "short": "Baseline",
+      "label": "Original baseline transformer",
+      "group": "generator",
+      "note": "kilter/baseline: holds by board id, no given holds and no decoding rules.",
+      "panels": [
+        {
+          "key": "loss",
+          "title": "Loss",
+          "unit": "nats per token of its own sequence",
+          "x_label": "Epoch",
+          "digits": 3,
+          "series": [
+            {
+              "key": "train",
+              "name": "Training"
+            },
+            {
+              "key": "validation",
+              "name": "Validation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "conv",
+      "short": "Conv",
+      "label": "Transformer + convolution (body23_c32)",
+      "group": "generator",
+      "note": "experiments/conv_transformer.py's chosen model.",
+      "panels": [
+        {
+          "key": "loss",
+          "title": "Loss",
+          "unit": "nats per hold, with the decoding rules",
+          "x_label": "Epoch",
+          "digits": 3,
+          "series": [
+            {
+              "key": "train",
+              "name": "Training"
+            },
+            {
+              "key": "validation",
+              "name": "Validation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "conv_control",
+      "short": "Control",
+      "label": "Control for the convolution (no convolution)",
+      "group": "generator",
+      "note": "null_rule_16's model and recipe, trained by the convolution experiment's loop.",
+      "panels": [
+        {
+          "key": "loss",
+          "title": "Loss",
+          "unit": "nats per hold, with the decoding rules",
+          "x_label": "Epoch",
+          "digits": 3,
+          "series": [
+            {
+              "key": "train",
+              "name": "Training"
+            },
+            {
+              "key": "validation",
+              "name": "Validation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "conv_finetuned",
+      "short": "Conv, fine-tuned",
+      "label": "Transformer + convolution fine-tuned for grading",
+      "group": "grader",
+      "note": "The same recipe, with the convolution's board read.",
+      "panels": [
+        {
+          "key": "train",
+          "title": "Training loss",
+          "unit": "cross-entropy over grades, nats",
+          "x_label": "Epoch",
+          "digits": 3,
+          "series": [
+            {
+              "key": "train",
+              "name": "Training"
+            }
+          ]
+        },
+        {
+          "key": "rmse",
+          "title": "Validation RMSE, with averaged (EMA) weights",
+          "unit": "grades",
+          "x_label": "Epoch",
+          "digits": 3,
+          "series": [
+            {
+              "key": "validation",
+              "name": "Validation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "control_finetuned",
+      "short": "Control, fine-tuned",
+      "label": "Control fine-tuned for grading",
+      "group": "grader",
+      "note": "The same recipe on the convolution experiment's control.",
+      "panels": [
+        {
+          "key": "train",
+          "title": "Training loss",
+          "unit": "cross-entropy over grades, nats",
+          "x_label": "Epoch",
+          "digits": 3,
+          "series": [
+            {
+              "key": "train",
+              "name": "Training"
+            }
+          ]
+        },
+        {
+          "key": "rmse",
+          "title": "Validation RMSE, with averaged (EMA) weights",
+          "unit": "grades",
+          "x_label": "Epoch",
+          "digits": 3,
+          "series": [
+            {
+              "key": "validation",
+              "name": "Validation"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "missing": [
+    {
+      "key": "lstm",
+      "label": "LSTM generator"
+    },
+    {
+      "key": "genclimb",
+      "label": "GenClimb, retrained"
+    },
+    {
+      "key": "xgboost",
+      "label": "XGBoost generator"
+    },
+    {
+      "key": "bert",
+      "label": "BERT-style encoder (grading)"
+    },
+    {
+      "key": "finetuned",
+      "label": "null_rule_16 fine-tuned for grading"
+    },
+    {
+      "key": "cnn",
+      "label": "CNN on the board image (Heijari 2026)"
+    }
+  ]
+}

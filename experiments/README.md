@@ -21,6 +21,7 @@ repository root.
 | [`tag_conditioning.py`](tag_conditioning.py) | Does conditioning on style tags from climb names and descriptions help the model, and does turning a tag on change what it sets? | [`results/tag_conditioning/`](../results/tag_conditioning/) |
 | [`attention_climb.py`](attention_climb.py) | Where does the website's model look when it reads a climb: Drawing the Priest, and Digital Discomfort, set after the training data was collected? | [`results/attention_climb/`](../results/attention_climb/) |
 | [`hold_label_probes.py`](hold_label_probes.py) | Do the chosen model's hold representations already encode the hand-labeled hold types and grip directions? And the LSTM generator's? | [`results/hold_label_probes/`](../results/hold_label_probes/), [`results/hold_label_probes_lstm/`](../results/hold_label_probes_lstm/) |
+| [`training_curves.py`](training_curves.py) | How do training and validation loss move, epoch by epoch, for every trained model? | [`results/training_curves/`](../results/training_curves/) |
 | [`grade_climbs.py`](grade_climbs.py) | Does the model help predict a climb's grade? | [`results/grade_climbs/`](../results/grade_climbs/) |
 | [`bert_grader.py`](bert_grader.py) | How well does a BERT-style encoder trained only for grading do, on the same split? | [`results/bert_grader/`](../results/bert_grader/) |
 | [`finetune_grader.py`](finetune_grader.py) | How much does freezing the model cost for grading, against fine-tuning it end to end? | [`results/finetune_grader/`](../results/finetune_grader/) |
@@ -1468,3 +1469,33 @@ head can likely make up for a weaker likelihood from the hidden states; the Baye
 
 The chosen LSTM is the larger model (4.05M parameters against 2.86M). The caveats above apply:
 seeds are averaged, not resampled, and the historical test set was seen during development.
+
+## Training curves
+
+```bash
+.venv/bin/python experiments/training_curves.py
+```
+
+[`training_curves.py`](training_curves.py) draws each trained model's training and validation
+curves, from what its chosen configuration logged after every epoch on seeds 42, 43 and 44. The
+logs are copied from the git-ignored run folders into
+[`results/training_curves/`](../results/training_curves/), with `curves.csv`, and a PNG and PDF figure
+per method (`figures/`, and `all.pdf` with every method).
+
+Training and validation share a panel only when they measure the same thing. For the generators,
+both are nats per scored hold token with the decoding rules. Training is the per-token loss on the
+training mixture of given holds; validation is logged per climb over the three given-hold modes and
+converted exactly to per token, using each mode's tokens per climb on the same validation rows
+(13.6, 11.9 and 9.4). The graders train on a cross-entropy over grades but are chosen on validation
+RMSE, so those get separate panels, and their validation uses averaged (EMA) weights. Training loss
+is the mean over each epoch with dropout on, so it starts above validation and crosses it as the
+model begins to fit the training rows more closely.
+
+<!-- chart: training-curves -->
+
+The transformer and the convolution model both cross over at about epoch 10 and keep improving on
+training afterwards while validation flattens: the best epochs (12 to 15) come just before
+validation turns back up. The LSTM, GenClimb, XGBoost, BERT, `null_rule_16` fine-tuned and the CNN
+are not drawn yet: their per-epoch logs are only in `runs/` on the machine that trained them, and
+running the script there adds them. LightGBM logs no per-round history, and the frozen grade heads
+and hold-label probes are not trained by epochs, so they have no curves.

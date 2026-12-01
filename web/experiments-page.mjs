@@ -143,6 +143,33 @@ export async function gradingConfusion(root = repo) {
   };
 }
 
+// Training and validation curves from experiments/training_curves.py: for each method, one line
+// chart per panel, each series the mean over the seeds that reached that step (seeds can stop early).
+export async function trainingCurves(root = repo) {
+  const folder = path.join(root, 'results/training_curves');
+  const meta = JSON.parse(await readFile(path.join(folder, 'methods.json'), 'utf8'));
+  const rows = parseCsv(await readFile(path.join(folder, 'curves.csv'), 'utf8'));
+  const methods = meta.methods.map(method => ({
+    key: method.key, short: method.short, label: method.label, group: method.group, note: method.note,
+    panels: method.panels.map(panel => {
+      const own = rows.filter(r => r.method === method.key && r.panel === panel.key);
+      const x = [...new Set(own.map(r => Number(r.step)))].sort((a, b) => a - b);
+      if (!x.length) throw new Error(`training_curves: no rows for ${method.key} ${panel.key}`);
+      return {
+        title: `${method.label}: ${panel.title.charAt(0).toLowerCase()}${panel.title.slice(1)}`,
+        subtitle: `${panel.unit}, by ${panel.x_label.toLowerCase()}; mean of seeds ${meta.seeds.join(', ')}`,
+        x, xLabels: x.map(String), digits: panel.digits, zero: false,
+        series: panel.series.map(series => ({ name: series.name, values: x.map(step => {
+          const values = own.filter(r => r.series === series.key && Number(r.step) === step).map(r => Number(r.value));
+          if (!values.length || !values.every(Number.isFinite)) throw new Error(`training_curves: ${method.key} ${panel.key} ${series.key} has no value at ${step}`);
+          return mean(values);
+        }) })),
+      };
+    }),
+  }));
+  return { kind: 'curves', methods, missing: meta.missing.map(m => m.label) };
+}
+
 // The generators compared in experiments/generation_baselines.py, after the real climbs.
 export const GENERATION_SERIES = [
   ['real', 'Real held-out climbs'], ['transformer', 'Transformer (null_rule_16)'], ['lstm', 'LSTM'], ['xgboost', 'XGBoost'],
@@ -206,6 +233,7 @@ export async function chartData(root = repo) {
     // Style-tag figures, drawn by src/tag-figures.mjs from tagData() below.
     ...Object.fromEntries(TAG_FIGURES.map(view => [`tags-${view}`, { kind: 'tags', view }])),
     'grading-confusion': await gradingConfusion(root),
+    'training-curves': await trainingCurves(root),
     // The attention widget, drawn by src/attention.mjs.
     'attention-climb': await attentionData(root),
     'grading-error': {

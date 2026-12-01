@@ -31,9 +31,11 @@ function table(spec) {
   return details;
 }
 
-function lineChart(figure, spec) {
+// ``spec.colors`` optionally gives each series its color (default: --series-1, --series-2, ... in order).
+export function lineChart(figure, spec) {
+  const colorOf = i => spec.colors?.[i] ?? `var(--series-${i + 1})`;
   figure.innerHTML = `<figcaption><strong>${spec.title}</strong><span>${spec.subtitle}</span></figcaption>
-    <ul class="chart-legend">${spec.series.map((s, i) => `<li><i style="--color:var(--series-${i + 1})"></i>${s.name}</li>`).join('')}</ul>
+    <ul class="chart-legend">${spec.series.map((s, i) => `<li><i style="--color:${colorOf(i)}"></i>${s.name}</li>`).join('')}</ul>
     <div class="chart-plot"><div class="chart-tooltip" hidden></div></div>`;
   figure.append(table(spec));
   const plot = figure.querySelector('.chart-plot');
@@ -58,12 +60,17 @@ function lineChart(figure, spec) {
       element('line', { x1: left, x2: right, y1: y(tick), y2: y(tick), class: tick === ticks[0] ? 'axis' : 'grid' }, svg);
       element('text', { x: left - 8, y: y(tick), class: 'tick y' }, svg).textContent = tick.toLocaleString();
     }
+    // Label every x value when the labels fit, otherwise every k-th one.
+    const longest = Math.max(...spec.xLabels.map(label => String(label).length));
+    const every = Math.max(1, Math.ceil(spec.x.length * (longest * 7 + 10) / (right - left)));
     spec.x.forEach((value, i) => {
-      element('text', { x: x(value), y: bottom + 18, class: 'tick x' }, svg).textContent = spec.xLabels[i];
+      if (i % every === 0 || i === spec.x.length - 1 && (spec.x.length - 1) % every > every / 2) {
+        element('text', { x: x(value), y: bottom + 18, class: 'tick x' }, svg).textContent = spec.xLabels[i];
+      }
     });
     element('line', { class: 'crosshair', y1: top, y2: bottom, visibility: 'hidden' }, svg);
     spec.series.forEach((series, s) => {
-      const color = `var(--series-${s + 1})`;
+      const color = colorOf(s);
       element('path', { class: 'series-line', stroke: color,
         d: series.values.map((v, i) => `${i ? 'L' : 'M'}${x(spec.x[i]).toFixed(1)},${y(v).toFixed(1)}`).join('') }, svg);
       series.values.forEach((v, i) => element('circle', { class: 'marker', cx: x(spec.x[i]), cy: y(v), r: 4, fill: color,
@@ -101,7 +108,7 @@ function lineChart(figure, spec) {
     crosshair.setAttribute('visibility', 'visible');
     const order = spec.series.map((s, i) => [s, i]).sort((a, b) => b[0].values[index] - a[0].values[index]);
     tooltip.innerHTML = `<strong>${spec.xLabels[index]}</strong>${order.map(([s, i]) =>
-      `<span><i style="--color:var(--series-${i + 1})"></i>${s.name}<b>${s.values[index].toFixed(spec.digits)}</b></span>`).join('')}`;
+      `<span><i style="--color:${colorOf(i)}"></i>${s.name}<b>${s.values[index].toFixed(spec.digits)}</b></span>`).join('')}`;
     tooltip.hidden = false;
     const scale = svg.getBoundingClientRect().width / geometry.width;
     const room = plot.clientWidth - tooltip.offsetWidth - 4;
@@ -125,6 +132,10 @@ if (source) {
     else if (spec?.kind === 'attention') import('./attention.mjs').then(({ renderAttention }) => {
       renderAttention(figure, spec);
       document.body.dataset.attentionReady = 'true';
+    });
+    else if (spec?.kind === 'curves') import('./curves-figure.mjs').then(({ renderCurvesFigure }) => {
+      renderCurvesFigure(figure, spec);
+      document.body.dataset.curvesReady = 'true';
     });
     else if (spec?.kind === 'grading') import('./grading-figure.mjs').then(({ renderGradingFigure }) => {
       renderGradingFigure(figure, spec);
