@@ -1,7 +1,10 @@
 # One model for Kilter, Tension and MoonBoard climbs
 
-Branch `multi-board`. Status: **plan**; nothing trained yet. Training starts after the 32-epoch
-convolution runs on `conv-32-epochs` finish, since both need the GPU.
+Status: **done** (2026-12-02). Results in [experiments/README.md](../experiments/README.md#one-model-for-kilter-tension-and-moonboard)
+and `results/multiboard/`: trained on every board, the Kilter score improves by about 0.2 nats per
+climb on all three seeds, for the transformer (36.81 test, against 37.00) and the convolution model
+(36.61, against 36.78), which is the best generator here. The plan below is as written before training;
+the convolution was added to the model afterwards.
 
 ## Why
 

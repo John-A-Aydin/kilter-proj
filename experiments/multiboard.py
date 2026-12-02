@@ -25,8 +25,12 @@ all 16 epochs too, since their patience was never reached, so this compares the 
 schedule. ``--epochs`` stretches the schedule's warmup and cosine decay over that many epochs; the
 comparison stays with the 16-epoch Kilter-only runs. Each option set writes its own summary, named after
 the run (``multiboard_conv_e24_nostop`` -> ``summary_conv_e24_nostop.json``).
+
+Every run also adds its epochs to results/multiboard/epochs.csv (training loss and Kilter validation
+after each epoch, for every run any summary lists), which ``--write-epochs`` rewrites alone.
 """
 import argparse
+import csv
 from dataclasses import replace
 import json
 
@@ -66,6 +70,23 @@ def means(records):
     return out
 
 
+def write_epochs():
+    """results/multiboard/epochs.csv: each epoch of every run that a summary in results/multiboard/ lists."""
+    rows = []
+    for path in sorted(OUTPUT.glob("summary*.json")):
+        summary = json.loads(path.read_text())
+        for run in summary["runs"]:
+            for line in (ROOT / run["run"] / "metrics.jsonl").read_text().splitlines():
+                epoch = json.loads(line)
+                rows.append({"config": summary["config"]["name"], "seed": run["seed"], "epoch": epoch["epoch"],
+                             "train_loss": epoch["train_loss"],
+                             "validation_selection_nll_rules": epoch["validation_selection_nll_rules"]})
+    with (OUTPUT / "epochs.csv").open("w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--device", default="auto")
@@ -74,7 +95,10 @@ def main():
     parser.add_argument("--epochs", type=int, help="Train this many epochs instead of 16")
     parser.add_argument("--smoke", action="store_true", help="One epoch on 3,000 training rows; writes nothing to results/")
     parser.add_argument("--no-early-stopping", action="store_true", help="Train every epoch")
+    parser.add_argument("--write-epochs", action="store_true", help="Only rewrite results/multiboard/epochs.csv")
     args = parser.parse_args()
+    if args.write_epochs:
+        return write_epochs()
     device = setup(args.device)
     data = load_data(generation_data())
     config, runs = CONV_CONFIG if args.conv else CONFIG, RUNS
@@ -121,6 +145,7 @@ def main():
         "layouts": {layout_key(*k): LAYOUT_NAMES[k] for k in LAYOUTS}, "data": data["multiboard"],
         "runs": records, "mean": means(records),
     })
+    write_epochs()
 
 
 if __name__ == "__main__":

@@ -199,7 +199,24 @@ export async function chartData(root = repo) {
   const convSeries = [['transformer', 'Transformer, no convolution'], ['local11_c32', 'Kernel 11 x 11 (1.1 m)'],
     ['body23_c32', 'Kernel 23 x 23 (2.34 m)']];
   const epochNumbers = [...new Set(epochs.map(r => Number(r.epoch)))].sort((a, b) => a - b);
+  // Kilter validation of experiments/multiboard.py's 16-epoch runs on seed 42, against the same models
+  // trained on Kilter alone (conv_transformer's control and body23_c32). Epoch 1 is left out, as above.
+  const boardEpochs = (await read('multiboard/epochs.csv')).filter(r => r.seed === '42' && Number(r.epoch) >= 2);
+  const boardSeries = [
+    [epochs, 'transformer', 'Transformer, Kilter only'], [boardEpochs, 'multiboard_nostop', 'Transformer, every board'],
+    [epochs, 'body23_c32', 'Convolution, Kilter only'], [boardEpochs, 'multiboard_conv_nostop', 'Convolution, every board'],
+  ];
   return {
+    'multiboard-validation-by-epoch': {
+      title: 'Kilter validation nats per climb after each epoch',
+      subtitle: 'Trained on Kilter alone or on every board; mean over the three given-hold modes with the decoding rules, lower is better; seed 42, epochs 2 to 16',
+      xLabel: epoch => `${epoch}`, digits: 2, zero: false, x: epochNumbers,
+      series: boardSeries.map(([rows, config, name]) => ({ name, values: epochNumbers.map(epoch => {
+        const row = rows.find(r => r.config === config && Number(r.epoch) === epoch);
+        if (!row) throw new Error(`no epoch ${epoch} for ${config} on seed 42`);
+        return Number(row.validation_selection_nll_rules);
+      }) })),
+    },
     'conv-validation-by-epoch': {
       title: 'Validation nats per climb after each epoch',
       subtitle: 'Mean over the three given-hold modes with the decoding rules, lower is better; seed 42, epochs 2 to 16',

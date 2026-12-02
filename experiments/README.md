@@ -16,6 +16,7 @@ repository root.
 | [`conv_transformer.py`](conv_transformer.py) | Does adding body-sized convolutions over a picture of the board to the transformer help it generate climbs? | [`results/conv_transformer/`](../results/conv_transformer/) |
 | [`conv_finetune_grader.py`](conv_finetune_grader.py) | Fine-tuned end to end for grading, does the convolution model still grade better than the same transformer without it? | [`results/conv_finetune_grader/`](../results/conv_finetune_grader/) |
 | [`conv_grading.py`](conv_grading.py) | Does the convolution model grade climbs better than the same transformer without it? | [`results/conv_grading/`](../results/conv_grading/) |
+| [`multiboard.py`](multiboard.py) | Does training on Tension and MoonBoard climbs too make a better Kilter generator, with and without the convolution? | [`results/multiboard/`](../results/multiboard/) |
 | [`generation_baselines.py`](generation_baselines.py) | How do these baselines compare with the transformer, scored by the same code? | [`results/generation_baselines/`](../results/generation_baselines/) |
 | [`hold_embeddings.py`](hold_embeddings.py) | What does the chosen model learn about holds in each role? | [`results/hold_embeddings/`](../results/hold_embeddings/) |
 | [`tag_conditioning.py`](tag_conditioning.py) | Does conditioning on style tags from climb names and descriptions help the model, and does turning a tag on change what it sets? | [`results/tag_conditioning/`](../results/tag_conditioning/) |
@@ -487,7 +488,7 @@ The convolution's lead is largest early (a full nat after the first epoch) and s
 
 **The convolutions help, by 0.22 nats per climb on test and 0.25 on validation**, in every mode
 and with a null grade, and every seed of `body23_c32` beats every seed of the control (test 36.75
-to 36.81, against 36.97 to 37.04). It is the best generator on this split so far: `null_rule_16`
+to 36.81, against 36.97 to 37.04). It was the best generator on this split until the [multi-board models](#one-model-for-kilter-tension-and-moonboard): `null_rule_16`
 scores 37.01 ± 0.04 and the style-tag model 37.06 on validation, which this model beats without tags.
 
 **Body size is not shown to matter.** The half-body kernel gets most of the gain (0.17 of 0.23 on
@@ -593,6 +594,100 @@ seed 43 (+0.0003): fine-tuning closes about two thirds of the frozen lead (0.005
 transformer adapts to grading itself. On climbs with more than 25 ascents it scores 0.993 against
 1.008 for the control and 1.013 for `finetuned` (p = 0.08 and 0.007). It costs more to train:
 about 16 minutes per seed against 6 for the control, on an RTX A4500 with three runs sharing it.
+
+## One model for Kilter, Tension and MoonBoard
+
+```bash
+.venv/bin/python data/multiboard.py download --lock data/multiboard-lock.json   # the pinned snapshots
+.venv/bin/python data/multiboard.py prepare
+.venv/bin/python experiments/multiboard.py --no-early-stopping --seeds 42 43 44          # transformer
+.venv/bin/python experiments/multiboard.py --conv --no-early-stopping --seeds 42 43 44   # with the convolution
+```
+
+Every Kilter model here stops improving by epoch 11 to 15 while its training loss keeps falling, and
+a wider one is no better: there is more capacity than 303,547 Kilter climbs can fill. Tension and
+MoonBoard climbs are the same task on other walls. [`multiboard.py`](multiboard.py) trains one model
+on all of them ([`multiboard_model.py`](multiboard_model.py) has the data, model and rules;
+[`docs/multi_board.md`](../docs/multi_board.md) the sources and decisions):
+
+- **Data.** [Boardsesh's public snapshots](https://snapshots.boardsesh.com/board-snapshots/v1-gzip/manifest.json),
+  read by [`data/multiboard.py`](../data/multiboard.py): Tension Board 1, 2 Mirror and 2 Spray, and
+  MoonBoard 2016, 2024, Masters 2017 and Masters 2019. They add 355,481 training climbs to Kilter's
+  303,547 (659,028 in all), split as Kilter's are: 90/5/5 by a hash of the climb, with training
+  climbs whose holds and roles repeat a held-out one on the same layout left out.
+- **The Kilter rows are unchanged**: the same tokens, split, duplicates left out and decoding
+  rules, checked by [`tests/test_multiboard.py`](../tests/test_multiboard.py), so the Kilter scores
+  compare exactly with every other model here.
+- **How the boards are told apart.** Each board's holds are their own tokens (Kilter's first, so
+  every Kilter token keeps its number). The layout is a condition next to grade and angle. The
+  decoding rules allow only the climb's own layout's holds, and no foot role on a MoonBoard, whose
+  climbs list no feet.
+- **What is shared.** Each hold's embedding is its own vector plus a shared network over its
+  position in inches, so a height means the same on every wall; the transformer and output are shared.
+- **The convolution** (`--conv`) is `body23_c32`'s, one set of weights for every board. Each climb is
+  drawn on its own layout's 4-inch grid: Kilter's own lattice, so a Kilter climb's picture is exactly
+  the Kilter-only model's, and Tension's. MoonBoard holds, 7.87 in apart, go to the nearest cell, at
+  most 2 in off. A kernel is 92 x 92 in on every board. Tests check it against the Kilter-only
+  convolution on Kilter climbs and against `F.conv2d` of the picture on Tension and MoonBoard.
+- **Recipe.** `null_rule_16`'s, 16 epochs, keeping the epoch with the lowest Kilter validation
+  `selection_nll_rules`. Every run trains all 16 epochs (`--no-early-stopping`), as every Kilter-only
+  run here did. The first run, with early stopping, stopped at epoch 10, two epochs after a low at epoch 8, and
+  looked 0.07 worse than Kilter alone; trained to the end of the schedule, the same seed is 0.21 better.
+
+**Kilter climbs**, nats per climb with the rules, mean over seeds 42-44 ± standard deviation. The
+Kilter-only rows are the [convolution experiment's](#body-sized-convolutions-over-the-board), on the same seeds:
+
+| Model | Trained on | Validation mean | Test scratch | Test starts | Test starts + feet | Test mean |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Transformer | Kilter | 37.15 ± 0.03 | 44.57 | 37.43 | 29.01 | 37.00 ± 0.03 |
+| Transformer | every board | 36.95 ± 0.04 | 44.36 | 37.22 | 28.84 | 36.81 ± 0.03 |
+| `body23_c32` | Kilter | 36.90 ± 0.02 | 44.32 | 37.24 | 28.78 | 36.78 ± 0.03 |
+| **`body23_c32`** | **every board** | **36.74 ± 0.04** | **44.13** | **37.06** | **28.63** | **36.61 ± 0.02** |
+
+<!-- chart: multiboard-validation-by-epoch -->
+
+**The other boards make a better Kilter model, by about 0.2 nats per climb, with or without the
+convolution.** Every seed improves on validation and test: the transformer by 0.13 to 0.26 (paired
+over seeds, p = 0.03 on both), `body23_c32` by 0.10 to 0.21 (p = 0.03 on both). The two gains
+nearly add: the convolution is worth 0.20 to 0.25 on either data, so the best model, `body23_c32` on
+every board, is 0.39 below the Kilter-only transformer on test, and real test climbs are about 1.5
+times as likely under it (a geometric mean over climbs). It is the best generator on this split.
+Every scratch, starts and starts + feet score moves the same way.
+
+**Longer training does not help.** With the schedule stretched to 24 epochs (`--epochs 24`), Kilter
+gets worse on every seed: 37.01 and 36.89 for the transformer, 36.83 and 36.69 for `body23_c32`
+(validation and test), 0.06 to 0.09 behind 16 epochs, though still ahead of Kilter alone. Tension
+gets worse by 0.16 to 0.50, since the checkpoint follows Kilter validation alone and the smaller
+Tension sets overfit first. 32-epoch runs of the Kilter-only convolution model did the same.
+
+**Every layout**, mean over three seeds, nats per climb with the rules. Scores do not compare across
+boards: a board whose climbs have more holds scores higher, and MoonBoard climbs have no feet.
+
+| Layout | Training climbs | Transformer, validation | Transformer, test | `body23_c32`, validation | `body23_c32`, test |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Kilter Original | 303,547 | 36.95 | 36.81 | 36.74 | 36.61 |
+| Tension Board 1 | 70,578 | 29.48 | 29.14 | 29.33 | 28.96 |
+| Tension Board 2 Mirror | 53,027 | 33.44 | 32.66 | 33.28 | 32.46 |
+| Tension Board 2 Spray | 37,746 | 32.51 | 32.72 | 32.34 | 32.52 |
+| MoonBoard 2016 | 67,194 | 17.85 | 17.96 | 17.82 | 17.93 |
+| MoonBoard 2024 | 26,136 | 21.97 | 21.91 | 21.95 | 21.83 |
+| MoonBoard Masters 2017 | 57,700 | 19.78 | 19.80 | 19.71 | 19.75 |
+| MoonBoard Masters 2019 | 43,100 | 20.35 | 20.11 | 20.30 | 20.04 |
+
+The convolution helps on every layout: 0.15 to 0.20 on Tension, where holds sit on the same 4-inch
+grid as Kilter's, and 0.02 to 0.08 on MoonBoard, whose holds are only placed to the nearest cell.
+There is no single-board model for Tension or MoonBoard, so these rows do not say whether sharing
+helped those boards.
+
+**Cost.** The other boards' holds add 475,464 parameters (17%), almost all hold embeddings:
+3,331,836 for the transformer and 3,424,284 with the convolution. An epoch is 2.2 times the rows, so
+training takes about twice as long: 105 minutes per transformer seed and 150 to 190 per
+convolution seed, four runs sharing an RTX A4500. The website could not serve these models as they
+are: `web/` serves the Kilter-only transformer.
+
+**Caveats.** One recipe, untuned for the larger data: a wider model may now pay. The checkpoint is
+chosen on Kilter alone. MoonBoard's grid is approximate in the convolution. The new boards' split is
+by climb only, as Kilter's historical split is; the family split was not used here.
 
 ## Hold representations
 
