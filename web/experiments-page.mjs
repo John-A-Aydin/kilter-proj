@@ -84,12 +84,16 @@ export const GRADING_METHODS = [
   // likelihood, and its hidden state plus the convolution's own view of the climb.
   ['conv_bayes', 'Transformer + convolution, Bayes over grades', 'conv_grading'],
   ['conv_board_mlp', 'Transformer + convolution, MLP head + board read', 'conv_grading'],
+  // The same model trained on Kilter, Tension and MoonBoard climbs (experiments/multiboard.py), on Kilter.
+  ['mbconv_bayes', 'Convolution, every board, Bayes over grades', 'conv_grading'],
+  ['mbconv_board_mlp', 'Convolution, every board, MLP head + board read', 'conv_grading'],
   // Trained for grading by their own scripts: trees, a CNN on the board image, an encoder from scratch,
   // and the generator fine-tuned.
   ['lightgbm', 'LightGBM, bag of holds + geometry'], ['cnn', 'CNN on the board image (Heijari 2026)'], ['bert', 'BERT-style encoder, trained for grading'],
   ['finetuned', 'null_rule_16, fine-tuned for grading'],
   // The transformer with convolutions, fine-tuned the same way (experiments/conv_finetune_grader.py).
   ['conv_finetuned', 'Transformer + convolution, fine-tuned for grading', 'conv_grading'],
+  ['mbconv_finetuned', 'Convolution, every board, fine-tuned for grading', 'conv_grading'],
 ];
 
 // Short names for the method buttons.
@@ -97,6 +101,7 @@ const GRADING_SHORT = { mean_at_angle: 'Mean at angle', bag_linear: 'Bag, ridge'
   bag_mlp: 'Bag, MLP', model_linear: 'Model, ridge', bayes: 'Model, Bayes', model_mlp: 'Model, MLP',
   lstm_linear: 'LSTM, ridge', lstm_bayes: 'LSTM, Bayes', lstm_mlp: 'LSTM, MLP',
   conv_bayes: 'Conv, Bayes', conv_board_mlp: 'Conv, MLP + board',
+  mbconv_bayes: 'All boards, Bayes', mbconv_board_mlp: 'All boards, MLP + board', mbconv_finetuned: 'All boards, fine-tuned',
   lightgbm: 'LightGBM', cnn: 'CNN', bert: 'BERT', finetuned: 'Fine-tuned', conv_finetuned: 'Conv, fine-tuned' };
 
 // Predicted against true grade for every grading method and test subset, from each method's
@@ -324,7 +329,8 @@ export async function attentionData(root = repo) {
 const PROBE_REPRESENTATIONS = ['position', 'usage', 'identity', 'hold_vector', 'context'];
 // The models whose hold representations were probed: key, results folder, and name.
 export const PROBE_MODELS = [['transformer', 'hold_label_probes', 'Transformer'], ['lstm', 'hold_label_probes_lstm', 'LSTM'],
-  ['conv', 'hold_label_probes_conv', 'Transformer + convolution']];
+  ['conv', 'hold_label_probes_conv', 'Transformer + convolution'],
+  ['multiboard_conv', 'hold_label_probes_multiboard_conv', 'Convolution, every board']];
 
 // One record per hold for the probe figures: its outline on the board, labels and training uses
 // (the same for every model), and for each model its position in the hold-vector projection and

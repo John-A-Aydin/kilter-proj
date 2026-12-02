@@ -3,7 +3,7 @@
    categorical steps for that dark surface; slopers also carry a white dot, so type never rests on
    color alone. */
 .probe-figure{--probe-ink:#28312a;--probe-ink-2:#4b5545;--probe-muted:#71786f;--probe-grid:#e9eae2;--probe-axis:#c3c2b7;
-  --probe-learned:#5b7f2a;--probe-learned-2:#9cbc6a;--probe-lstm:#c27a1c;--probe-conv:#7353ba;--probe-embedding:#2e7d86;--probe-control:#a5aa9c;--probe-control-2:#cfd2c7;--probe-cell:#f0f1ea;
+  --probe-learned:#5b7f2a;--probe-learned-2:#9cbc6a;--probe-lstm:#c27a1c;--probe-conv:#7353ba;--probe-multiboard:#c2407a;--probe-embedding:#2e7d86;--probe-control:#a5aa9c;--probe-control-2:#cfd2c7;--probe-cell:#f0f1ea;
   --probe-board:#232b25;--probe-board-line:#3a433a;--probe-board-ink:#dfe6d6;--probe-board-muted:#94a08d;--probe-idle:#4d574c;
   --probe-neg:#b8543a;--probe-edge:#3987e5;--probe-jug:#d95926;--probe-pinch:#199e70;--probe-sloper:#9085e9;--probe-foot:#7f8a7c;--probe-critical:#e5484d}
 .probe-figure figcaption{margin-bottom:14px}

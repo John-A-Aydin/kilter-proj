@@ -1,0 +1,85 @@
+{
+  "chosen": {
+    "ascent_weighting": "none",
+    "backbone_learning_rate": 0.0001,
+    "batch_size": 512,
+    "ema_decay": 0.999,
+    "epochs": 10,
+    "grad_clip": 1.0,
+    "label_sigma": 0.75,
+    "learning_rate": 0.001,
+    "loss": "ce",
+    "min_lr_ratio": 0.02,
+    "name": "ce_wd_0.05",
+    "probe_epochs": 0,
+    "warmup_fraction": 0.05,
+    "weight_decay": 0.05
+  },
+  "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+  "description": "multiboard_conv (experiments/multiboard.py, on the Kilter board) fine-tuned end to end for grading, with finetune_grader.py's chosen recipe and the convolution's board read in the head",
+  "generator": "multiboard_conv",
+  "generator_runs": {
+    "42": "runs/multiboard/multiboard_conv_nostop_s42_24d1c5082029f29f",
+    "43": "runs/multiboard/multiboard_conv_nostop_s43_5943d041ab5edaed",
+    "44": "runs/multiboard/multiboard_conv_nostop_s44_f8f94cc7d920112e"
+  },
+  "runs": [
+    {
+      "best_epoch": 8,
+      "minutes": 5.09,
+      "parameters": 3317351,
+      "run": "runs/multiboard_finetune_grader/multiboard_conv_s42_d294ea227cf44b28",
+      "run_id": "d294ea227cf44b28",
+      "seed": 42,
+      "validation": {
+        "mae": 0.9172774413842523,
+        "mse": 1.5865611795025858,
+        "rmse": 1.259587702187738,
+        "within_one_grade": 0.651452527161077
+      }
+    },
+    {
+      "best_epoch": 8,
+      "minutes": 5.18,
+      "parameters": 3317351,
+      "run": "runs/multiboard_finetune_grader/multiboard_conv_s43_a9a1fb6738d75330",
+      "run_id": "a9a1fb6738d75330",
+      "seed": 43,
+      "validation": {
+        "mae": 0.9155869152542973,
+        "mse": 1.5856641215608087,
+        "rmse": 1.2592315599447184,
+        "within_one_grade": 0.6521020311761927
+      }
+    },
+    {
+      "best_epoch": 7,
+      "minutes": 5.17,
+      "parameters": 3317351,
+      "run": "runs/multiboard_finetune_grader/multiboard_conv_s44_e0ee1887aad714ac",
+      "run_id": "e0ee1887aad714ac",
+      "seed": 44,
+      "validation": {
+        "mae": 0.9188870640192665,
+        "mse": 1.5937108670428999,
+        "rmse": 1.2624226182395892,
+        "within_one_grade": 0.651452527161077
+      }
+    }
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "selection": "the epoch with the lowest validation MSE; the recipe is finetune_grader.py's choice, not re-swept",
+  "test_note": "Test scores are computed by conv_grading.py from test_predictions.npz, with every other method.",
+  "test_rows": 16897,
+  "test_rows_sha256": "9b5bfde43bb5ff1df1380e6c9ce2fac4433a2d1bd577ae297d3ea81125225544",
+  "validation_mean": {
+    "mae": 0.9172504735526054,
+    "mse": 1.588645389368765,
+    "rmse": 1.2604139601240152,
+    "within_one_grade": 0.651669028499449
+  }
+}

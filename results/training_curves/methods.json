@@ -115,6 +115,58 @@
       ]
     },
     {
+      "key": "multiboard",
+      "short": "Every board",
+      "label": "Transformer trained on every board",
+      "group": "generator",
+      "note": "experiments/multiboard.py, 16 epochs. Training loss is over Kilter, Tension and MoonBoard climbs, so it is lower than a Kilter-only model's; validation is Kilter's.",
+      "panels": [
+        {
+          "key": "loss",
+          "title": "Loss",
+          "unit": "nats per hold, with the decoding rules",
+          "x_label": "Epoch",
+          "digits": 3,
+          "series": [
+            {
+              "key": "train",
+              "name": "Training"
+            },
+            {
+              "key": "validation",
+              "name": "Validation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "multiboard_conv",
+      "short": "Conv, every board",
+      "label": "Transformer + convolution trained on every board",
+      "group": "generator",
+      "note": "experiments/multiboard.py --conv, 16 epochs; the model the website serves. Training loss is over every board's climbs; validation is Kilter's.",
+      "panels": [
+        {
+          "key": "loss",
+          "title": "Loss",
+          "unit": "nats per hold, with the decoding rules",
+          "x_label": "Epoch",
+          "digits": 3,
+          "series": [
+            {
+              "key": "train",
+              "name": "Training"
+            },
+            {
+              "key": "validation",
+              "name": "Validation"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "key": "conv_finetuned",
       "short": "Conv, fine-tuned",
       "label": "Transformer + convolution fine-tuned for grading",
@@ -155,6 +207,41 @@
       "label": "Control fine-tuned for grading",
       "group": "grader",
       "note": "The same recipe on the convolution experiment's control.",
+      "panels": [
+        {
+          "key": "train",
+          "title": "Training loss",
+          "unit": "cross-entropy over grades, nats",
+          "x_label": "Epoch",
+          "digits": 3,
+          "series": [
+            {
+              "key": "train",
+              "name": "Training"
+            }
+          ]
+        },
+        {
+          "key": "rmse",
+          "title": "Validation RMSE, with averaged (EMA) weights",
+          "unit": "grades",
+          "x_label": "Epoch",
+          "digits": 3,
+          "series": [
+            {
+              "key": "validation",
+              "name": "Validation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "multiboard_conv_finetuned",
+      "short": "Conv, every board, fine-tuned",
+      "label": "Transformer + convolution trained on every board, fine-tuned for grading",
+      "group": "grader",
+      "note": "experiments/multiboard_finetune_grader.py: the same recipe, on Kilter climbs.",
       "panels": [
         {
           "key": "train",

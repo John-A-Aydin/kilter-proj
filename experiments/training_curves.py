@@ -166,6 +166,17 @@ METHODS = [
      "sources": lambda: {s: r / "metrics.jsonl" for s, r in summary_runs("conv_transformer/control/summary.json", "runs").items()},
      "rows": selection_rows, "panels": GENERATOR_LOSS, "fingerprint": True,
      "note": "null_rule_16's model and recipe, trained by the convolution experiment's loop."},
+    {"key": "multiboard", "short": "Every board", "label": "Transformer trained on every board", "group": "generator",
+     "sources": lambda: {s: r / "metrics.jsonl" for s, r in summary_runs("multiboard/summary_nostop.json", "runs").items()},
+     "rows": selection_rows, "panels": GENERATOR_LOSS, "fingerprint": True,
+     "note": "experiments/multiboard.py, 16 epochs. Training loss is over Kilter, Tension and MoonBoard climbs, "
+             "so it is lower than a Kilter-only model's; validation is Kilter's."},
+    {"key": "multiboard_conv", "short": "Conv, every board", "label": "Transformer + convolution trained on every board",
+     "group": "generator",
+     "sources": lambda: {s: r / "metrics.jsonl" for s, r in summary_runs("multiboard/summary_conv_nostop.json", "runs").items()},
+     "rows": selection_rows, "panels": GENERATOR_LOSS, "fingerprint": True,
+     "note": "experiments/multiboard.py --conv, 16 epochs; the model the website serves. Training loss is over every "
+             "board's climbs; validation is Kilter's."},
     {"key": "lstm", "short": "LSTM", "label": "LSTM generator", "group": "generator",
      "sources": lambda: {s: r / "metrics.jsonl" for s, r in summary_runs("lstm_generator/summary.json", "runs").items()},
      "rows": selection_rows, "panels": GENERATOR_LOSS, "fingerprint": True,
@@ -198,6 +209,12 @@ METHODS = [
      "sources": lambda: {s: r / "metrics.jsonl" for s, r in
                          summary_runs("conv_finetune_grader/control/summary.json", "runs").items()},
      "rows": grader_rows, "panels": GRADER_PANELS, "note": "The same recipe on the convolution experiment's control."},
+    {"key": "multiboard_conv_finetuned", "short": "Conv, every board, fine-tuned",
+     "label": "Transformer + convolution trained on every board, fine-tuned for grading", "group": "grader",
+     "sources": lambda: {s: r / "metrics.jsonl" for s, r in
+                         summary_runs("conv_finetune_grader/multiboard/summary.json", "runs").items()},
+     "rows": grader_rows, "panels": GRADER_PANELS,
+     "note": "experiments/multiboard_finetune_grader.py: the same recipe, on Kilter climbs."},
     {"key": "cnn", "short": "CNN", "label": "CNN on the board image (Heijari 2026)", "group": "grader",
      "sources": lambda: {s: r / "metrics.jsonl" for s, r in summary_runs("cnn_grader/summary.json", "runs").items()},
      "rows": cnn_rows,

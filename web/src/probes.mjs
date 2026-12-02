@@ -20,7 +20,8 @@ const ORDER = ['position', 'usage', 'untrained', 'identity', 'hold_vector', 'con
 // Position and usage counts come from the board and the climbs alone, so they are the same for every model.
 const SHARED = new Set(['position', 'usage']);
 const BOARD_REPRESENTATIONS = ['position', 'usage', 'identity', 'hold_vector', 'context'];
-const MODEL_COLORS = { transformer: 'var(--probe-learned)', lstm: 'var(--probe-lstm)', conv: 'var(--probe-conv)' };
+const MODEL_COLORS = { transformer: 'var(--probe-learned)', lstm: 'var(--probe-lstm)', conv: 'var(--probe-conv)',
+  multiboard_conv: 'var(--probe-multiboard)' };
 const typeColor = type => `var(--probe-${type})`;
 
 export const percent = (value, digits = 0) => `${(value * 100).toFixed(digits)}%`;
@@ -134,7 +135,7 @@ function scores(figure, data) {
   const nulls = modelOrder.map(key => models[key].mean.null);
   const highest = field => Math.max(...nulls.map(n => n[field]));
   caption(figure, 'Probe scores on held-out holds',
-    'Bars are the mean of seeds 42, 43 and 44 and dots are the seeds. Position and usage counts do not depend on the model. '
+    'Bars are the mean of seeds 42, 43 and 44 and dots are the seeds. Position and usage counts do not depend on the model, except that the every-board model measures position in its own units (its position bar: 43% of five types). '
     + 'The shuffled-label line is the highest of the models’ 95th percentiles.');
   const controls = html('div', { class: 'probe-controls' });
   controls.append(segmented('Type score', [['balanced_accuracy', 'Balanced accuracy'], ['macro_f1', 'Macro-F1']], state.metric,

@@ -17,6 +17,7 @@ repository root.
 | [`conv_finetune_grader.py`](conv_finetune_grader.py) | Fine-tuned end to end for grading, does the convolution model still grade better than the same transformer without it? | [`results/conv_finetune_grader/`](../results/conv_finetune_grader/) |
 | [`conv_grading.py`](conv_grading.py) | Does the convolution model grade climbs better than the same transformer without it? | [`results/conv_grading/`](../results/conv_grading/) |
 | [`multiboard.py`](multiboard.py) | Does training on Tension and MoonBoard climbs too make a better Kilter generator, with and without the convolution? | [`results/multiboard/`](../results/multiboard/) |
+| [`multiboard_finetune_grader.py`](multiboard_finetune_grader.py) | Fine-tuned end to end for grading, does the multi-board convolution model grade Kilter climbs better than the Kilter-only one? | [`results/conv_finetune_grader/multiboard/`](../results/conv_finetune_grader/multiboard/) |
 | [`generation_baselines.py`](generation_baselines.py) | How do these baselines compare with the transformer, scored by the same code? | [`results/generation_baselines/`](../results/generation_baselines/) |
 | [`hold_embeddings.py`](hold_embeddings.py) | What does the chosen model learn about holds in each role? | [`results/hold_embeddings/`](../results/hold_embeddings/) |
 | [`tag_conditioning.py`](tag_conditioning.py) | Does conditioning on style tags from climb names and descriptions help the model, and does turning a tag on change what it sets? | [`results/tag_conditioning/`](../results/tag_conditioning/) |
@@ -554,12 +555,13 @@ climb-bootstrap interval and Holm-adjusted permutation p-value:
 
 | Read | Control | `body23_c32` | Difference | p (Holm) |
 | --- | ---: | ---: | ---: | ---: |
-| Ridge on the hidden state | 1.362 | 1.351 | -0.011 [-0.017, -0.004] | 0.009 |
-| MLP on the hidden state | 1.307 | 1.298 | -0.009 [-0.015, -0.003] | 0.023 |
-| Bayes, from the likelihood | 1.354 | 1.334 | -0.020 [-0.029, -0.012] | 0.0002 |
-| MLP on the hidden state and the board read | | **1.292** | -0.014 [-0.020, -0.008] | 0.0002 |
+| Ridge on the hidden state | 1.362 | 1.351 | -0.011 [-0.017, -0.004] | 0.011 |
+| MLP on the hidden state | 1.307 | 1.298 | -0.009 [-0.015, -0.003] | 0.027 |
+| Bayes, from the likelihood | 1.354 | 1.334 | -0.020 [-0.029, -0.012] | 0.0003 |
+| MLP on the hidden state and the board read | | **1.292** | -0.014 [-0.020, -0.008] | 0.0003 |
 
-Every read improves on every seed. `conv_board_mlp` is the best frozen-generator grader so far:
+Every read improves on every seed. `conv_board_mlp` was the best frozen-generator grader until the
+[multi-board model](#hold-labels-and-grading-with-the-multi-board-model):
 level with LightGBM (1.295, p = 1.0), better than the CNN (1.318), and behind the graders trained
 for grading, BERT (1.265) and the fine-tuned generator (1.252). The gains are about 1% of the error,
 and on climbs with more than 25 ascents none of the differences from the control is significant.
@@ -570,7 +572,7 @@ grader and its MLP with the board read.
 .venv/bin/python experiments/conv_finetune_grader.py   # then conv_grading.py again
 ```
 
-**Fine-tuned end to end, it is the best grader here.**
+**Fine-tuned end to end, it was the best grader here** until the [multi-board model](#hold-labels-and-grading-with-the-multi-board-model).
 [`conv_finetune_grader.py`](conv_finetune_grader.py) fine-tunes `body23_c32` and the control with
 [`finetune_grader.py`](finetune_grader.py)'s chosen recipe, unchanged (`ce_wd_0.05`: a distribution
 over grades, 10 epochs, the generator at a tenth of the head's learning rate). That script's sweep
@@ -578,13 +580,13 @@ of 11 configurations moved validation MSE by at most 2%, so there is no new swee
 selection and prediction code ([`graders.py`](graders.py)) is imported unchanged. The head reads
 what `finetuned`'s head reads, plus the board read for `body23_c32`, so gradients reach the
 convolution too. Test RMSE in grades, mean over seeds, with the same tests (p-values Holm-adjusted
-over all 17 comparisons):
+over all 23 comparisons, which include the multi-board model's):
 
 | Grader | Test RMSE | Seeds | Difference from `conv_finetuned` | p (Holm) |
 | --- | ---: | --- | ---: | ---: |
 | **`body23_c32`, fine-tuned (`conv_finetuned`)** | **1.246** | 1.246, 1.249, 1.242 | | |
-| Control, fine-tuned (`control_finetuned`) | 1.251 | 1.254, 1.249, 1.250 | -0.005 [-0.010, -0.001] | 0.032 |
-| `null_rule_16`, fine-tuned (`finetuned`) | 1.252 | 1.252, 1.252, 1.251 | -0.006 [-0.010, -0.002] | 0.021 |
+| Control, fine-tuned (`control_finetuned`) | 1.251 | 1.254, 1.249, 1.250 | -0.005 [-0.010, -0.001] | 0.043 |
+| `null_rule_16`, fine-tuned (`finetuned`) | 1.252 | 1.252, 1.252, 1.251 | -0.006 [-0.010, -0.002] | 0.025 |
 | BERT-style encoder, trained for grading | 1.265 | | -0.019 [-0.027, -0.012] | 0.0002 |
 | `body23_c32`, frozen, MLP with the board read | 1.292 | | -0.047 [-0.056, -0.036] | 0.0002 |
 
@@ -592,7 +594,7 @@ The control fine-tuned reproduces `null_rule_16` fine-tuned (difference 0.001, p
 recipe carries over. Against it, the convolution model is better on seeds 42 and 44 and level on
 seed 43 (+0.0003): fine-tuning closes about two thirds of the frozen lead (0.005 of 0.014), as the
 transformer adapts to grading itself. On climbs with more than 25 ascents it scores 0.993 against
-1.008 for the control and 1.013 for `finetuned` (p = 0.08 and 0.007). It costs more to train:
+1.008 for the control and 1.013 for `finetuned` (p = 0.10 and 0.009). It costs more to train:
 about 16 minutes per seed against 6 for the control, on an RTX A4500 with three runs sharing it.
 
 ## One model for Kilter, Tension and MoonBoard
@@ -688,6 +690,60 @@ are: `web/` serves the Kilter-only transformer.
 **Caveats.** One recipe, untuned for the larger data: a wider model may now pay. The checkpoint is
 chosen on Kilter alone. MoonBoard's grid is approximate in the convolution. The new boards' split is
 by climb only, as Kilter's historical split is; the family split was not used here.
+
+### Hold labels and grading with the multi-board model
+
+```bash
+.venv/bin/python experiments/hold_label_probes.py --model multiboard_conv
+.venv/bin/python experiments/multiboard_finetune_grader.py
+.venv/bin/python experiments/conv_grading.py          # adds the multi-board model to its saved predictions
+```
+
+The same scripts as for the [Kilter-only convolution model](#hold-labels-and-grading-with-the-convolution-model),
+run on `body23_c32` trained on every board, seeds 42-44, read on the Kilter board through the model the
+website serves ([`multiboard_kilter.py`](multiboard_kilter.py): Kilter's tokens, the Kilter layout
+fixed). Each comparison is with the Kilter-only `body23_c32` on the same seeds, so each difference is
+the other boards'. [`multiboard_finetune_grader.py`](multiboard_finetune_grader.py) fine-tunes it with
+`conv_finetune_grader.py`'s recipe, read and code, imported unchanged, and grades Kilter climbs only.
+
+**Hold labels: about the same, with a better context read.** Mean over seeds ± standard deviation:
+
+| Representation | `body23_c32`, Kilter only | `body23_c32`, every board |
+| --- | ---: | ---: |
+| Type, balanced accuracy: `identity` | **0.800 ± 0.008** | 0.792 ± 0.021 |
+| Type: `hold_vector` | **0.850 ± 0.012** | 0.835 ± 0.017 |
+| Type: `context` | 0.703 ± 0.006 | **0.740 ± 0.006** |
+| Hand type: `hold_vector` | **0.816 ± 0.002** | 0.803 ± 0.024 |
+| Grip error, degrees: `identity` | 22.3 ± 0.8 | **21.6 ± 2.9** |
+| Grip: `hold_vector` | 25.0 ± 0.9 | **22.2 ± 3.9** |
+| Grip: `context` | **23.2 ± 0.6** | 24.6 ± 2.4 |
+
+Only the type read from `context` moves clearly: every seed of the multi-board model (0.735 to
+0.747) beats every seed of the Kilter-only one (0.698 to 0.709). The embedding reads differ by less
+than the spread between seeds, which is wider for the multi-board model, and grip goes either way.
+The `position` and untrained controls differ (type 0.43 and 0.27, against 0.37 and 0.21) because the
+multi-board model's position features are in inches over 200, the unit shared by every board, not
+the Kilter-only models' units; the `usage` control is the same.
+
+**Grading: better frozen, level fine-tuned.** Test RMSE in grades, mean over seeds; differences are
+against the Kilter-only `body23_c32` read the same way, with a 95% climb-bootstrap interval and
+Holm-adjusted permutation p-value over all 23 comparisons:
+
+| Read | Kilter only | Every board | Difference | p (Holm) |
+| --- | ---: | ---: | ---: | ---: |
+| MLP on the hidden state | 1.298 | 1.287 | -0.010 [-0.017, -0.003] | 0.020 |
+| Bayes, from the likelihood | 1.334 | 1.319 | -0.015 [-0.023, -0.007] | 0.0015 |
+| MLP on the hidden state and the board read | 1.292 | 1.282 | -0.010 [-0.015, -0.005] | 0.0011 |
+| Fine-tuned end to end | 1.246 | **1.242** | -0.004 [-0.008, 0.001] | 0.34 |
+
+Frozen, every read improves on every seed, by about as much again as the convolution added
+(0.009 to 0.020). The board read with an MLP (1.282) is now the best frozen-generator grader, ahead
+of LightGBM (1.295). Fine-tuned, the multi-board model is the best grader here, 0.023 better than
+BERT (p = 0.0002), but its lead over the Kilter-only model is within noise: -0.003 and -0.008 on
+seeds 42 and 43, level on seed 44, and validation RMSE is the same for both (1.260). Fine-tuning
+again closes most of the frozen gap, as the transformer adapts to grading itself. On climbs with
+more than 25 ascents only the Bayes grader still differs (-0.032, p = 0.03); fine-tuned, both score
+0.993. Fine-tuning took about 5 minutes per seed, sharing the GPU with the probes.
 
 ## Hold representations
 
@@ -1207,7 +1263,9 @@ RMSE (root mean squared error) and MAE (mean absolute error) are in grades; each
 over three seeds of that seed's value. RMSE weighs large misses more heavily than MAE. The
 transformer with convolutions comes from [`conv_grading.py`](conv_grading.py) on the same test
 rows; its comparisons and tests are in
-[Hold labels and grading with the convolution model](#hold-labels-and-grading-with-the-convolution-model).
+[Hold labels and grading with the convolution model](#hold-labels-and-grading-with-the-convolution-model),
+and the same model trained on every board's in
+[Hold labels and grading with the multi-board model](#hold-labels-and-grading-with-the-multi-board-model).
 
 **RMSE** (grades, lower is better)
 
@@ -1222,14 +1280,17 @@ rows; its comparisons and tests are in
 | `null_rule_16`, ridge | 1.36 | 1.23 | 1.21 | 1.18 |
 | `null_rule_16`, Bayes over grades, no head | 1.35 | 1.19 | 1.18 | 1.14 |
 | Transformer + convolution (`body23_c32`), Bayes over grades, no head | 1.33 | 1.17 | 1.16 | 1.13 |
+| Convolution, every board, Bayes over grades, no head | 1.32 | 1.15 | 1.14 | 1.10 |
 | CNN on the board image (Heijari 2026), trained for grading | 1.32 | 1.13 | 1.10 | 1.06 |
 | LSTM generator, MLP head | 1.31 | 1.14 | 1.10 | 1.07 |
 | `null_rule_16`, MLP head | 1.30 | 1.12 | 1.10 | 1.05 |
 | LightGBM, bag of holds + geometry | 1.29 | 1.11 | 1.08 | 1.05 |
 | Transformer + convolution, MLP head + board read | 1.29 | 1.11 | 1.08 | 1.03 |
+| Convolution, every board, MLP head + board read | 1.28 | 1.10 | 1.07 | 1.02 |
 | BERT-style encoder, trained for grading | 1.26 | 1.13 | 1.11 | 1.07 |
 | `null_rule_16`, fine-tuned for grading | 1.25 | 1.08 | 1.05 | 1.01 |
-| **Transformer + convolution, fine-tuned for grading** | **1.25** | **1.07** | **1.04** | **0.99** |
+| Transformer + convolution, fine-tuned for grading | 1.25 | 1.07 | 1.04 | **0.99** |
+| **Convolution, every board, fine-tuned for grading** | **1.24** | **1.06** | **1.03** | **0.99** |
 
 **MAE** (grades, lower is better)
 
@@ -1244,14 +1305,17 @@ rows; its comparisons and tests are in
 | `null_rule_16`, ridge | 1.02 | 0.96 | 0.95 | 0.93 | 58.9% |
 | `null_rule_16`, Bayes over grades, no head | 1.00 | 0.93 | 0.93 | 0.91 | 60.4% |
 | Transformer + convolution (`body23_c32`), Bayes over grades, no head | 0.99 | 0.92 | 0.91 | 0.90 | 61.2% |
+| Convolution, every board, Bayes over grades, no head | 0.97 | 0.90 | 0.89 | 0.88 | 62.2% |
 | CNN on the board image (Heijari 2026), trained for grading | 0.97 | 0.87 | 0.85 | 0.83 | 62.2% |
 | LSTM generator, MLP head | 0.97 | 0.88 | 0.86 | 0.85 | 62.2% |
 | `null_rule_16`, MLP head | 0.96 | 0.87 | 0.85 | 0.82 | 62.4% |
 | LightGBM, bag of holds + geometry | 0.95 | 0.85 | 0.83 | 0.82 | 62.6% |
 | Transformer + convolution, MLP head + board read | 0.95 | 0.86 | 0.84 | 0.81 | 63.1% |
+| Convolution, every board, MLP head + board read | 0.94 | 0.85 | 0.83 | 0.81 | 63.4% |
 | BERT-style encoder, trained for grading | 0.93 | 0.89 | 0.88 | 0.87 | 63.4% |
 | `null_rule_16`, fine-tuned for grading | 0.92 | 0.84 | 0.83 | 0.82 | 65.0% |
-| **Transformer + convolution, fine-tuned for grading** | **0.91** | **0.83** | **0.82** | **0.80** | **65.4%** |
+| Transformer + convolution, fine-tuned for grading | **0.91** | **0.83** | **0.82** | **0.80** | 65.4% |
+| **Convolution, every board, fine-tuned for grading** | **0.91** | **0.83** | **0.82** | 0.81 | **65.5%** |
 
 The heatmap shows each method's predictions against the true grade, with predictions
 rounded to the nearest grade. Each row is one true grade, and its cells show where that
@@ -1590,7 +1654,9 @@ model begins to fit the training rows more closely.
 
 The transformer and the convolution model both cross over at about epoch 10 and keep improving on
 training afterwards while validation flattens: the best epochs (12 to 15) come just before
-validation turns back up. The LSTM, GenClimb, XGBoost, BERT, `null_rule_16` fine-tuned and the CNN
+validation turns back up. The models trained on every board are drawn too; their training loss
+averages over Kilter, Tension and MoonBoard climbs, so it sits below a Kilter-only model's, while
+validation is Kilter's. The LSTM, GenClimb, XGBoost, BERT, `null_rule_16` fine-tuned and the CNN
 are not drawn yet: their per-epoch logs are only in `runs/` on the machine that trained them, and
 running the script there adds them. LightGBM logs no per-round history, and the frozen grade heads
 and hold-label probes are not trained by epochs, so they have no curves.
