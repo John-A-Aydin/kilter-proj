@@ -1,0 +1,345 @@
+{
+  "description": "Do the three seeds of a model do better together than one at a time? For generation and for grading.",
+  "generation": {
+    "body23_c32": {
+      "description": "body23_c32 trained on Kilter (experiments/conv_transformer.py)",
+      "runs": {
+        "42": "runs/conv_transformer/body23_c32_s42_26a5d64e13553150",
+        "43": "runs/conv_transformer/body23_c32_s43_aa70800ad4f57a3d",
+        "44": "runs/conv_transformer/body23_c32_s44_c27a67d8d67a4f93"
+      },
+      "test": {
+        "ensemble": {
+          "scratch": 43.910592848276636,
+          "selection_nll_rules": 36.39669136691462,
+          "starts": 36.83060500090832,
+          "starts_feet": 28.448876251558893
+        },
+        "gain": 0.3815018630722733,
+        "mean_of_seeds": 36.77819322998689,
+        "seeds": {
+          "42": {
+            "scratch": 44.296278495763744,
+            "selection_nll_rules": 36.77882838222397,
+            "starts": 37.262964519910035,
+            "starts_feet": 28.77724213099814
+          },
+          "43": {
+            "scratch": 44.27793190714494,
+            "selection_nll_rules": 36.74924820366056,
+            "starts": 37.203354666809744,
+            "starts_feet": 28.766458037026982
+          },
+          "44": {
+            "scratch": 44.379487236272645,
+            "selection_nll_rules": 36.80650310407615,
+            "starts": 37.240660822348474,
+            "starts_feet": 28.799361253607348
+          }
+        }
+      },
+      "validation": {
+        "ensemble": {
+          "scratch": 44.02700365991822,
+          "selection_nll_rules": 36.51919238042914,
+          "starts": 36.97293686179773,
+          "starts_feet": 28.557636619571475
+        },
+        "gain": 0.38318968352285765,
+        "mean_of_seeds": 36.902382063952,
+        "seeds": {
+          "42": {
+            "scratch": 44.40523568334926,
+            "selection_nll_rules": 36.90380948030222,
+            "starts": 37.40491462170543,
+            "starts_feet": 28.901278135851975
+          },
+          "43": {
+            "scratch": 44.40530340728976,
+            "selection_nll_rules": 36.88247652313612,
+            "starts": 37.35518302070571,
+            "starts_feet": 28.886943141412893
+          },
+          "44": {
+            "scratch": 44.493685182220936,
+            "selection_nll_rules": 36.92086018841767,
+            "starts": 37.377695082717196,
+            "starts_feet": 28.891200300314882
+          }
+        }
+      }
+    },
+    "multiboard_conv": {
+      "description": "body23_c32 trained on every board, on the Kilter board (experiments/multiboard.py)",
+      "runs": {
+        "42": "runs/multiboard/multiboard_conv_nostop_s42_24d1c5082029f29f",
+        "43": "runs/multiboard/multiboard_conv_nostop_s43_5943d041ab5edaed",
+        "44": "runs/multiboard/multiboard_conv_nostop_s44_f8f94cc7d920112e"
+      },
+      "test": {
+        "ensemble": {
+          "scratch": 43.78242099669626,
+          "selection_nll_rules": 36.27806881200244,
+          "starts": 36.70670915303262,
+          "starts_feet": 28.34507628627844
+        },
+        "gain": 0.3275244812547271,
+        "mean_of_seeds": 36.605593293257165,
+        "seeds": {
+          "42": {
+            "scratch": 44.12539586475095,
+            "selection_nll_rules": 36.59153453078654,
+            "starts": 37.030870339641446,
+            "starts_feet": 28.618337387967237
+          },
+          "43": {
+            "scratch": 44.13907395474775,
+            "selection_nll_rules": 36.63236101310841,
+            "starts": 37.106794187188285,
+            "starts_feet": 28.6512148973892
+          },
+          "44": {
+            "scratch": 44.127638209703555,
+            "selection_nll_rules": 36.59288433587657,
+            "starts": 37.02783796449607,
+            "starts_feet": 28.623176833430062
+          }
+        }
+      },
+      "validation": {
+        "ensemble": {
+          "scratch": 43.914448986314746,
+          "selection_nll_rules": 36.41260145713243,
+          "starts": 36.865609408213274,
+          "starts_feet": 28.457745976869262
+        },
+        "gain": 0.3295944711201315,
+        "mean_of_seeds": 36.74219592825256,
+        "seeds": {
+          "42": {
+            "scratch": 44.24056213263582,
+            "selection_nll_rules": 36.716141460636734,
+            "starts": 37.176901145650355,
+            "starts_feet": 28.73096110362403
+          },
+          "43": {
+            "scratch": 44.28806340609962,
+            "selection_nll_rules": 36.78336477302187,
+            "starts": 37.277267261445665,
+            "starts_feet": 28.784763651520336
+          },
+          "44": {
+            "scratch": 44.26656907000066,
+            "selection_nll_rules": 36.72708155109908,
+            "starts": 37.198349301748586,
+            "starts_feet": 28.716326281547996
+          }
+        }
+      }
+    }
+  },
+  "generation_rule": "per-step mean of the seeds' next-token probabilities, each with the decoding rules; nats per climb, real grades, mean over the three given-hold modes",
+  "grading": {
+    "control_finetuned": {
+      "runs": {
+        "42": "runs/conv_finetune_grader/transformer_s42_e6fc3bdf7a8dd5f2",
+        "43": "runs/conv_finetune_grader/transformer_s43_b8f552114faa944a",
+        "44": "runs/conv_finetune_grader/transformer_s44_fd11d499f6a55ea6"
+      },
+      "test": {
+        "ensemble": {
+          "mae": 0.908683189930621,
+          "rmse": 1.2424481617771668,
+          "within_one_grade": 0.654258152334734
+        },
+        "mean_of_seeds": {
+          "mae": 0.9156895522654712,
+          "rmse": 1.2510472894736087,
+          "within_one_grade": 0.6483399420015388
+        },
+        "seeds": {
+          "42": {
+            "mae": 0.9181729164050586,
+            "rmse": 1.25422735425777,
+            "within_one_grade": 0.6464461146949163
+          },
+          "43": {
+            "mae": 0.9150743051228414,
+            "rmse": 1.2487728327342043,
+            "within_one_grade": 0.6494644019648458
+          },
+          "44": {
+            "mae": 0.9138214352685136,
+            "rmse": 1.2501416814288517,
+            "within_one_grade": 0.6491093093448541
+          }
+        }
+      },
+      "validation": {
+        "ensemble": {
+          "mae": 0.9177795267229689,
+          "rmse": 1.2576584541501254,
+          "within_one_grade": 0.6519839395370808
+        },
+        "mean_of_seeds": {
+          "mae": 0.9247239553543353,
+          "rmse": 1.2661848178129766,
+          "within_one_grade": 0.6485199181231301
+        },
+        "seeds": {
+          "42": {
+            "mae": 0.9253188495541385,
+            "rmse": 1.2662594811784655,
+            "within_one_grade": 0.64920878601795
+          },
+          "43": {
+            "mae": 0.9240149862423758,
+            "rmse": 1.2642758382798565,
+            "within_one_grade": 0.6460203117619272
+          },
+          "44": {
+            "mae": 0.9248380302664915,
+            "rmse": 1.2680191339806077,
+            "within_one_grade": 0.6503306565895135
+          }
+        }
+      }
+    },
+    "conv_finetuned": {
+      "runs": {
+        "42": "runs/conv_finetune_grader/body23_c32_s42_0c69d7b909fcd5b8",
+        "43": "runs/conv_finetune_grader/body23_c32_s43_9567c773e06f1b7c",
+        "44": "runs/conv_finetune_grader/body23_c32_s44_09c58fcc6b256662"
+      },
+      "test": {
+        "ensemble": {
+          "mae": 0.9048648274361574,
+          "rmse": 1.2376433442861106,
+          "within_one_grade": 0.656802982778008
+        },
+        "mean_of_seeds": {
+          "mae": 0.9109706357122938,
+          "rmse": 1.2456852223799537,
+          "within_one_grade": 0.6540016965536288
+        },
+        "seeds": {
+          "42": {
+            "mae": 0.9109803871578765,
+            "rmse": 1.2456140522903127,
+            "within_one_grade": 0.65413978812807
+          },
+          "43": {
+            "mae": 0.9121788175471359,
+            "rmse": 1.2490261917295182,
+            "within_one_grade": 0.6536071491980825
+          },
+          "44": {
+            "mae": 0.9097527024318687,
+            "rmse": 1.2424154231200302,
+            "within_one_grade": 0.654258152334734
+          }
+        }
+      },
+      "validation": {
+        "ensemble": {
+          "mae": 0.9111721492638608,
+          "rmse": 1.2520076099899633,
+          "within_one_grade": 0.6549952763344355
+        },
+        "mean_of_seeds": {
+          "mae": 0.9182144713963022,
+          "rmse": 1.2603988872830088,
+          "within_one_grade": 0.6510785703038892
+        },
+        "seeds": {
+          "42": {
+            "mae": 0.9166758196128388,
+            "rmse": 1.2576419166397839,
+            "within_one_grade": 0.6534010392064242
+          },
+          "43": {
+            "mae": 0.9170904369619188,
+            "rmse": 1.2604435012785575,
+            "within_one_grade": 0.6494449692961738
+          },
+          "44": {
+            "mae": 0.9208771576141489,
+            "rmse": 1.2631112439306849,
+            "within_one_grade": 0.6503897024090695
+          }
+        }
+      }
+    },
+    "mbconv_finetuned": {
+      "runs": {
+        "42": "runs/multiboard_finetune_grader/multiboard_conv_s42_d294ea227cf44b28",
+        "43": "runs/multiboard_finetune_grader/multiboard_conv_s43_a9a1fb6738d75330",
+        "44": "runs/multiboard_finetune_grader/multiboard_conv_s44_e0ee1887aad714ac"
+      },
+      "test": {
+        "ensemble": {
+          "mae": 0.9025078123709018,
+          "rmse": 1.2345487425489534,
+          "within_one_grade": 0.6576907143279872
+        },
+        "mean_of_seeds": {
+          "mae": 0.9080019580739623,
+          "rmse": 1.2420907123566955,
+          "within_one_grade": 0.655126156516936
+        },
+        "seeds": {
+          "42": {
+            "mae": 0.9072244947370202,
+            "rmse": 1.2430857548857328,
+            "within_one_grade": 0.6569213469846719
+          },
+          "43": {
+            "mae": 0.9082732154359026,
+            "rmse": 1.2407016346503341,
+            "within_one_grade": 0.6531928744747588
+          },
+          "44": {
+            "mae": 0.9085081640489638,
+            "rmse": 1.2424847475340197,
+            "within_one_grade": 0.6552642480913772
+          }
+        }
+      },
+      "validation": {
+        "ensemble": {
+          "mae": 0.9119226914482818,
+          "rmse": 1.2527978555583754,
+          "within_one_grade": 0.6563533301842229
+        },
+        "mean_of_seeds": {
+          "mae": 0.9179860978516196,
+          "rmse": 1.2607107918891245,
+          "within_one_grade": 0.651393481341521
+        },
+        "seeds": {
+          "42": {
+            "mae": 0.9176437665950762,
+            "rmse": 1.259755770330939,
+            "within_one_grade": 0.6507439773264053
+          },
+          "43": {
+            "mae": 0.9166064818984053,
+            "rmse": 1.2596633863356632,
+            "within_one_grade": 0.6516887104393009
+          },
+          "44": {
+            "mae": 0.9197080450613768,
+            "rmse": 1.2627132190007713,
+            "within_one_grade": 0.6517477562588568
+          }
+        }
+      }
+    }
+  },
+  "grading_rule": "mean of the seeds' predicted grades; RMSE and MAE in grades",
+  "seeds": [
+    42,
+    43,
+    44
+  ]
+}
