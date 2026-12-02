@@ -1280,17 +1280,17 @@ and the same model trained on every board's in
 | `null_rule_16`, ridge | 1.36 | 1.23 | 1.21 | 1.18 |
 | `null_rule_16`, Bayes over grades, no head | 1.35 | 1.19 | 1.18 | 1.14 |
 | Transformer + convolution (`body23_c32`), Bayes over grades, no head | 1.33 | 1.17 | 1.16 | 1.13 |
-| Convolution, every board, Bayes over grades, no head | 1.32 | 1.15 | 1.14 | 1.10 |
+| Transformer + convolution, trained on every board, Bayes over grades, no head | 1.32 | 1.15 | 1.14 | 1.10 |
 | CNN on the board image (Heijari 2026), trained for grading | 1.32 | 1.13 | 1.10 | 1.06 |
 | LSTM generator, MLP head | 1.31 | 1.14 | 1.10 | 1.07 |
 | `null_rule_16`, MLP head | 1.30 | 1.12 | 1.10 | 1.05 |
 | LightGBM, bag of holds + geometry | 1.29 | 1.11 | 1.08 | 1.05 |
 | Transformer + convolution, MLP head + board read | 1.29 | 1.11 | 1.08 | 1.03 |
-| Convolution, every board, MLP head + board read | 1.28 | 1.10 | 1.07 | 1.02 |
+| Transformer + convolution, trained on every board, MLP head + board read | 1.28 | 1.10 | 1.07 | 1.02 |
 | BERT-style encoder, trained for grading | 1.26 | 1.13 | 1.11 | 1.07 |
 | `null_rule_16`, fine-tuned for grading | 1.25 | 1.08 | 1.05 | 1.01 |
 | Transformer + convolution, fine-tuned for grading | 1.25 | 1.07 | 1.04 | **0.99** |
-| **Convolution, every board, fine-tuned for grading** | **1.24** | **1.06** | **1.03** | **0.99** |
+| **Transformer + convolution, trained on every board, fine-tuned for grading** | **1.24** | **1.06** | **1.03** | **0.99** |
 
 **MAE** (grades, lower is better)
 
@@ -1305,17 +1305,17 @@ and the same model trained on every board's in
 | `null_rule_16`, ridge | 1.02 | 0.96 | 0.95 | 0.93 | 58.9% |
 | `null_rule_16`, Bayes over grades, no head | 1.00 | 0.93 | 0.93 | 0.91 | 60.4% |
 | Transformer + convolution (`body23_c32`), Bayes over grades, no head | 0.99 | 0.92 | 0.91 | 0.90 | 61.2% |
-| Convolution, every board, Bayes over grades, no head | 0.97 | 0.90 | 0.89 | 0.88 | 62.2% |
+| Transformer + convolution, trained on every board, Bayes over grades, no head | 0.97 | 0.90 | 0.89 | 0.88 | 62.2% |
 | CNN on the board image (Heijari 2026), trained for grading | 0.97 | 0.87 | 0.85 | 0.83 | 62.2% |
 | LSTM generator, MLP head | 0.97 | 0.88 | 0.86 | 0.85 | 62.2% |
 | `null_rule_16`, MLP head | 0.96 | 0.87 | 0.85 | 0.82 | 62.4% |
 | LightGBM, bag of holds + geometry | 0.95 | 0.85 | 0.83 | 0.82 | 62.6% |
 | Transformer + convolution, MLP head + board read | 0.95 | 0.86 | 0.84 | 0.81 | 63.1% |
-| Convolution, every board, MLP head + board read | 0.94 | 0.85 | 0.83 | 0.81 | 63.4% |
+| Transformer + convolution, trained on every board, MLP head + board read | 0.94 | 0.85 | 0.83 | 0.81 | 63.4% |
 | BERT-style encoder, trained for grading | 0.93 | 0.89 | 0.88 | 0.87 | 63.4% |
 | `null_rule_16`, fine-tuned for grading | 0.92 | 0.84 | 0.83 | 0.82 | 65.0% |
 | Transformer + convolution, fine-tuned for grading | **0.91** | **0.83** | **0.82** | **0.80** | 65.4% |
-| **Convolution, every board, fine-tuned for grading** | **0.91** | **0.83** | **0.82** | 0.81 | **65.5%** |
+| **Transformer + convolution, trained on every board, fine-tuned for grading** | **0.91** | **0.83** | **0.82** | 0.81 | **65.5%** |
 
 The heatmap shows each method's predictions against the true grade, with predictions
 rounded to the nearest grade. Each row is one true grade, and its cells show where that

@@ -85,15 +85,15 @@ export const GRADING_METHODS = [
   ['conv_bayes', 'Transformer + convolution, Bayes over grades', 'conv_grading'],
   ['conv_board_mlp', 'Transformer + convolution, MLP head + board read', 'conv_grading'],
   // The same model trained on Kilter, Tension and MoonBoard climbs (experiments/multiboard.py), on Kilter.
-  ['mbconv_bayes', 'Convolution, every board, Bayes over grades', 'conv_grading'],
-  ['mbconv_board_mlp', 'Convolution, every board, MLP head + board read', 'conv_grading'],
+  ['mbconv_bayes', 'Transformer + convolution, trained on every board, Bayes over grades', 'conv_grading'],
+  ['mbconv_board_mlp', 'Transformer + convolution, trained on every board, MLP head + board read', 'conv_grading'],
   // Trained for grading by their own scripts: trees, a CNN on the board image, an encoder from scratch,
   // and the generator fine-tuned.
   ['lightgbm', 'LightGBM, bag of holds + geometry'], ['cnn', 'CNN on the board image (Heijari 2026)'], ['bert', 'BERT-style encoder, trained for grading'],
   ['finetuned', 'null_rule_16, fine-tuned for grading'],
   // The transformer with convolutions, fine-tuned the same way (experiments/conv_finetune_grader.py).
   ['conv_finetuned', 'Transformer + convolution, fine-tuned for grading', 'conv_grading'],
-  ['mbconv_finetuned', 'Convolution, every board, fine-tuned for grading', 'conv_grading'],
+  ['mbconv_finetuned', 'Transformer + convolution, trained on every board, fine-tuned for grading', 'conv_grading'],
 ];
 
 // Short names for the method buttons.
@@ -101,7 +101,7 @@ const GRADING_SHORT = { mean_at_angle: 'Mean at angle', bag_linear: 'Bag, ridge'
   bag_mlp: 'Bag, MLP', model_linear: 'Model, ridge', bayes: 'Model, Bayes', model_mlp: 'Model, MLP',
   lstm_linear: 'LSTM, ridge', lstm_bayes: 'LSTM, Bayes', lstm_mlp: 'LSTM, MLP',
   conv_bayes: 'Conv, Bayes', conv_board_mlp: 'Conv, MLP + board',
-  mbconv_bayes: 'All boards, Bayes', mbconv_board_mlp: 'All boards, MLP + board', mbconv_finetuned: 'All boards, fine-tuned',
+  mbconv_bayes: 'Conv, all boards, Bayes', mbconv_board_mlp: 'Conv, all boards, MLP + board', mbconv_finetuned: 'Conv, all boards, fine-tuned',
   lightgbm: 'LightGBM', cnn: 'CNN', bert: 'BERT', finetuned: 'Fine-tuned', conv_finetuned: 'Conv, fine-tuned' };
 
 // Predicted against true grade for every grading method and test subset, from each method's
@@ -209,7 +209,8 @@ export async function chartData(root = repo) {
   const boardEpochs = (await read('multiboard/epochs.csv')).filter(r => r.seed === '42' && Number(r.epoch) >= 2);
   const boardSeries = [
     [epochs, 'transformer', 'Transformer, Kilter only'], [boardEpochs, 'multiboard_nostop', 'Transformer, every board'],
-    [epochs, 'body23_c32', 'Convolution, Kilter only'], [boardEpochs, 'multiboard_conv_nostop', 'Convolution, every board'],
+    [epochs, 'body23_c32', 'Transformer + convolution, Kilter only'],
+    [boardEpochs, 'multiboard_conv_nostop', 'Transformer + convolution, every board'],
   ];
   return {
     'multiboard-validation-by-epoch': {
@@ -330,7 +331,7 @@ const PROBE_REPRESENTATIONS = ['position', 'usage', 'identity', 'hold_vector', '
 // The models whose hold representations were probed: key, results folder, and name.
 export const PROBE_MODELS = [['transformer', 'hold_label_probes', 'Transformer'], ['lstm', 'hold_label_probes_lstm', 'LSTM'],
   ['conv', 'hold_label_probes_conv', 'Transformer + convolution'],
-  ['multiboard_conv', 'hold_label_probes_multiboard_conv', 'Convolution, every board']];
+  ['multiboard_conv', 'hold_label_probes_multiboard_conv', 'Transformer + convolution, every board']];
 
 // One record per hold for the probe figures: its outline on the board, labels and training uses
 // (the same for every model), and for each model its position in the hold-vector projection and
