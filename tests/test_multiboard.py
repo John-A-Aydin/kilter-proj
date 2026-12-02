@@ -12,7 +12,8 @@ sys.path.insert(0, str(ROOT / "experiments"))
 from kilter.data import EXCLUDED, FOOT, Board, ClimbDataset, Collator  # noqa: E402
 from kilter.sampling import LegalTokens  # noqa: E402
 from conv_transformer import generation_data  # noqa: E402
-from multiboard_model import LAYOUTS, MultiLegal, load_data  # noqa: E402
+from conv_transformer_model import ROLES, SPECIALS, BoardGrid, BodyConvolution  # noqa: E402
+from multiboard_model import LAYOUTS, MultiBodyConvolution, MultiGrid, MultiLegal, load_data  # noqa: E402
 
 
 class MultiBoardTest(unittest.TestCase):
@@ -73,6 +74,52 @@ class MultiBoardTest(unittest.TestCase):
             targets = y.clamp(min=0)
             picked = allowed.gather(2, targets.unsqueeze(2)).squeeze(2)
             self.assertTrue(bool(picked[y != 0].all()), start)
+
+
+    def conv_pair(self):
+        torch.manual_seed(0)
+        grid = MultiGrid(self.data["board"], self.data["hold_layouts"])
+        multi = MultiBodyConvolution(grid, 4, 23, 8, 0.0).eval()
+        return grid, multi
+
+    def rows_of(self, layout, count=16):
+        a = self.data["arrays"]
+        rows = np.flatnonzero((a["layouts"] == layout) & (a["splits"] != EXCLUDED))[:count]
+        x, _, conditions, _ = Collator(mode="scratch")([(a["tokens"][a["offsets"][i]:a["offsets"][i + 1]], a["conditions"][i], 1)
+                                                         for i in rows])
+        return x, conditions
+
+    def test_kilter_convolution_matches_the_kilter_only_convolution(self):
+        grid, multi = self.conv_pair()
+        kilter = BodyConvolution(BoardGrid(self.kilter["board"]), 4, 23, 8, 0.0).eval()
+        kilter.load_state_dict(multi.state_dict())
+        x, _ = self.rows_of(0)
+        hidden = torch.randn(*x.shape, 8)
+        with torch.no_grad():
+            mine = multi(x, hidden, torch.zeros(len(x), dtype=torch.long))
+            theirs = kilter(x, hidden)
+        n = kilter.n_holds * ROLES + SPECIALS
+        torch.testing.assert_close(mine[..., :n], theirs, rtol=1e-4, atol=1e-4)
+        self.assertFalse(mine[..., n:].any())
+
+    def test_other_layouts_match_a_2d_convolution_of_their_picture(self):
+        grid, multi = self.conv_pair()
+        for layout in (2, 5):                                        # Tension 2 Mirror, MoonBoard 2024
+            holds = grid.holds[layout]
+            x, _ = self.rows_of(layout, 4)
+            with torch.no_grad():
+                responses = multi.responses(x)                       # [batch, length, slots, channels]
+            rows, columns = grid.row[holds].max() + 1, grid.column[holds].max() + 1
+            weight = multi.weight.detach().view(4, ROLES, 23, 23)
+            for b in range(len(x)):
+                picture = torch.zeros(1, ROLES, rows, columns)
+                for t in x[b].tolist():
+                    if t >= SPECIALS:
+                        hold, role = divmod(t - SPECIALS, ROLES)
+                        picture[0, role, grid.row[hold], grid.column[hold]] = 1.0
+                full = torch.nn.functional.conv2d(picture, weight, multi.bias.detach(), padding=11)[0]
+                expected = full[:, grid.row[holds], grid.column[holds]].T
+                torch.testing.assert_close(responses[b, -1, :len(holds)], expected, rtol=1e-4, atol=1e-4)
 
 
 if __name__ == "__main__":

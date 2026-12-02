@@ -20,8 +20,18 @@ geometry network are shared across boards.
 role on a MoonBoard. ``MultiLegal`` applies them per row, in the loss (``rule_loss``) and in scoring.
 Scoring runs one layout at a time through kilter.experiment.evaluate_grades, unchanged, with the rules
 fixed to that layout, so Kilter's numbers come from the same code as every Kilter result here.
+
+**The convolution** (``conv_channels`` > 0): experiments/conv_transformer_model.py's body-sized
+convolution, with one set of weights for every board. Each layout gets its own picture on a 4-inch
+grid (Kilter's own lattice, so a Kilter climb's picture is exactly the Kilter-only model's): a hold's
+cell is its position in inches over 4, rounded, from that layout's lowest and leftmost hold. Kilter and
+Tension holds sit exactly on that grid; MoonBoard holds (7.87 in apart) are placed to the nearest cell,
+off by at most 2 in, and no two holds of a layout share a cell. A kernel is the same physical size, 92 x
+92 in, on every board, and a climb only sees its own layout's holds. The responses are computed at each
+layout's own hold cells (``MultiGrid``'s slots), then placed at that layout's tokens; other layouts'
+tokens get 0, and the rules forbid them anyway.
 """
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import csv
 import gzip
 import hashlib
@@ -35,9 +45,10 @@ import time
 import numpy as np
 import torch
 from torch import nn
+from torch.nn import functional as F
 from torch.utils.data import DataLoader
 
-from conv_transformer_model import ConvTransformerConfig, recipe
+from conv_transformer_model import ROLES, SPECIALS, ConvClimbTransformer, ConvTransformerConfig, recipe
 from generators import ROOT, run_identity
 from kilter.data import EXCLUDED, FOOT, PAD, Board, ClimbDataset, Collator, climb_problem, split_for_uuid, v_grade
 from kilter.experiment import LengthBucketSampler, evaluate_grades
@@ -54,6 +65,7 @@ LAYOUT_NAMES = {("kilter", 1): "Kilter Original", ("tension", 9): "Tension Board
                 ("moonboard", 4): "MoonBoard Masters 2017", ("moonboard", 5): "MoonBoard Masters 2019"}
 INCHES = 200.0
 FIRST_NEW_ID = 1_000_000
+CELL_INCHES = 4.0
 
 
 def layout_key(board, layout):
@@ -183,6 +195,118 @@ class MultiBoardTransformer(ClimbTransformer):
         return super().forward(tokens, conditions, output_mask)
 
 
+class MultiGrid:
+    """Each hold's cell on its own layout's 4-inch grid, and its slot (index among its layout's holds, in board order)."""
+
+    def __init__(self, board, hold_layouts):
+        inches = np.stack([np.asarray(board.y, dtype=np.float64), np.asarray(board.x, dtype=np.float64)], axis=1) * INCHES
+        self.hold_layouts = np.asarray(hold_layouts)
+        self.n_layouts = len(LAYOUTS)
+        self.row = np.zeros(len(inches), dtype=np.int64)
+        self.column = np.zeros(len(inches), dtype=np.int64)
+        self.slot = np.zeros(len(inches), dtype=np.int64)
+        self.holds = []                                              # per layout, its holds' dense indices
+        for i in range(self.n_layouts):
+            holds = np.flatnonzero(self.hold_layouts == i)
+            cells = np.round((inches[holds] - inches[holds].min(0)) / CELL_INCHES).astype(np.int64)
+            if len({tuple(c) for c in cells}) != len(holds):
+                raise ValueError(f"Two holds of {layout_key(*LAYOUTS[i])} share a cell")
+            self.row[holds], self.column[holds] = cells[:, 0], cells[:, 1]
+            self.slot[holds] = np.arange(len(holds))
+            self.holds.append(holds)
+        self.slots = max(len(h) for h in self.holds)
+
+    def kernel_index(self, kernel):
+        """[vocabulary, slots] -> index into the flattened [roles, kernel * kernel + 1] weight of each token's hold seen
+        from each slot of the same layout; the zero column (``kernel**2``) outside the kernel, past the layout's
+        holds, and for special tokens.
+        """
+        k, size = kernel // 2, kernel * kernel + 1
+        n_holds = len(self.row)
+        index = np.full((SPECIALS + ROLES * n_holds, self.slots), kernel * kernel, dtype=np.int64)
+        for holds in self.holds:
+            dr = self.row[holds][:, None] - self.row[holds][None, :] + k
+            dc = self.column[holds][:, None] - self.column[holds][None, :] + k
+            inside = (dr >= 0) & (dr < kernel) & (dc >= 0) & (dc < kernel)
+            offsets = np.where(inside, dr * kernel + dc, kernel * kernel)   # [p, q] for this layout
+            for role in range(ROLES):
+                index[SPECIALS + ROLES * holds + role, :len(holds)] = role * size + offsets
+        return index
+
+    def slot_tokens(self):
+        """[layouts, slots * roles] -> the token of (slot, role) on that layout; past a layout's holds, a distinct
+        column after the vocabulary, which is dropped."""
+        vocabulary = SPECIALS + ROLES * len(self.row)
+        out = vocabulary + np.arange(self.slots * ROLES)[None, :].repeat(self.n_layouts, 0)
+        for i, holds in enumerate(self.holds):
+            out[i, :len(holds) * ROLES] = (SPECIALS + ROLES * holds[:, None] + np.arange(ROLES)).ravel()
+        return out
+
+
+class MultiBodyConvolution(nn.Module):
+    """conv_transformer_model.BodyConvolution over each climb's own layout, with weights shared by every layout.
+
+    The parameters are BodyConvolution's. Instead of a [vocabulary, holds * channels] table of stamps, each
+    token's stamp is gathered from the weight through ``MultiGrid.kernel_index``, which keeps memory to the
+    slots of one layout.
+    """
+
+    def __init__(self, grid, channels, kernel, d_model, dropout):
+        super().__init__()
+        if kernel % 2 == 0:
+            raise ValueError("The kernel needs an odd side to center on a cell")
+        self.channels, self.kernel = channels, kernel
+        self.register_buffer("index", torch.as_tensor(grid.kernel_index(kernel)), persistent=False)
+        self.register_buffer("slot_tokens", torch.as_tensor(grid.slot_tokens()), persistent=False)
+        self.vocabulary, self.slots = self.index.shape
+        self.weight = nn.Parameter(torch.randn(channels, ROLES, kernel * kernel) * 0.1)
+        self.bias = nn.Parameter(torch.zeros(channels))
+        self.readout = nn.Linear(d_model, ROLES * channels)
+        nn.init.normal_(self.readout.weight, std=0.02)
+        nn.init.zeros_(self.readout.bias)
+        self.dropout = nn.Dropout(dropout)
+
+    def responses(self, tokens):
+        """[batch, length, slots, channels]: the convolution at every slot of the climb's layout, for each prefix."""
+        padded = torch.cat([self.weight, self.weight.new_zeros(self.channels, ROLES, 1)], dim=2)
+        table = padded.reshape(self.channels, -1).T                    # [roles * (kernel**2 + 1), channels]
+        return F.embedding(self.index[tokens], table).cumsum(1) + self.bias
+
+    def forward(self, tokens, hidden, layouts, output_mask=None):
+        responses = self.responses(tokens)
+        layouts = layouts[:, None].expand(tokens.shape)
+        if output_mask is not None:
+            responses, layouts = responses[output_mask], layouts[output_mask]
+        else:
+            responses, layouts, hidden = responses.flatten(0, 1), layouts.flatten(), hidden.flatten(0, 1)
+        features = self.dropout(F.gelu(responses))                      # [n, slots, channels]
+        readout = self.readout(hidden).view(-1, ROLES, self.channels)
+        local = torch.einsum("nqc,nrc->nqr", features, readout).flatten(1)
+        logits = local.new_zeros(len(local), self.vocabulary + self.slots * ROLES)
+        logits = logits.scatter(1, self.slot_tokens[layouts], local)[:, :self.vocabulary]
+        return logits if output_mask is not None else logits.view(*tokens.shape, -1)
+
+
+class MultiBoardConvTransformer(ConvClimbTransformer):
+    """MultiBoardTransformer plus ``MultiBodyConvolution``'s logits."""
+
+    def __init__(self, config, hold_features, max_len, grid):
+        super().__init__(replace(config, conv_channels=0), hold_features, max_len, None)
+        self.config = config
+        d = config.d_model
+        self.condition = nn.Sequential(nn.Linear(condition_width(config) + len(LAYOUTS), d), nn.GELU(), nn.Linear(d, d))
+        self.condition.apply(self._initialize)
+        self.body = MultiBodyConvolution(grid, config.conv_channels, config.kernel, d, config.dropout)
+
+    def forward(self, tokens, conditions, output_mask=None):
+        if conditions.shape[1] != 2 + len(LAYOUTS):
+            raise ValueError("Conditions must be (grade, angle/90, layout one-hot)")
+        x, table = self.hidden(tokens, conditions)
+        selected = x[output_mask] if output_mask is not None else x
+        logits = selected @ table.T + self.output_bias
+        return logits + self.body(tokens, selected, layouts_of(conditions), output_mask)
+
+
 def layouts_of(conditions):
     return conditions[:, 2:].argmax(1)
 
@@ -201,7 +325,10 @@ def score(model, data, split_id, device, legal, p_null_grade):
 
 
 def build(config, data):
-    return MultiBoardTransformer(config, data["board"].features(data["config"].model.coordinate_frequencies), data["max_holds"] + 2)
+    features = data["board"].features(data["config"].model.coordinate_frequencies)
+    if config.conv_channels:
+        return MultiBoardConvTransformer(config, features, data["max_holds"] + 2, MultiGrid(data["board"], data["hold_layouts"]))
+    return MultiBoardTransformer(config, features, data["max_holds"] + 2)
 
 
 def identity(config, seed, data, device):
