@@ -15,6 +15,11 @@ Outputs in results/multiboard/summary.json.
     .venv/bin/python experiments/multiboard.py                  # seed 42
     .venv/bin/python experiments/multiboard.py --seeds 42 43 44
     .venv/bin/python experiments/multiboard.py --smoke          # 1 epoch on 3,000 rows, to check the pipeline
+    .venv/bin/python experiments/multiboard.py --no-early-stopping  # all 16 epochs; results/multiboard/summary_nostop.json
+
+``--no-early-stopping`` trains every epoch (patience set to the epoch count, recorded in the run's identity)
+while best.pt still keeps the epoch with the lowest Kilter validation score. The Kilter-only control trained
+all 16 epochs too, since its patience was never reached, so this compares the two over the same schedule.
 """
 import argparse
 from dataclasses import replace
@@ -39,10 +44,15 @@ def main():
     parser.add_argument("--device", default="auto")
     parser.add_argument("--seeds", type=int, nargs="+", default=[42])
     parser.add_argument("--smoke", action="store_true", help="One epoch on 3,000 training rows; writes nothing to results/")
+    parser.add_argument("--no-early-stopping", action="store_true",
+                        help="Train every epoch; writes results/multiboard/summary_nostop.json")
     args = parser.parse_args()
     device = setup(args.device)
     data = load_data(generation_data())
-    config, runs = CONFIG, RUNS
+    config, runs, summary_name = CONFIG, RUNS, "summary.json"
+    if args.no_early_stopping:
+        data = {**data, "config": replace(data["config"], train=replace(data["config"].train, patience=CONFIG.epochs))}
+        config, summary_name = replace(CONFIG, name="multiboard_nostop"), "summary_nostop.json"
     if args.smoke:
         keep = np.flatnonzero(data["arrays"]["splits"] == 0)
         rng = np.random.default_rng(0)
@@ -50,7 +60,7 @@ def main():
         splits = data["arrays"]["splits"].copy()
         splits[drop] = 254
         data = {**data, "arrays": {**data["arrays"], "splits": splits}}
-        config, runs = replace(CONFIG, name="multiboard_smoke", epochs=1), ROOT / "runs" / "multiboard_smoke"
+        config, runs = replace(config, name=f"{config.name}_smoke", epochs=1), ROOT / "runs" / "multiboard_smoke"
     control = {r["seed"]: r for r in json.loads((CONV_OUTPUT / "control" / "summary.json").read_text())["runs"]}
     legal = MultiLegal(data["board"], data["hold_layouts"], data["max_holds"], device)
     records = []
@@ -74,8 +84,9 @@ def main():
         print(json.dumps({"smoke": "ok", "layouts_scored": list(records[0]["validation"])}))
         return
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    write_json(OUTPUT / "summary.json", {
-        "description": __doc__.split("\n\n")[0], "config": TRAINER.config_dict(CONFIG),
+    write_json(OUTPUT / summary_name, {
+        "description": __doc__.split("\n\n")[0], "config": TRAINER.config_dict(config),
+        "patience": data["config"].train.patience,
         "layouts": {layout_key(*k): LAYOUT_NAMES[k] for k in LAYOUTS}, "data": data["multiboard"], "runs": records,
     })
 
