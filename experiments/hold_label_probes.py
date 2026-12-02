@@ -69,10 +69,18 @@ convolution's own weights are relative offsets between cells, not per hold, so t
 representation; ``context`` is the transformer's state, which trained alongside the convolution.
 Outputs go to results/hold_label_probes_conv/ and results/hold_label_probes_conv_control/.
 
+With ``--model multiboard_conv`` they read ``body23_c32`` trained on Kilter, Tension and MoonBoard
+climbs together (experiments/multiboard.py, 16 epochs, seeds 42 to 44), on the Kilter board alone
+(experiments/multiboard_kilter.py): the same architecture, so the same representations, for the 476
+Kilter holds. Its ``position`` features are the Kilter holds' coordinates in inches / 200, the unit
+shared by every board, rather than the Kilter-only models' units. Outputs go to
+results/hold_label_probes_multiboard_conv/.
+
     .venv/bin/python experiments/hold_label_probes.py
     .venv/bin/python experiments/hold_label_probes.py --model lstm
     .venv/bin/python experiments/hold_label_probes.py --model conv
     .venv/bin/python experiments/hold_label_probes.py --model conv_control
+    .venv/bin/python experiments/hold_label_probes.py --model multiboard_conv
 """
 import argparse
 import csv
@@ -93,7 +101,7 @@ from kilter.experiment import load_run  # noqa: E402
 from kilter.hold_labels import read_hold_labels  # noqa: E402
 from kilter.sampling import LegalTokens  # noqa: E402
 
-MODELS = ("null_rule_16", "lstm", "conv", "conv_control")
+MODELS = ("null_rule_16", "lstm", "conv", "conv_control", "multiboard_conv")
 SEEDS = (42, 43, 44)
 PLOT_SEED = 43
 TYPES = ("jug", "edge", "sloper", "pinch", "foot")
@@ -302,6 +310,17 @@ def load_conv(seed, device, control=False):
     return load(run, data, device), data["board"], data["arrays"], data["max_holds"], str(run.relative_to(ROOT))
 
 
+def load_multiboard_conv(seed, device, loader=[]):
+    """experiments/multiboard.py's convolution model on ``seed``, on the Kilter board, with the transformer's rows and board."""
+    from conv_transformer import generation_data
+    from multiboard_kilter import Loader, chosen_runs
+    if not loader:
+        loader.append(Loader(generation_data()))
+    data = loader[0].kilter
+    run = chosen_runs()[seed]
+    return loader[0](run, device), data["board"], data["arrays"], data["max_holds"], str(run.relative_to(ROOT))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rows", type=int, default=60000, help="Training rows run through the model for context")
@@ -310,7 +329,8 @@ def main():
     parser.add_argument("--labels", type=Path, default=ROOT / "data" / "hold_labels.csv")
     parser.add_argument("--model", choices=MODELS, default="null_rule_16",
                         help="null_rule_16 (the transformer), lstm (experiments/lstm_generator.py's chosen LSTM), "
-                             "conv or conv_control (experiments/conv_transformer.py's chosen model and its control)")
+                             "conv or conv_control (experiments/conv_transformer.py's chosen model and its control), "
+                             "multiboard_conv (experiments/multiboard.py's convolution model, on the Kilter board)")
     parser.add_argument("--output", type=Path, help="Default: results/hold_label_probes/, with _<model> for any other model")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
@@ -318,7 +338,8 @@ def main():
     args.output = args.output or ROOT / "results" / ("hold_label_probes" + ("" if args.model == "null_rule_16" else f"_{args.model}"))
     args.output.mkdir(parents=True, exist_ok=True)
     load = {"null_rule_16": load_transformer, "lstm": load_lstm, "conv": load_conv,
-            "conv_control": lambda seed, device: load_conv(seed, device, control=True)}[args.model]
+            "conv_control": lambda seed, device: load_conv(seed, device, control=True),
+            "multiboard_conv": load_multiboard_conv}[args.model]
 
     results, per_hold, sources = {}, None, {}
     for seed in SEEDS:
