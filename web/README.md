@@ -26,10 +26,14 @@ does not send holds to an inference server. A first hosted visit still downloads
 the page and model assets and passes through the host's normal access checks.
 
 `web/public/model/` is committed, so a fresh clone can skip the export step. The site
-serves `null_rule_16_tags`, seed 43 ([`configs/null_rule_16_tags.toml`](../configs/null_rule_16_tags.toml)):
-`null_rule_16` conditioned on the 21 style tags as well. It was the lowest validation score
-of the three tag-model seeds. To use another run, export its checkpoint with the same
-command, then rebuild. The page refuses models in any other format.
+serves the multi-board convolution model, seed 42, on the Kilter board: `body23_c32` trained on
+Kilter, Tension and MoonBoard climbs together ([experiments](../experiments/README.md#one-model-for-kilter-tension-and-moonboard)),
+the lowest Kilter validation score of its three seeds. It is exported by
+`experiments/export_multiboard_web.py`, which keeps only the Kilter tokens, fixes the board
+condition to Kilter, and checks that the result scores Kilter validation exactly as the run did.
+It takes no style tags, so the page shows no style controls. Before it, the site served
+`null_rule_16_tags`, seed 43, which does. To serve a `python -m kilter train` run instead, export
+its checkpoint with the command above, then rebuild. The page refuses models in any other format.
 
 The manifest's `condition_schema` says how to build the model's condition row: grade,
 angle / 90, then one 0/1 column per style tag, in order, plus the grade range and the

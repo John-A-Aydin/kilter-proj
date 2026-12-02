@@ -364,7 +364,7 @@ function mixture(train) {
   }
 }
 
-function protocol(schedule, servedBest) {
+function protocol(schedule, servedBest, servedSeed) {
   const t = schedule.train;
   const items = [
     ['Optimizer', `AdamW, β = (${t.beta1}, ${t.beta2}), weight decay ${t.weight_decay}`],
@@ -376,7 +376,7 @@ function protocol(schedule, servedBest) {
     ['Given sets', `${t.p_scratch * 100}% / ${t.p_starts * 100}% / ${t.p_random * 100}%, redrawn every epoch`],
     ['No-grade rows', `${t.p_null_grade * 100}%, redrawn every batch`],
     ['Row weights', t.ascent_weighting === 'none' ? 'equal' : t.ascent_weighting],
-    ['Checkpoint', `lowest validation nats per climb · served: seed 43, epoch ${servedBest}`],
+    ['Checkpoint', `lowest validation nats per climb · served model: seed ${servedSeed}, epoch ${servedBest}`],
   ];
   const list = $('protocol-list');
   for (const [term, value] of items) list.append(html('dt', {}, term), html('dd', {}, value));
@@ -512,7 +512,7 @@ fetch('./training.json').then(response => {
   if (head.baseline_scratch_test) $('stat-nll-note').textContent = `nats per climb, vs ${head.baseline_scratch_test.toFixed(2)} for the baseline (lower is better)`;
   const servedBest = data.served_best_epoch;
   mixture(data.schedule.train);
-  protocol(data.schedule, servedBest);
+  protocol(data.schedule, servedBest, data.served_seed);
   lrChart(data.schedule, servedBest);
   const best = curvesChart(data.curves);
   $('stat-epochs').textContent = `best at epoch ${best.min}–${best.max} across seeds, picked on validation`;

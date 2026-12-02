@@ -74,7 +74,15 @@ test('click arbitrary holds, set grade and angle, complete with real model, and 
   expect(errors).toEqual([]);
 });
 
+test('a model without style tags shows no style controls', async ({ page }) => {
+  test.skip(manifest.condition_schema.tags.length > 0, 'The served model takes style tags');
+  await ready(page);
+  await expect(page.locator('#tag-card')).toBeHidden();
+  await expect(page.locator('#model-info')).toContainText(' and wall angle.');
+});
+
 test('style tags: pick them, generate with them, export them, and get them back on import', async ({ page }) => {
+  test.skip(!manifest.condition_schema.tags.length, 'The served model takes no style tags');
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await ready(page);
@@ -381,8 +389,9 @@ test('the experiments tab renders the write-up and interactive charts, and links
   await expect(page).toHaveURL(/experiments\.html$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Experiments');
   await expect(page.locator('#model-comparison')).toBeVisible();
-  // Line charts: holds by grade, the two generation-baseline charts, the convolution's validation curves, and grading error.
-  await expect(page.locator('figure[data-chart]:not([data-chart^="probe-"]):not([data-chart^="tags-"]):not([data-chart^="attention-"]):not([data-chart="training-curves"]) svg')).toHaveCount(5);
+  // Line charts: holds by grade, the two generation-baseline charts, the convolution's and the multi-board
+  // models' validation curves, and grading error.
+  await expect(page.locator('figure[data-chart]:not([data-chart^="probe-"]):not([data-chart^="tags-"]):not([data-chart^="attention-"]):not([data-chart="training-curves"]) svg')).toHaveCount(6);
   const generation = page.locator('figure[data-chart="generation-holds-by-grade"]');
   await expect(generation.locator('.series-line')).toHaveCount(4);
   await expect(generation.locator('.chart-legend')).toContainText('XGBoost');

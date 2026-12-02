@@ -672,7 +672,8 @@ fetch('./model/manifest.json').then(response => {
 }).then(async value => {
   manifest = value;
   const styled = conditionSchema(manifest).tags.length ? ', wall angle, and any style tags' : ' and wall angle';
-  $('model-info').textContent = `${manifest.name} · ${manifest.parameters.toLocaleString()} parameters. Trained on Kilter Original 12 × 12 climbs to complete a climb from any picked holds, given a V grade${styled}. It runs entirely on your device.`;
+  const trained = manifest.trained_on ? 'Trained on Kilter, Tension and MoonBoard climbs, and run here on the Kilter Original 12 × 12,' : 'Trained on Kilter Original 12 × 12 climbs';
+  $('model-info').textContent = `${manifest.name} · ${manifest.parameters.toLocaleString()} parameters. ${trained} to complete a climb from any picked holds, given a V grade${styled}. It runs entirely on your device.`;
   renderTags();
   loadRealClimbs();
   await Promise.all([draw(manifest), setUpBluetooth(manifest)]);

@@ -189,7 +189,7 @@
           </svg>
         </div>
         <p class="scroll-hint">Scroll sideways to see the whole figure.</p>
-        <figcaption>Figure 3. The served model, <code>null_rule_16_tags</code>: 2,860,404 parameters. It is <code>null_rule_16</code> with 21 optional style tags added to the conditions. Inference runs in your browser with ONNX Runtime Web, one forward pass per hold.</figcaption>
+        <figcaption>Figure 3. The transformer, <code>null_rule_16</code>. The served model is this transformer with two additions, trained on Kilter, Tension and MoonBoard climbs together: convolutions the size of a climber over a picture of the board, whose responses are added to each hold's score, and the board as a condition next to grade and angle. The site runs it on the Kilter board only: 2,950,356 parameters. See the <a href="./experiments.html#one-model-for-kilter-tension-and-moonboard">experiments</a>. Inference runs in your browser with ONNX Runtime Web, one forward pass per hold.</figcaption>
       </figure>
       <div class="why-grid">
         <div><h3>Geometry in the embedding</h3><p>The baseline learned 1,904 unrelated hold-and-role vectors. Here, nearby holds start out similar, and holds that are rarely used still get a sensible vector.</p></div>

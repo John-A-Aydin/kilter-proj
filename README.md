@@ -22,11 +22,14 @@ on the same split, scores 55.7 nats from nothing against the transformer's 44.6
 Adding convolutions the size of a climber over a picture of the board lowers the transformer's
 score to 36.78, against 37.00 for the same transformer trained the same way without them, and its
 hold representations encode hand-labeled hold types and grip directions better
-([body-sized convolutions](experiments/README.md#body-sized-convolutions-over-the-board)); the
-website does not serve it yet. See
+([body-sized convolutions](experiments/README.md#body-sized-convolutions-over-the-board)).
+Training it on Tension and MoonBoard climbs as well lowers that to 36.61
+([one model for every board](experiments/README.md#one-model-for-kilter-tension-and-moonboard)).
+The website serves that model, seed 42, on the Kilter board
+([`experiments/export_multiboard_web.py`](experiments/export_multiboard_web.py)). It takes no
+style tags; the earlier served model, `null_rule_16_tags`, did. See
 [docs/model.md](docs/model.md) for the model and [experiments/](experiments/README.md)
-for every result. The website serves `null_rule_16_tags`: `null_rule_16` with style tags
-read from climb names and descriptions, which you can ask for when generating.
+for every result.
 
 ## Repository layout
 
@@ -37,7 +40,7 @@ read from climb names and descriptions, which you can ask for when generating.
 | [`data/splits/`](data/README.md#splits) | Versioned split manifests, such as the family-separated `family_v1` |
 | [`kilter/`](kilter/) | The climb transformer: data encoding, model, training, sampling, evaluation, web export |
 | [`kilter/baseline/`](kilter/baseline/) | The original transformer, kept as the comparison baseline |
-| [`configs/`](configs/) | Training configs (`climb.toml`, `climb_null_grade.toml`, `baseline.toml`, `null_rule_16.toml`, and `null_rule_16_tags.toml`, the recipe the website serves) |
+| [`configs/`](configs/) | Training configs (`climb.toml`, `climb_null_grade.toml`, `baseline.toml`, `null_rule_16.toml`, and `null_rule_16_tags.toml`, the recipe the website served before the multi-board model) |
 | [`experiments/`](experiments/README.md) | One script per experiment, including the LSTM and XGBoost generation baselines |
 | [`results/`](results/) | Each experiment's committed outputs, in `results/<script name>/` |
 | [`docs/`](docs/) | Write-ups of the [model](docs/model.md) and the [baseline](docs/baseline.md) |

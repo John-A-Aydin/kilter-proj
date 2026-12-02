@@ -85,8 +85,8 @@ with a 50% share. To sample with a null grade, leave out `--grade`.
 
 **Rule loss.** `train.rule_loss` masks illegal tokens during training, so the loss only
 ranks legal ones. A model trained this way needs the decoding rules, so its rules-off
-samples mean nothing. `null_rule_16` uses it, and so does the model the website serves,
-`null_rule_16_tags` (the same recipe with style tags); see
+samples mean nothing. `null_rule_16` uses it, and so does the model the website serves, the
+multi-board convolution model (the same recipe, trained on every board); see
 [experiments](../experiments/README.md).
 
 ## Decoding rules

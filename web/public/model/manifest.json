@@ -1,29 +1,9 @@
 {
-  "checkpoint_sha256": "8cf80c2addc7a4a00ea3315f8fd31f07997b728489e81393467cc96682cf8a0c",
+  "best_epoch": 14,
+  "checkpoint_sha256": "da850b79fb671c385d96cfde0024adabe5d7523613d15459a8ca34cfb33f8258",
   "condition_order": [
     "v_grade",
-    "angle_divided_by_90",
-    "tag:campus",
-    "tag:dynamic",
-    "tag:coordination",
-    "tag:crossover",
-    "tag:lock_off",
-    "tag:traverse",
-    "tag:high_feet",
-    "tag:drop_knee",
-    "tag:heel_hook",
-    "tag:toe_hook",
-    "tag:compression",
-    "tag:body_tension",
-    "tag:gaston",
-    "tag:undercling",
-    "tag:pinch",
-    "tag:jug",
-    "tag:crimp",
-    "tag:reachy",
-    "tag:short_friendly",
-    "tag:powerful",
-    "tag:endurance"
+    "angle_divided_by_90"
   ],
   "condition_schema": {
     "angle": {
@@ -33,28 +13,7 @@
     },
     "columns": [
       "v_grade",
-      "angle_divided_by_90",
-      "tag:campus",
-      "tag:dynamic",
-      "tag:coordination",
-      "tag:crossover",
-      "tag:lock_off",
-      "tag:traverse",
-      "tag:high_feet",
-      "tag:drop_knee",
-      "tag:heel_hook",
-      "tag:toe_hook",
-      "tag:compression",
-      "tag:body_tension",
-      "tag:gaston",
-      "tag:undercling",
-      "tag:pinch",
-      "tag:jug",
-      "tag:crimp",
-      "tag:reachy",
-      "tag:short_friendly",
-      "tag:powerful",
-      "tag:endurance"
+      "angle_divided_by_90"
     ],
     "grade": {
       "max": 16,
@@ -62,53 +21,7 @@
       "null_value": -1.0,
       "nullable": true
     },
-    "tag_training_rows": {
-      "body_tension": 1022,
-      "campus": 5747,
-      "compression": 527,
-      "coordination": 260,
-      "crimp": 2537,
-      "crossover": 851,
-      "drop_knee": 410,
-      "dynamic": 6294,
-      "endurance": 738,
-      "gaston": 700,
-      "heel_hook": 706,
-      "high_feet": 285,
-      "jug": 1908,
-      "lock_off": 279,
-      "pinch": 3809,
-      "powerful": 277,
-      "reachy": 2310,
-      "short_friendly": 680,
-      "toe_hook": 361,
-      "traverse": 1574,
-      "undercling": 652
-    },
-    "tags": [
-      "campus",
-      "dynamic",
-      "coordination",
-      "crossover",
-      "lock_off",
-      "traverse",
-      "high_feet",
-      "drop_knee",
-      "heel_hook",
-      "toe_hook",
-      "compression",
-      "body_tension",
-      "gaston",
-      "undercling",
-      "pinch",
-      "jug",
-      "crimp",
-      "reachy",
-      "short_friendly",
-      "powerful",
-      "endurance"
-    ],
-    "tags_sha256": "94f4a98ac18fde6b2e640dbf22f5a3a076f0d2127915100fd80c81a686cd671e"
+    "tags": []
   },
   "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
   "format": "kilter-v2",
@@ -3922,14 +3835,16 @@
       "y": 0.8461538461538461
     }
   ],
+  "kilter_test_selection_nll_rules": 36.591534579005504,
+  "kilter_validation_selection_nll_rules": 36.71614119395029,
   "max_finishes": 2,
   "max_holds": 40,
   "max_seq_len": 42,
   "max_starts": 2,
-  "model_sha256": "fce0d9286e94c20053ef602fa57dbef12e5168ccc1e30cf064c187da95dc4b54",
-  "name": "null_rule_16_tags",
-  "onnx_max_absolute_error": 7.62939453125e-06,
-  "parameters": 2860404,
+  "model_sha256": "c1158cdbd0a816f21b36d1743b5d89d186dfcd88819d68d66cd7bf70ba66a678",
+  "name": "multiboard_conv_nostop (seed 42, Kilter)",
+  "onnx_max_absolute_error": 9.5367431640625e-06,
+  "parameters": 2950356,
   "rank": [
     -1,
     -1,
@@ -5852,11 +5767,24 @@
     "hand": 0,
     "start": 2
   },
+  "seed": 42,
+  "source_run": "runs/multiboard/multiboard_conv_nostop_s42_24d1c5082029f29f",
   "special_tokens": {
     "BOS": 1,
     "EOS": 2,
     "PAD": 0,
     "SEP": 3
   },
+  "trained_on": {
+    "kilter_1": "Kilter Original",
+    "moonboard_2": "MoonBoard 2016",
+    "moonboard_3": "MoonBoard 2024",
+    "moonboard_4": "MoonBoard Masters 2017",
+    "moonboard_5": "MoonBoard Masters 2019",
+    "tension_10": "Tension Board 2 Mirror",
+    "tension_11": "Tension Board 2 Spray",
+    "tension_9": "Tension Board 1"
+  },
+  "trained_parameters": 3424284,
   "vocab_size": 1908
 }

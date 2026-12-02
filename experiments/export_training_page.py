@@ -17,7 +17,7 @@ RESULTS = ROOT / "results"
 COMPARE = RESULTS / "compare_models"  # the historical model comparison: summary, runs, samples by grade
 OUTPUT = ROOT / "web/public/training.json"
 CHOSEN = "null_rule_16"
-SERVED_SEED = 43
+SCHEDULE_SEED = 43  # the null_rule_16 run whose config and steps per epoch the schedule figure shows
 MODES = ("scratch", "starts", "starts_feet")
 # Runs that score validation with the decoding rules every epoch, so their curves are comparable.
 CURVE_MODELS = ("null_16_epochs", "null_rule_loss", "null_rule_16", "null_rule_16_d256")
@@ -74,10 +74,10 @@ def curves():
 
 
 def schedule():
-    with (COMPARE / "runs" / f"{CHOSEN}_s{SERVED_SEED}" / "config.json").open() as source:
+    with (COMPARE / "runs" / f"{CHOSEN}_s{SCHEDULE_SEED}" / "config.json").open() as source:
         config = json.load(source)
     train = config["train"]
-    steps_per_epoch = metrics(CHOSEN, SERVED_SEED)[0]["step"]
+    steps_per_epoch = metrics(CHOSEN, SCHEDULE_SEED)[0]["step"]
     total = steps_per_epoch * train["epochs"]
     warmup = round(total * train["warmup_fraction"])
 
@@ -191,15 +191,16 @@ def grading():
     return {"variance": rounded(data["test_grade_variance"]), "rows": sorted(rows, key=lambda r: -r["rmse"])}
 
 
-def served_best_epoch():
-    with (COMPARE / "runs" / f"{CHOSEN}_s{SERVED_SEED}" / "summary.json").open() as source:
-        return json.load(source)["best_epoch"]
+def served():
+    """The model the website serves, from its exported manifest: its name, seed and best epoch."""
+    manifest = json.loads((ROOT / "web/public/model/manifest.json").read_text())
+    return {"served_name": manifest["name"], "served_seed": manifest["seed"], "served_best_epoch": manifest["best_epoch"]}
 
 
 def main():
     table = summary()
     page = {
-        "chosen": CHOSEN, "served_seed": SERVED_SEED, "served_best_epoch": served_best_epoch(),
+        "chosen": CHOSEN, **served(),
         "headline": headline(table), "schedule": schedule(), "curves": curves(),
         "ablations": ablations(table), "null_grade": null_grade(table),
         "samples_by_grade": samples_by_grade(), "validity": validity(table), "grading": grading(),

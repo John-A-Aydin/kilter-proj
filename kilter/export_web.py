@@ -165,11 +165,22 @@ def export_climbs(config, board, output):
 
 
 def export(checkpoint, output, vocabulary):
+    model, board, config, metadata = load_run(checkpoint)
+    export_model(model, board, config, metadata, checkpoint, output, vocabulary)
+
+
+def export_model(model, board, config, metadata, checkpoint, output, vocabulary, name=None, extra=None):
+    """Export a loaded ``model`` (any module with ClimbTransformer's inputs and outputs) and its data.
+
+    ``config`` and ``metadata`` are the run's kilter config and dataset metadata, ``checkpoint`` the file
+    the weights came from (hashed into the manifest), ``name`` the manifest's model name (``config.name``
+    by default), and ``extra`` more manifest fields.
+    """
     import onnx
     import onnxruntime as ort
 
     torch.set_num_threads(1)
-    model, board, config, metadata = load_run(checkpoint)
+    model.eval()
     schema = condition_schema(model, Path(checkpoint).resolve().parent)
     if [c for c in schema["columns"][:2]] != metadata["condition_order"]:
         raise ValueError("The checkpoint's dataset orders its conditions differently from the schema")
@@ -210,7 +221,7 @@ def export(checkpoint, output, vocabulary):
               "name": rows[token]["hole_name"], "kickboard": bool(int(rows[token]["on_kickboard"])),
               "set": int(rows[token]["set_id"])} for token in board.holds]
     manifest = {
-        "format": "kilter-v2", "name": config.name, "parameters": parameter_count(model),
+        "format": "kilter-v2", "name": name or config.name, "parameters": parameter_count(model),
         "vocab_size": board.vocab_size, "max_seq_len": model.max_len, "max_holds": config.data.max_holds,
         "special_tokens": {"PAD": PAD, "BOS": BOS, "EOS": EOS, "SEP": SEP},
         "condition_order": schema["columns"], "condition_schema": schema, "holds": holds,
@@ -219,7 +230,7 @@ def export(checkpoint, output, vocabulary):
         "max_starts": MAX_STARTS, "max_finishes": MAX_FINISHES,
         "checkpoint_sha256": sha256(checkpoint), "model_sha256": sha256(destination),
         "data_fingerprint": metadata["fingerprint"], "onnx_max_absolute_error": max_error,
-        "roles": {"hand": 0, "foot": 1, "start": 2, "finish": 3},
+        "roles": {"hand": 0, "foot": 1, "start": 2, "finish": 3}, **(extra or {}),
     }
     write_json(output / "manifest.json", manifest)
     write_json(output / "parity-fixtures.json", fixtures)

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BOS, EOS, SEP, allowedTokens, completeClimb, conditionVector, seededRandom, validateRequest } from '../src/decoding.mjs';
+import { BOS, EOS, SEP, allowedTokens, completeClimb, conditionSchema, conditionVector, seededRandom, validateRequest } from '../src/decoding.mjs';
 import { orderTags, tagGroups, tagLabel } from '../src/tags.mjs';
 
 // Six holds on a 2x3 grid, ranked like kilter.data.Board: role order, then y, then x.
@@ -128,7 +128,7 @@ test('style tags must be distinct tags the model knows, and grades stay in the s
   assert.throws(() => validateRequest({ ...request, grade: null }, manifest), /needs a grade/);
 });
 
-test('the served model takes the style tags its parity fixtures were exported with', () => {
+test('the served model takes the conditions its parity fixtures were exported with', () => {
   const real = JSON.parse(readFileSync(new URL('../public/model/manifest.json', import.meta.url)));
   const fixtures = JSON.parse(readFileSync(new URL('../public/model/parity-fixtures.json', import.meta.url)));
   for (const fixture of fixtures) {
@@ -136,7 +136,9 @@ test('the served model takes the style tags its parity fixtures were exported wi
     const built = conditionVector({ grade: fixture.grade, angle: fixture.angle, tags: fixture.tags }, real);
     assert.deepEqual([...built].map(v => Math.round(v * 1e6)), fixture.conditions.map(v => Math.round(v * 1e6)));
   }
-  assert.ok(fixtures.some(f => f.tags.length > 1) && fixtures.some(f => f.grade === null));
+  // Null grades always, and several tags at once whenever the model takes tags.
+  assert.ok(fixtures.some(f => f.grade === null));
+  assert.equal(fixtures.some(f => f.tags.length > 1), conditionSchema(real).tags.length > 0);
 });
 
 test('tags are grouped and labeled for display, keeping unknown ones', () => {

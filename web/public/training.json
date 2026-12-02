@@ -1,7 +1,8 @@
 {
  "chosen": "null_rule_16",
- "served_seed": 43,
- "served_best_epoch": 13,
+ "served_name": "multiboard_conv_nostop (seed 42, Kilter)",
+ "served_seed": 42,
+ "served_best_epoch": 14,
  "headline": {
   "baseline_scratch_test": 50.4518,
   "v2_large_scratch_test": {
