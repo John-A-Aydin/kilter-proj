@@ -953,24 +953,40 @@ and scoring.
 
 ### Results
 
-Mean ± standard deviation over the three seeds of each model:
+Mean ± standard deviation over the three seeds of each model. The transformer with convolutions,
+trained on Kilter alone and on every board, is compared in
+[Hold labels and grading with the convolution model](#hold-labels-and-grading-with-the-convolution-model)
+and [with the multi-board model](#hold-labels-and-grading-with-the-multi-board-model). Position
+differs only for the every-board model, whose hold coordinates are in inches over 200, the unit
+shared by every board:
 
 | Representation | Model | Hand-hold type | Hand-hold macro-F1 | All five types | All five macro-F1 | Grip error | Grip within 45° |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Position | either | 21.6 ± 0.6% | 20.0 ± 0.5% | 36.7 ± 0.8% | 35.7 ± 0.6% | 40.8 ± 0.2° | 63.0% |
-| Usage counts | either | 52.9 ± 0.6% | 34.1 ± 0.5% | 61.1 ± 0.2% | 44.8 ± 0.3% | 38.0 ± 0.3° | 62.3% |
+| Position | Kilter-only models | 21.6 ± 0.6% | 20.0 ± 0.5% | 36.7 ± 0.8% | 35.7 ± 0.6% | 40.8 ± 0.2° | 63.0% |
+|  | every board | 28.3 ± 0.5% | 22.2 ± 0.1% | 43.1 ± 0.7% | 38.4 ± 0.8% | 40.8 ± 0.1° | 65.0% |
+| Usage counts | every model | 52.9 ± 0.6% | 34.1 ± 0.5% | 61.1 ± 0.2% | 44.8 ± 0.3% | 38.0 ± 0.3° | 62.3% |
 | Untrained model | transformer | 22.4 ± 4.9% | 21.3 ± 1.9% | 21.2 ± 3.6% | 21.2 ± 1.7% | 40.5 ± 0.2° | 63.0% |
-| | LSTM | 22.8 ± 2.2% | 21.6 ± 1.3% | 26.4 ± 2.7% | 25.5 ± 1.6% | 40.5 ± 0.3° | 63.5% |
+|  | LSTM | 22.8 ± 2.2% | 21.6 ± 1.3% | 26.4 ± 2.7% | 25.5 ± 1.6% | 40.5 ± 0.3° | 63.5% |
+|  | transformer + convolution | 20.2 ± 2.7% | 20.3 ± 0.9% | 21.4 ± 2.6% | 21.6 ± 1.3% | 40.7 ± 0.3° | 63.0% |
+|  | transformer + convolution, every board | 25.9 ± 0.7% | 21.9 ± 0.3% | 27.0 ± 1.9% | 24.7 ± 1.5% | 40.6 ± 0.6° | 63.8% |
 | Hold embedding | transformer | 75.9 ± 2.6% | 67.3 ± 2.7% | 72.9 ± 1.7% | 65.1 ± 1.7% | 26.5 ± 0.5° | 80.8% |
-| | LSTM | 73.3 ± 1.4% | 65.1 ± 2.1% | 74.9 ± 1.0% | 68.1 ± 1.0% | 18.6 ± 0.1° | 91.7% |
+|  | LSTM | 73.3 ± 1.4% | 65.1 ± 2.1% | 74.9 ± 1.0% | 68.1 ± 1.0% | 18.6 ± 0.1° | 91.7% |
+|  | transformer + convolution | 82.1 ± 1.3% | 70.2 ± 1.4% | 80.0 ± 0.8% | 69.6 ± 0.6% | 22.3 ± 0.8° | 86.6% |
+|  | transformer + convolution, every board | 81.0 ± 3.9% | 69.2 ± 2.2% | 79.2 ± 2.1% | 68.3 ± 0.4% | 21.6 ± 2.8° | 87.3% |
 | Hold vector | transformer | 78.2 ± 1.1% | 67.7 ± 1.3% | 81.7 ± 1.3% | 72.8 ± 0.8% | 30.4 ± 0.4° | 75.8% |
-| | LSTM | 71.2 ± 1.1% | 63.3 ± 2.2% | 76.2 ± 0.9% | 69.6 ± 2.6% | 19.4 ± 0.8° | 90.8% |
+|  | LSTM | 71.2 ± 1.1% | 63.3 ± 2.2% | 76.2 ± 0.9% | 69.6 ± 2.6% | 19.4 ± 0.8° | 90.8% |
+|  | transformer + convolution | 81.6 ± 0.2% | 71.3 ± 1.5% | 85.0 ± 1.2% | 76.1 ± 1.2% | 25.0 ± 0.9° | 83.2% |
+|  | transformer + convolution, every board | 80.3 ± 2.4% | 68.7 ± 1.6% | 83.5 ± 1.7% | 74.0 ± 1.1% | 22.2 ± 3.9° | 86.7% |
 | In-context state | transformer | 51.2 ± 6.6% | 40.9 ± 6.2% | 60.5 ± 4.4% | 52.0 ± 4.3% | 31.0 ± 1.4° | 75.2% |
-| | LSTM | 56.4 ± 0.7% | 46.8 ± 1.1% | 63.6 ± 2.2% | 54.5 ± 1.2% | 37.5 ± 0.5° | 69.3% |
+|  | LSTM | 56.4 ± 0.7% | 46.8 ± 1.1% | 63.6 ± 2.2% | 54.5 ± 1.2% | 37.5 ± 0.5° | 69.3% |
+|  | transformer + convolution | 62.7 ± 2.5% | 54.2 ± 3.5% | 70.3 ± 0.6% | 63.2 ± 2.3% | 23.2 ± 0.6° | 86.9% |
+|  | transformer + convolution, every board | 66.8 ± 3.4% | 61.2 ± 4.0% | 74.0 ± 0.6% | 69.0 ± 1.4% | 24.6 ± 2.4° | 84.5% |
 | Chance | | 25% | | 20% | | | |
 | Shuffled labels, mean (95th percentile) | transformer | 25.9% (33.9%) | 21.3% (25.2%) | 20.9% (29.1%) | 16.4% (20.2%) | 40.5° | |
 |  | LSTM | 25.4% (33.7%) | 21.1% (25.5%) | 20.9% (29.1%) | 16.5% (20.2%) | 40.5° | |
-| Constant average direction | either | | | | | 38.5° | |
+|  | transformer + convolution | 25.4% (33.7%) | 21.1% (25.4%) | 20.4% (27.9%) | 16.4% (20.2%) | 40.5° | |
+|  | transformer + convolution, every board | 25.8% (34.3%) | 21.3% (26.5%) | 19.9% (27.3%) | 16.3% (19.9%) | 40.5° | |
+| Constant average direction | every model | | | | | 38.5° | |
 
 <!-- chart: probe-scores -->
 
