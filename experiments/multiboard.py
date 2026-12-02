@@ -18,13 +18,16 @@ as well.
     .venv/bin/python experiments/multiboard.py --no-early-stopping                       # summary_nostop.json
     .venv/bin/python experiments/multiboard.py --conv --no-early-stopping --seeds 42 43 44  # summary_conv_nostop.json
     .venv/bin/python experiments/multiboard.py --epochs 24 --no-early-stopping           # summary_e24_nostop.json
+    .venv/bin/python experiments/multiboard.py --conv --d-model 256 --heads 8 --no-early-stopping   # summary_conv_d256_h8_nostop.json
 
 ``--no-early-stopping`` trains every epoch (patience set to the epoch count, recorded in the run's identity)
 while best.pt still keeps the epoch with the lowest Kilter validation score. The Kilter-only runs trained
 all 16 epochs too, since their patience was never reached, so this compares the two over the same
 schedule. ``--epochs`` stretches the schedule's warmup and cosine decay over that many epochs; the
-comparison stays with the 16-epoch Kilter-only runs. Each option set writes its own summary, named after
-the run (``multiboard_conv_e24_nostop`` -> ``summary_conv_e24_nostop.json``).
+comparison stays with the 16-epoch Kilter-only runs. ``--d-model``, ``--layers`` and ``--heads`` change the
+transformer's size (null_rule_16's is 192, 6 and 6), and the comparison stays with the same Kilter-only
+runs. Each option set writes its own summary, named after the run (``multiboard_conv_e24_nostop`` ->
+``summary_conv_e24_nostop.json``, ``multiboard_conv_d256_l8_h8_nostop`` -> ``summary_conv_d256_l8_h8_nostop.json``).
 
 Every run also adds its epochs to results/multiboard/epochs.csv (training loss and Kilter validation
 after each epoch, for every run any summary lists), which ``--write-epochs`` rewrites alone.
@@ -93,6 +96,9 @@ def main():
     parser.add_argument("--seeds", type=int, nargs="+", default=[42])
     parser.add_argument("--conv", action="store_true", help="Add body23_c32's convolution")
     parser.add_argument("--epochs", type=int, help="Train this many epochs instead of 16")
+    parser.add_argument("--d-model", type=int, help="Transformer width instead of 192")
+    parser.add_argument("--layers", type=int, help="Transformer layers instead of 6")
+    parser.add_argument("--heads", type=int, help="Attention heads instead of 6 (d_model must divide by it)")
     parser.add_argument("--smoke", action="store_true", help="One epoch on 3,000 training rows; writes nothing to results/")
     parser.add_argument("--no-early-stopping", action="store_true", help="Train every epoch")
     parser.add_argument("--write-epochs", action="store_true", help="Only rewrite results/multiboard/epochs.csv")
@@ -102,6 +108,14 @@ def main():
     device = setup(args.device)
     data = load_data(generation_data())
     config, runs = CONV_CONFIG if args.conv else CONFIG, RUNS
+    if args.d_model:
+        config = replace(config, name=f"{config.name}_d{args.d_model}", d_model=args.d_model)
+    if args.layers:
+        config = replace(config, name=f"{config.name}_l{args.layers}", n_layers=args.layers)
+    if args.heads:
+        config = replace(config, name=f"{config.name}_h{args.heads}", n_heads=args.heads)
+    if config.d_model % config.n_heads:
+        parser.error(f"d_model {config.d_model} does not divide into {config.n_heads} heads")
     if args.epochs:
         config = replace(config, name=f"{config.name}_e{args.epochs}", epochs=args.epochs)
     if args.no_early_stopping:
