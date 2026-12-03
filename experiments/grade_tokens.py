@@ -18,6 +18,7 @@ Outputs in results/grade_tokens/summary.json.
 
     .venv/bin/python experiments/grade_tokens.py
     .venv/bin/python experiments/grade_tokens.py --smoke     # 1 epoch on 3,000 rows, seed 42; writes nothing
+    .venv/bin/python experiments/grade_tokens.py --grade-loss mse   # the grade token scored by MSE; results/grade_tokens_mse/
 """
 import argparse
 from dataclasses import replace
@@ -95,17 +96,21 @@ def main():
     parser.add_argument("--device", default="auto")
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44])
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--grade-loss", choices=("ce", "mse"), default="ce")
     args = parser.parse_args()
     device = setup(args.device)
     data = load_data(generation_data())
-    config, runs, seeds = MODEL, RUNS, args.seeds
+    config, runs, seeds, output = MODEL, RUNS, args.seeds, OUTPUT
+    if args.grade_loss != "ce":
+        config = replace(MODEL, name=f"grade_tokens_{args.grade_loss}", grade_loss=args.grade_loss)
+        output = OUTPUT.with_name(f"grade_tokens_{args.grade_loss}")
     if args.smoke:
         keep = np.flatnonzero(data["arrays"]["splits"] == 0)
         drop = np.setdiff1d(keep, np.random.default_rng(0).choice(keep, 3000, replace=False))
         splits = data["arrays"]["splits"].copy()
         splits[drop] = 254
         data = {**data, "arrays": {**data["arrays"], "splits": splits}}
-        config, runs, seeds = replace(MODEL, name="grade_tokens_smoke", epochs=1), ROOT / "runs" / "grade_tokens_smoke", [42]
+        config, runs, seeds = replace(config, name=f"{config.name}_smoke", epochs=1), ROOT / "runs" / "grade_tokens_smoke", [42]
     baseline = {r["seed"]: r for r in json.loads(BASELINE.read_text())["runs"]}
     records = []
     for seed in seeds:
@@ -139,8 +144,8 @@ def main():
         "moonboard_grading": {split: {k: mean(records, ("grading", "moonboard_2016", split, k))
                                       for k in records[0]["grading"]["moonboard_2016"][split]} for split in ("validation", "test")},
     }
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    write_json(OUTPUT / "summary.json", {"description": __doc__.split("\n\n")[0], "seeds": seeds,
+    output.mkdir(parents=True, exist_ok=True)
+    write_json(output / "summary.json", {"description": __doc__.split("\n\n")[0], "seeds": seeds, "grade_loss": config.grade_loss,
                                          "layouts": [layout_key(*k) for k in LAYOUTS], "mean": summary, "runs": records})
 
 

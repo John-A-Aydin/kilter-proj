@@ -19,11 +19,16 @@ are unchanged in kind: the grade tokens take no probability from holds.
 board, and the model's distribution over the 17 grade tokens at the last position is its grade
 distribution (read as its expected grade or its most likely grade).
 
+**Grade loss.** ``grade_loss="ce"`` (the default) scores the grade token with the token loss's cross entropy, a
+one-hot target like every other token. ``grade_loss="mse"`` replaces it, at grade positions only, with the
+squared error between the expected grade of the model's distribution over grade tokens and the true grade,
+in units of the training rows' grade standard deviation; every other target keeps its cross entropy.
+
 The convolution does not see the new tokens (they are read as padding), and adds nothing to their logits.
 Training otherwise follows multiboard_model.train exactly, every epoch (no early stopping), with the
 checkpoint at the lowest Kilter validation ``selection_nll_rules`` of generation.
 """
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 import math
 from pathlib import Path
 import random
@@ -43,8 +48,15 @@ from kilter.model import NULL_GRADE, parameter_count, weighted_token_loss
 import multiboard_model
 from multiboard_model import LAYOUTS, MultiBoardConvTransformer, MultiGrid, MultiLegal, layout_key, layouts_of
 
-MODEL = ConvTransformerConfig("grade_tokens")      # body23_c32, as experiments/multiboard.py --conv
 GRADES = 17                                        # V0 to V16
+
+
+@dataclass(frozen=True)
+class GradeTokenConfig(ConvTransformerConfig):
+    grade_loss: str = "ce"                         # "ce" or "mse", for the grade token only
+
+
+MODEL = GradeTokenConfig("grade_tokens")           # body23_c32, as experiments/multiboard.py --conv
 
 
 class GradeTokens:
@@ -169,6 +181,10 @@ def train(config, seed, data, device, run_dir, log):
         return t.min_lr_ratio + (1 - t.min_lr_ratio) * (1 + math.cos(math.pi * progress)) / 2
 
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_factor)
+    if config.grade_loss not in ("ce", "mse"):
+        raise ValueError(f"Unknown grade loss {config.grade_loss}")
+    grade_std = float(arrays["conditions"][arrays["splits"] == 0, 0].std())
+    levels = torch.arange(GRADES, device=device, dtype=torch.float32)
     best, best_epoch, epoch = math.inf, 0, 0
     for epoch in range(1, t.epochs + 1):
         started = time.time()
@@ -186,7 +202,17 @@ def train(config, seed, data, device, run_dir, log):
             logits = model(x, conditions, output_mask=mask)
             if t.rule_loss:
                 logits = logits.masked_fill(~legal(x, layouts_of(conditions))[mask], -torch.inf)
-            loss, per_token = weighted_token_loss(logits, y, weights)
+            if config.grade_loss == "ce":
+                loss, per_token = weighted_token_loss(logits, y, weights)
+            else:
+                targets = y[mask]
+                per_token = F.cross_entropy(logits, targets, reduction="none")
+                at_grade = targets >= tokens.first_grade
+                expected = logits[at_grade, tokens.first_grade:].float().softmax(-1) @ levels
+                truth = (targets[at_grade] - tokens.first_grade).float()
+                per_token = per_token.masked_scatter(at_grade, ((expected - truth) / grade_std) ** 2)
+                row_weights = weights.unsqueeze(1).expand_as(y)[mask]
+                loss = (per_token * row_weights).sum() / row_weights.sum()
             if not torch.isfinite(loss):
                 raise RuntimeError(f"Nonfinite loss in epoch {epoch}")
             loss.backward()
@@ -214,7 +240,7 @@ def train(config, seed, data, device, run_dir, log):
 
 def load(run_dir, data, device):
     state = torch.load(Path(run_dir) / "best.pt", map_location="cpu", weights_only=False)
-    model = build(ConvTransformerConfig(**state["config"]), data)
+    model = build(GradeTokenConfig(**state["config"]), data)
     model.load_state_dict(state["model"])
     return model.to(device).eval()
 
