@@ -52,7 +52,6 @@ import sys
 
 import numpy as np
 import torch
-from torch.nn import functional as F
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -66,6 +65,7 @@ from graders import rows_sha256  # noqa: E402
 from conv_transformer_model import load  # noqa: E402
 from multiboard_kilter import Loader, chosen_runs as multiboard_runs  # noqa: E402
 from kilter.data import PAD  # noqa: E402
+from kilter.model import NULL_GRADE  # noqa: E402
 from kilter.sampling import LegalTokens  # noqa: E402
 
 OUTPUT = ROOT / "results" / "conv_grading"
@@ -94,13 +94,13 @@ MODELS = ("control", "conv", "mbconv")
 
 @torch.no_grad()
 def board_reads(model, arrays, split, device):
-    """The convolution's detectors after each climb's last hold, through the GELU: mean and max over the hold cells."""
+    """The convolution's role-grouped occupied hold means plus overall occupied and empty [mean, max] detectors."""
     pooled = []
-    for x, _, _, _ in batches(arrays, split, 256):
+    for x, _, conditions, _ in batches(arrays, split, 256):
         x = x.to(device)
-        last = model.body.responses(x)[torch.arange(len(x), device=device), (x != PAD).sum(1) - 1]
-        detectors = F.gelu(last)
-        pooled.append(torch.cat([detectors.mean(1), detectors.amax(1)], 1).cpu())
+        conditions = conditions.clone()
+        conditions[:, 0] = NULL_GRADE
+        pooled.append(model.body.board_features(x, conditions=conditions.to(device)).cpu())
     return torch.cat(pooled)
 
 

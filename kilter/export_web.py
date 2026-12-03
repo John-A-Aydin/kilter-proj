@@ -31,6 +31,8 @@ class NextToken(torch.nn.Module):
         self.model = model
 
     def forward(self, tokens, conditions):
+        if hasattr(self.model, "next_token_logits"):
+            return self.model.next_token_logits(tokens, conditions)
         return self.model(tokens, conditions)[:, -1, :]
 
 

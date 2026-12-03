@@ -48,7 +48,8 @@ from torch import nn
 from torch.nn import functional as F
 from torch.utils.data import DataLoader
 
-from conv_transformer_model import ROLES, SPECIALS, ConvClimbTransformer, ConvTransformerConfig, recipe
+from conv_transformer_model import (ROLES, SPECIALS, BodyConvolution, ConvClimbTransformer,
+                                   ConvTransformerConfig, build_metric_geometry, optimizer_for, recipe)
 from generators import ROOT, run_identity
 from kilter.data import EXCLUDED, FOOT, PAD, Board, ClimbDataset, Collator, climb_problem, split_for_uuid, v_grade
 from kilter.experiment import LengthBucketSampler, evaluate_grades
@@ -196,10 +197,14 @@ class MultiBoardTransformer(ClimbTransformer):
 
 
 class MultiGrid:
-    """Each hold's cell on its own layout's 4-inch grid, and its slot (index among its layout's holds, in board order)."""
+    """Each hold's metric coordinates in inches (and rounded 4-inch lattice cells), and its layout slot."""
 
     def __init__(self, board, hold_layouts):
         inches = np.stack([np.asarray(board.y, dtype=np.float64), np.asarray(board.x, dtype=np.float64)], axis=1) * INCHES
+        self.y_in = inches[:, 0]
+        self.x_in = inches[:, 1]
+        self.kickboard = np.asarray(board.kickboard, dtype=np.float32)
+        self.screw_on = np.asarray(board.screw_on, dtype=np.float32)
         self.hold_layouts = np.asarray(hold_layouts)
         self.n_layouts = len(LAYOUTS)
         self.row = np.zeros(len(inches), dtype=np.int64)
@@ -215,6 +220,9 @@ class MultiGrid:
             self.slot[holds] = np.arange(len(holds))
             self.holds.append(holds)
         self.slots = max(len(h) for h in self.holds)
+
+    def metric_geometry(self, kernel):
+        return build_metric_geometry(self.x_in, self.y_in, self.kickboard, self.screw_on, self.holds, kernel)
 
     def kernel_index(self, kernel):
         """[vocabulary, slots] -> index into the flattened [roles, kernel * kernel + 1] weight of each token's hold seen
@@ -243,52 +251,19 @@ class MultiGrid:
         return out
 
 
-class MultiBodyConvolution(nn.Module):
-    """conv_transformer_model.BodyConvolution over each climb's own layout, with weights shared by every layout.
-
-    The parameters are BodyConvolution's. Instead of a [vocabulary, holds * channels] table of stamps, each
-    token's stamp is gathered from the weight through ``MultiGrid.kernel_index``, which keeps memory to the
-    slots of one layout.
-    """
+class MultiBodyConvolution(BodyConvolution):
+    """Continuous metric ``BodyConvolution`` over each climb's own layout, with weights shared by every layout."""
 
     def __init__(self, grid, channels, kernel, d_model, dropout):
-        super().__init__()
-        if kernel % 2 == 0:
-            raise ValueError("The kernel needs an odd side to center on a cell")
-        self.channels, self.kernel = channels, kernel
-        self.register_buffer("index", torch.as_tensor(grid.kernel_index(kernel)), persistent=False)
-        self.register_buffer("slot_tokens", torch.as_tensor(grid.slot_tokens()), persistent=False)
-        self.vocabulary, self.slots = self.index.shape
-        self.weight = nn.Parameter(torch.randn(channels, ROLES, kernel * kernel) * 0.1)
-        self.bias = nn.Parameter(torch.zeros(channels))
-        self.readout = nn.Linear(d_model, ROLES * channels)
-        nn.init.normal_(self.readout.weight, std=0.02)
-        nn.init.zeros_(self.readout.bias)
-        self.dropout = nn.Dropout(dropout)
+        super().__init__(grid, channels, kernel, d_model, dropout, multi_layout=True)
 
-    def responses(self, tokens):
-        """[batch, length, slots, channels]: the convolution at every slot of the climb's layout, for each prefix."""
-        padded = torch.cat([self.weight, self.weight.new_zeros(self.channels, ROLES, 1)], dim=2)
-        table = padded.reshape(self.channels, -1).T                    # [roles * (kernel**2 + 1), channels]
-        return F.embedding(self.index[tokens], table).cumsum(1) + self.bias
-
-    def forward(self, tokens, hidden, layouts, output_mask=None):
-        responses = self.responses(tokens)
-        layouts = layouts[:, None].expand(tokens.shape)
-        if output_mask is not None:
-            responses, layouts = responses[output_mask], layouts[output_mask]
-        else:
-            responses, layouts, hidden = responses.flatten(0, 1), layouts.flatten(), hidden.flatten(0, 1)
-        features = self.dropout(F.gelu(responses))                      # [n, slots, channels]
-        readout = self.readout(hidden).view(-1, ROLES, self.channels)
-        local = torch.einsum("nqc,nrc->nqr", features, readout).flatten(1)
-        logits = local.new_zeros(len(local), self.vocabulary + self.slots * ROLES)
-        logits = logits.scatter(1, self.slot_tokens[layouts], local)[:, :self.vocabulary]
-        return logits if output_mask is not None else logits.view(*tokens.shape, -1)
+    def forward(self, tokens, hidden, layouts, conditions=None, output_mask=None, responses=None):
+        return super().forward(tokens, hidden, conditions=conditions, layouts=layouts,
+                               output_mask=output_mask, responses=responses)
 
 
 class MultiBoardConvTransformer(ConvClimbTransformer):
-    """MultiBoardTransformer plus ``MultiBodyConvolution``'s logits."""
+    """MultiBoardTransformer plus ``MultiBodyConvolution`` with causal spatial feedback and EOS scoring."""
 
     def __init__(self, config, hold_features, max_len, grid):
         super().__init__(replace(config, conv_channels=0), hold_features, max_len, None)
@@ -298,13 +273,18 @@ class MultiBoardConvTransformer(ConvClimbTransformer):
         self.condition.apply(self._initialize)
         self.body = MultiBodyConvolution(grid, config.conv_channels, config.kernel, d, config.dropout)
 
+    def _layouts(self, conditions):
+        return layouts_of(conditions)
+
     def forward(self, tokens, conditions, output_mask=None):
         if conditions.shape[1] != 2 + len(LAYOUTS):
             raise ValueError("Conditions must be (grade, angle/90, layout one-hot)")
-        x, table = self.hidden(tokens, conditions)
-        selected = x[output_mask] if output_mask is not None else x
-        logits = selected @ table.T + self.output_bias
-        return logits + self.body(tokens, selected, layouts_of(conditions), output_mask)
+        return super().forward(tokens, conditions, output_mask=output_mask)
+
+    def next_token_logits(self, tokens, conditions):
+        if conditions.shape[1] != 2 + len(LAYOUTS):
+            raise ValueError("Conditions must be (grade, angle/90, layout one-hot)")
+        return super().next_token_logits(tokens, conditions)
 
 
 def layouts_of(conditions):
@@ -354,8 +334,7 @@ def train(config, seed, data, device, run_dir, log):
     arrays = data["arrays"]
     model = build(config, data).to(device)
     legal = MultiLegal(data["board"], data["hold_layouts"], data["max_holds"], device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=t.learning_rate, betas=(t.beta1, t.beta2),
-                                  weight_decay=t.weight_decay)
+    optimizer = optimizer_for(model, t.learning_rate, (t.beta1, t.beta2), t.weight_decay)
     generator = torch.Generator().manual_seed(seed)
     collator = Collator(probabilities=(t.p_scratch, t.p_starts, t.p_random), weighting=t.ascent_weighting, seed=seed)
     dataset = ClimbDataset(arrays, 0)

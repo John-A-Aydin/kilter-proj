@@ -37,7 +37,6 @@ import time
 import numpy as np
 import torch
 from torch import nn
-from torch.nn import functional as F
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -70,24 +69,15 @@ class ConvFineTunedGenerator(FineTunedGenerator):
     def __init__(self, config, generator):
         super().__init__(config, generator)
         body = generator.body
-        width = 2 * generator.config.d_model + 1 + (2 * body.channels if body is not None else 0)
+        width = 2 * generator.config.d_model + 1 + (body.board_feature_width if body is not None else 0)
         if body is not None:
             self.head = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, 512), nn.GELU(), nn.Dropout(0.1),
                                       nn.Linear(512, 256), nn.GELU(), nn.Linear(256, outputs(config)))
             self.head.apply(initialize)
 
-    def board(self, tokens):
-        """The convolution's detectors after the last hold, through the GELU: mean and max over the hold cells.
-
-        After the last hold the responses are every token's stamp summed, so this counts the tokens
-        and multiplies by the stamp table, instead of running the cumulative sum over every position.
-        Special tokens' stamps are zero.
-        """
-        body = self.generator.body
-        stamps = body.stamps()
-        counts = F.one_hot(tokens, stamps.shape[0]).sum(1).to(stamps.dtype)
-        detectors = F.gelu((counts @ stamps).view(len(tokens), body.n_holds, body.channels) + body.bias)
-        return torch.cat([detectors.mean(1), detectors.amax(1)], dim=-1)
+    def board(self, tokens, conditions=None):
+        """Role-grouped occupied hold means plus overall occupied and empty [mean, max] spatial detectors."""
+        return self.generator.body.board_features(tokens, conditions=conditions)
 
     def forward(self, holds, angle):
         prefix = torch.tensor([BOS, SEP], device=holds.device).expand(len(holds), 2)
@@ -101,7 +91,7 @@ class ConvFineTunedGenerator(FineTunedGenerator):
         last = hidden[torch.arange(len(tokens), device=tokens.device), real.sum(1) - 1]
         features = [mean, last, angle.unsqueeze(-1).to(hidden.dtype)]
         if self.generator.body is not None:
-            features.append(self.board(tokens).to(hidden.dtype))
+            features.append(self.board(tokens, conditions).to(hidden.dtype))
         return self.head(torch.cat(features, dim=-1)).float()
 
 

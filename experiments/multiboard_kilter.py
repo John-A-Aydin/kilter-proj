@@ -17,11 +17,9 @@ import copy
 from dataclasses import replace
 import json
 
-import numpy as np
 import torch
-from torch.nn import functional as F
 
-from conv_transformer_model import ROLES, SPECIALS, BoardGrid, BodyConvolution, ConvClimbTransformer
+from conv_transformer_model import BoardGrid, BodyConvolution, ConvClimbTransformer
 from generators import ROOT
 from multiboard_model import LAYOUTS, TRAINER, load_data
 
@@ -30,30 +28,7 @@ NAME = "multiboard_conv"
 
 
 class KilterBodyConvolution(BodyConvolution):
-    """BodyConvolution with each token's stamp gathered from the weight, not from a precomputed table."""
-
-    def __init__(self, grid, channels, kernel, d_model, dropout):
-        super().__init__(grid, channels, kernel, d_model, dropout)
-        offsets = grid.offsets(kernel)                                   # [p, q], kernel**2 outside
-        n_holds = offsets.shape[0]
-        index = np.full((SPECIALS + ROLES * n_holds, n_holds), kernel * kernel, dtype=np.int32)
-        for role in range(ROLES):
-            index[SPECIALS + role::ROLES] = role * (kernel * kernel + 1) + offsets
-        self.register_buffer("index", torch.as_tensor(index), persistent=False)
-
-    def responses(self, tokens):
-        padded = torch.cat([self.weight, self.weight.new_zeros(self.channels, ROLES, 1)], dim=2)
-        table = padded.reshape(self.channels, -1).T                      # [roles * (kernel**2 + 1), channels]
-        return F.embedding(self.index[tokens].long(), table).cumsum(1) + self.bias
-
-    def forward(self, tokens, hidden, output_mask=None):
-        """BodyConvolution.forward, without flattening the batch: ONNX tracing would fix its size."""
-        if output_mask is not None:
-            return super().forward(tokens, hidden, output_mask)
-        features = self.dropout(F.gelu(self.responses(tokens)))       # [batch, length, holds, channels]
-        readout = self.readout(hidden).unflatten(-1, (ROLES, self.channels))
-        logits = torch.einsum("blqc,blrc->blqr", features, readout).flatten(2)
-        return F.pad(logits, (SPECIALS, 0))
+    """Single-board Kilter BodyConvolution preserving dynamic-batch ONNX tracing and ``forward_last``."""
 
 
 class KilterMultiBoardModel(ConvClimbTransformer):
@@ -74,9 +49,8 @@ class KilterMultiBoardModel(ConvClimbTransformer):
         self.load_state_dict({key: theirs[key][:value.shape[0]] if theirs[key].shape != value.shape else theirs[key]
                               for key, value in mine.items()})
 
-    def hidden(self, tokens, conditions):
-        """ConvClimbTransformer.hidden with the Kilter layout appended to (grade, angle / 90)."""
-        return super().hidden(tokens, torch.cat([conditions, self.layout.expand(len(conditions), -1)], dim=1))
+    def _full_conditions(self, conditions):
+        return torch.cat([conditions, self.layout.expand(conditions.shape[0], -1)], dim=1)
 
 
 
