@@ -1,0 +1,326 @@
+{
+  "config": {
+    "climb_tags": "",
+    "conv_channels": 32,
+    "d_model": 128,
+    "dropout": 0.1,
+    "epochs": 16,
+    "ff_multiplier": 4,
+    "kernel": 23,
+    "learning_rate": 0.001,
+    "n_heads": 4,
+    "n_layers": 4,
+    "name": "multiboard_conv_d128_l4_h4_nostop",
+    "null_grade": true
+  },
+  "data": {
+    "dropped": {
+      "missing_grade": 2
+    },
+    "excluded_as_leaked": 291,
+    "rows": {
+      "kilter_1": {
+        "excluded": 816,
+        "test": 16897,
+        "train": 303547,
+        "validation": 16936
+      },
+      "moonboard_2": {
+        "excluded": 0,
+        "test": 3623,
+        "train": 67194,
+        "validation": 3863
+      },
+      "moonboard_3": {
+        "excluded": 0,
+        "test": 1464,
+        "train": 26136,
+        "validation": 1426
+      },
+      "moonboard_4": {
+        "excluded": 0,
+        "test": 3181,
+        "train": 57700,
+        "validation": 3127
+      },
+      "moonboard_5": {
+        "excluded": 0,
+        "test": 2453,
+        "train": 43100,
+        "validation": 2461
+      },
+      "tension_10": {
+        "excluded": 94,
+        "test": 3093,
+        "train": 53027,
+        "validation": 2918
+      },
+      "tension_11": {
+        "excluded": 50,
+        "test": 2056,
+        "train": 37746,
+        "validation": 2035
+      },
+      "tension_9": {
+        "excluded": 147,
+        "test": 3931,
+        "train": 70578,
+        "validation": 3979
+      }
+    },
+    "sha256": "5699de3fae66429f96026a28b75e0d7b03a6d0b34916350727e26003b31cd40c"
+  },
+  "description": "Does training on Tension and MoonBoard climbs too make a better Kilter model? (docs/multi_board.md)",
+  "kilter_alone": "body23_c32",
+  "layouts": {
+    "kilter_1": "Kilter Original",
+    "moonboard_2": "MoonBoard 2016",
+    "moonboard_3": "MoonBoard 2024",
+    "moonboard_4": "MoonBoard Masters 2017",
+    "moonboard_5": "MoonBoard Masters 2019",
+    "tension_10": "Tension Board 2 Mirror",
+    "tension_11": "Tension Board 2 Spray",
+    "tension_9": "Tension Board 1"
+  },
+  "mean": {
+    "test": {
+      "kilter_1": {
+        "difference": 0.019560235483247368,
+        "kilter_alone": 36.77882851707903,
+        "scratch": 44.31778380497889,
+        "selection_nll_rules": 36.798388752562275,
+        "starts": 37.24396208872448,
+        "starts_feet": 28.833420363983446
+      },
+      "moonboard_2": {
+        "scratch": 20.73885329244152,
+        "selection_nll_rules": 18.003403503154043,
+        "starts": 16.6356786085103,
+        "starts_feet": 16.6356786085103
+      },
+      "moonboard_3": {
+        "scratch": 26.150019077655397,
+        "selection_nll_rules": 21.990214585823654,
+        "starts": 19.910312339907787,
+        "starts_feet": 19.910312339907787
+      },
+      "moonboard_4": {
+        "scratch": 23.71659824691528,
+        "selection_nll_rules": 19.830931581067272,
+        "starts": 17.888098248143272,
+        "starts_feet": 17.888098248143272
+      },
+      "moonboard_5": {
+        "scratch": 23.80185733986445,
+        "selection_nll_rules": 20.095732186990418,
+        "starts": 18.242669610553403,
+        "starts_feet": 18.242669610553403
+      },
+      "tension_10": {
+        "scratch": 38.52758039196371,
+        "selection_nll_rules": 32.36437688334798,
+        "starts": 32.48946189448705,
+        "starts_feet": 26.076088363593193
+      },
+      "tension_11": {
+        "scratch": 38.77357938595783,
+        "selection_nll_rules": 32.45942565779433,
+        "starts": 32.54815089006832,
+        "starts_feet": 26.056546697356822
+      },
+      "tension_9": {
+        "scratch": 35.25345709584075,
+        "selection_nll_rules": 29.048984219319724,
+        "starts": 28.923843278984354,
+        "starts_feet": 22.969652283134064
+      }
+    },
+    "validation": {
+      "kilter_1": {
+        "difference": 0.0610331452900823,
+        "kilter_alone": 36.90380956439254,
+        "scratch": 44.47664693869337,
+        "selection_nll_rules": 36.96484270968262,
+        "starts": 37.419067988262796,
+        "starts_feet": 28.998813202091696
+      },
+      "moonboard_2": {
+        "scratch": 20.581206366894254,
+        "selection_nll_rules": 17.89656897839546,
+        "starts": 16.554250284146065,
+        "starts_feet": 16.554250284146065
+      },
+      "moonboard_3": {
+        "scratch": 26.240632943986675,
+        "selection_nll_rules": 22.09128827723235,
+        "starts": 20.01661594385519,
+        "starts_feet": 20.01661594385519
+      },
+      "moonboard_4": {
+        "scratch": 23.64866149726675,
+        "selection_nll_rules": 19.780984479828742,
+        "starts": 17.84714597110974,
+        "starts_feet": 17.84714597110974
+      },
+      "moonboard_5": {
+        "scratch": 24.078502371368348,
+        "selection_nll_rules": 20.3830745303823,
+        "starts": 18.535360609889274,
+        "starts_feet": 18.535360609889274
+      },
+      "tension_10": {
+        "scratch": 39.47205451614976,
+        "selection_nll_rules": 33.278315180917296,
+        "starts": 33.454201628362746,
+        "starts_feet": 26.908689398239375
+      },
+      "tension_11": {
+        "scratch": 38.46913966523341,
+        "selection_nll_rules": 32.242647388155206,
+        "starts": 32.25238885902949,
+        "starts_feet": 26.0064136402027
+      },
+      "tension_9": {
+        "scratch": 35.52135478842046,
+        "selection_nll_rules": 29.346383290923182,
+        "starts": 29.21014304591292,
+        "starts_feet": 23.307652038436164
+      }
+    }
+  },
+  "patience": 16,
+  "runs": [
+    {
+      "run": "runs/multiboard/multiboard_conv_d128_l4_h4_nostop_s42_ea1e49712e310e9b",
+      "seed": 42,
+      "test": {
+        "kilter_1": {
+          "difference": 0.019560235483247368,
+          "kilter_alone": 36.77882851707903,
+          "rows": 16897,
+          "scratch": 44.31778380497889,
+          "selection_nll_rules": 36.798388752562275,
+          "starts": 37.24396208872448,
+          "starts_feet": 28.833420363983446
+        },
+        "moonboard_2": {
+          "rows": 3623,
+          "scratch": 20.73885329244152,
+          "selection_nll_rules": 18.003403503154043,
+          "starts": 16.6356786085103,
+          "starts_feet": 16.6356786085103
+        },
+        "moonboard_3": {
+          "rows": 1464,
+          "scratch": 26.150019077655397,
+          "selection_nll_rules": 21.990214585823654,
+          "starts": 19.910312339907787,
+          "starts_feet": 19.910312339907787
+        },
+        "moonboard_4": {
+          "rows": 3181,
+          "scratch": 23.71659824691528,
+          "selection_nll_rules": 19.830931581067272,
+          "starts": 17.888098248143272,
+          "starts_feet": 17.888098248143272
+        },
+        "moonboard_5": {
+          "rows": 2453,
+          "scratch": 23.80185733986445,
+          "selection_nll_rules": 20.095732186990418,
+          "starts": 18.242669610553403,
+          "starts_feet": 18.242669610553403
+        },
+        "tension_10": {
+          "rows": 3093,
+          "scratch": 38.52758039196371,
+          "selection_nll_rules": 32.36437688334798,
+          "starts": 32.48946189448705,
+          "starts_feet": 26.076088363593193
+        },
+        "tension_11": {
+          "rows": 2056,
+          "scratch": 38.77357938595783,
+          "selection_nll_rules": 32.45942565779433,
+          "starts": 32.54815089006832,
+          "starts_feet": 26.056546697356822
+        },
+        "tension_9": {
+          "rows": 3931,
+          "scratch": 35.25345709584075,
+          "selection_nll_rules": 29.048984219319724,
+          "starts": 28.923843278984354,
+          "starts_feet": 22.969652283134064
+        }
+      },
+      "training": {
+        "best_epoch": 15,
+        "best_kilter_validation_selection_nll_rules": 36.96484270968262,
+        "epochs_completed": 16,
+        "parameters": 1306588,
+        "run_id": "ea1e49712e310e9b",
+        "training_minutes": 55.87
+      },
+      "validation": {
+        "kilter_1": {
+          "difference": 0.0610331452900823,
+          "kilter_alone": 36.90380956439254,
+          "rows": 16936,
+          "scratch": 44.47664693869337,
+          "selection_nll_rules": 36.96484270968262,
+          "starts": 37.419067988262796,
+          "starts_feet": 28.998813202091696
+        },
+        "moonboard_2": {
+          "rows": 3863,
+          "scratch": 20.581206366894254,
+          "selection_nll_rules": 17.89656897839546,
+          "starts": 16.554250284146065,
+          "starts_feet": 16.554250284146065
+        },
+        "moonboard_3": {
+          "rows": 1426,
+          "scratch": 26.240632943986675,
+          "selection_nll_rules": 22.09128827723235,
+          "starts": 20.01661594385519,
+          "starts_feet": 20.01661594385519
+        },
+        "moonboard_4": {
+          "rows": 3127,
+          "scratch": 23.64866149726675,
+          "selection_nll_rules": 19.780984479828742,
+          "starts": 17.84714597110974,
+          "starts_feet": 17.84714597110974
+        },
+        "moonboard_5": {
+          "rows": 2461,
+          "scratch": 24.078502371368348,
+          "selection_nll_rules": 20.3830745303823,
+          "starts": 18.535360609889274,
+          "starts_feet": 18.535360609889274
+        },
+        "tension_10": {
+          "rows": 2918,
+          "scratch": 39.47205451614976,
+          "selection_nll_rules": 33.278315180917296,
+          "starts": 33.454201628362746,
+          "starts_feet": 26.908689398239375
+        },
+        "tension_11": {
+          "rows": 2035,
+          "scratch": 38.46913966523341,
+          "selection_nll_rules": 32.242647388155206,
+          "starts": 32.25238885902949,
+          "starts_feet": 26.0064136402027
+        },
+        "tension_9": {
+          "rows": 3979,
+          "scratch": 35.52135478842046,
+          "selection_nll_rules": 29.346383290923182,
+          "starts": 29.21014304591292,
+          "starts_feet": 23.307652038436164
+        }
+      }
+    }
+  ]
+}

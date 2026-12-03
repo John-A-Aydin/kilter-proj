@@ -691,6 +691,38 @@ are: `web/` serves the Kilter-only transformer.
 chosen on Kilter alone. MoonBoard's grid is approximate in the convolution. The new boards' split is
 by climb only, as Kilter's historical split is; the family split was not used here.
 
+### Model size
+
+```bash
+.venv/bin/python experiments/multiboard.py --conv --no-early-stopping --d-model 256 --heads 8   # and the other sizes below
+```
+
+Every Kilter-only model stopped improving while its training loss kept falling, and a wider one was no
+better, so twice the data might let a larger model pay. It does not, and a smaller one does not either.
+`body23_c32` on every board at nine sizes, seed 42, the 16-epoch recipe, every epoch trained; nats per
+Kilter climb with the rules:
+
+| d_model | Layers | Heads | Parameters | Best epoch | Validation | Test |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | 4 | 4 | 1,306,588 | 15 | 36.97 | 36.80 |
+| 128 | 6 | 4 | 1,703,132 | 15 | 36.83 | 36.67 |
+| 192 | 3 | 6 | 2,089,692 | 15 | 36.87 | 36.71 |
+| 160 | 6 | 5 | 2,487,932 | 15 | 36.78 | 36.61 |
+| 192 | 4 | 6 | 2,534,556 | 15 | 36.78 | 36.63 |
+| **192** | **6** | **6** | **3,424,284** | 14 | **36.72** | **36.59** |
+| 192 | 8 | 6 | 4,314,012 | 14 | 36.75 | 36.63 |
+| 256 | 6 | 8 | 5,751,644 | 14 | 36.81 | 36.69 |
+| 256 | 8 | 8 | 7,331,164 | 8 | 36.81 | 36.68 |
+
+The served size, `null_rule_16`'s, is best, and the scores rise either way from it: by 0.06 to 0.25
+for smaller models, which underfit (they keep improving to epoch 15), and by 0.03 to 0.10 for larger
+ones, which learn faster early (40.1 after one epoch, against 40.5) and then overfit (the largest is
+best at epoch 8). The differences near the top, 0.03 to 0.06, are within the spread between seeds
+(about 0.07), so sizes from 2.5 to 4.3 million parameters are about level; smaller and larger ones are
+clearly worse. The larger models might gain with more regularization than this recipe's,
+which was chosen for the served size on Kilter alone; that was not tried. One seed per size, so
+no size was run on seeds 43 and 44. Each took about an hour alone on an RTX A4500.
+
 ### Hold labels and grading with the multi-board model
 
 ```bash
