@@ -1,0 +1,117 @@
+%% Figure 1: the network (full width). Included from main.tex.
+%% Layer sizes are those of null_rule_16 / body23_c32 (kilter/model.py, experiments/conv_transformer_model.py).
+\begin{tikzpicture}[
+  y=0.8cm,
+  font=\scriptsize,
+  >={Stealth[length=1.7mm]},
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=2.5pt, minimum height=0.62cm},
+  emb/.style={box, fill=gray!8},
+  ln/.style={box, fill=yellow!18, minimum width=3.2cm, minimum height=0.42cm},
+  att/.style={box, fill=orange!14, minimum width=3.2cm},
+  ffn/.style={box, fill=cyan!10, minimum width=3.2cm},
+  headbox/.style={box, fill=green!8},
+  cnv/.style={box, fill=magenta!7},
+  sum/.style={draw, circle, inner sep=0pt, minimum size=0.34cm, font=\small},
+  dimlab/.style={font=\tiny, text=gray!70!black, inner sep=1pt},
+  title/.style={font=\footnotesize\bfseries},
+]
+
+%% =============================================================== (a) input embedding
+\node[title] at (2.75, 8.95) {(a) input embedding};
+
+\node[emb, minimum width=1.65cm] (hold) at (0.6, 7.75) {hold vector\\ $476 \times 192$};
+\node[emb, minimum width=1.65cm] (geo)  at (2.75, 7.75) {geometry MLP\\ $28 \to 192 \to 192$};
+\node[emb, minimum width=1.65cm] (role) at (4.9, 7.75) {role vector\\ $4 \times 192$};
+\node[dimlab, above=0pt of geo] {hold features: $x$, $y$, flags, Fourier};
+
+\node[sum] (s1) at (2.75, 6.85) {$+$};
+\draw[->] (hold.south) |- (s1.west);
+\draw[->] (geo.south) -- (s1.north);
+\draw[->] (role.south) |- (s1.east);
+
+\node[emb, minimum width=3.6cm] (table) at (2.75, 6.0)
+  {token table $\tilde E$: $1{,}908 \times 192$\\ (476 holds $\times$ 4 roles + 4 specials)};
+\draw[->] (s1.south) -- (table.north);
+\node[dimlab, anchor=east] (xt) at (0.55, 6.0) {token $x_t$};
+\draw[->] (xt.east) -- (table.west);
+
+\node[sum] (s2) at (2.75, 4.65) {$+$};
+\draw[->] (table.south) -- node[dimlab, right] {$192$} (s2.north);
+
+\node[emb, minimum height=0.45cm, inner sep=2pt] (pos) at (0.85, 5.0) {position (restarts at SEP)};
+\node[emb, minimum height=0.45cm, inner sep=2pt] (seg) at (0.85, 4.15) {segment (given / rest)};
+\draw[->] (pos.east) -- (s2.north west);
+\draw[->] (seg.east) -- (s2.south west);
+
+\node[emb, minimum width=1.75cm] (cond) at (4.6, 4.65) {condition MLP\\ $19 \to 192 \to 192$};
+\draw[->] (cond.west) -- (s2.east);
+\node[dimlab, align=center] (cin) at (4.6, 3.45)
+  {grade $g/16$ (or null), angle $a/90$,\\ their sin/cos at 4 frequencies,\\ null flag; board layout $\ell$};
+\draw[->] (cin.north) -- (cond.south);
+
+\node[dimlab, align=left, anchor=west] at (2.9, 2.55) {added at every position;\\ dropout 0.1};
+\draw[->] (s2.south) -- (2.75, 0.45) -- node[dimlab, above] {$T \times 192$} (8.6, 0.45) -- (8.6, 0.95);
+
+%% =============================================================== (b) decoder
+\node[title] at (8.6, 8.95) {(b) causal transformer decoder};
+
+\node[ln]  (ln1)  at (8.6, 1.45) {LayerNorm};
+\node[att] (attn) at (8.6, 2.35) {masked multi-head self-attention\\ 6 heads $\times$ 32, causal};
+\node[sum] (r1)   at (8.6, 3.2) {$+$};
+\node[ln]  (ln2)  at (8.6, 3.85) {LayerNorm};
+\node[ffn] (ff)   at (8.6, 4.75) {feed-forward\\ $192 \to 768$, GELU, $768 \to 192$};
+\node[sum] (r2)   at (8.6, 5.6) {$+$};
+
+\draw[->] (8.6, 0.95) -- (ln1.south);
+\draw[->] (ln1) -- (attn);
+\draw[->] (attn) -- (r1);
+\draw[->] (r1) -- (ln2);
+\draw[->] (ln2) -- (ff);
+\draw[->] (ff) -- (r2);
+% residual connections
+\draw[->] (8.6, 1.05) -- (6.75, 1.05) |- (r1.west);
+\draw[->] (8.6, 3.45) -- (6.75, 3.45) |- (r2.west);
+\node[draw, dashed, rounded corners=4pt, gray!70!black, fit={(ln1) (attn) (ff) (r2) (6.6, 1.0)}, inner sep=4pt] (blk) {};
+\node[font=\small, anchor=west] at (blk.east) {$\times 6$};
+
+\node[ln]  (lnf) at (8.6, 6.55) {final LayerNorm};
+\draw[->] (r2) -- (lnf);
+\node (ht) at (8.6, 7.45) {hidden state $h_t \in \mathbb{R}^{192}$};
+\draw[->] (lnf) -- (ht);
+\node[dimlab, align=center] at (8.6, 8.15) {2.86M parameters in total (3.42M with\\ the convolution and every board)};
+
+%% =============================================================== (c) output head
+\node[title] at (14.5, 8.95) {(c) output head};
+
+% h_t bus
+\draw (ht.east) -- (11.75, 7.45) -- (11.75, 2.95);
+
+% convolution branch (body23_c32)
+\node[cnv, minimum width=3.3cm] (img)  at (15.85, 7.5)  {image of the holds placed so far\\ 4 roles $\times$ $38 \times 35$ cells (4\,in)};
+\node[cnv, minimum width=3.3cm] (conv) at (15.85, 6.45) {Conv2d $4 \to 32$, kernel $23 \times 23$\\ (2.34\,m), at the 476 hold cells};
+\node[cnv, minimum width=3.3cm] (act)  at (15.85, 5.4)  {GELU $\rightarrow$ $F_t$: $476 \times 32$};
+\node[sum] (dot) at (15.85, 4.35) {$\cdot$};
+\draw[->] (img) -- (conv);
+\draw[->] (conv) -- (act);
+\draw[->] (act) -- (dot);
+
+\node[headbox, minimum width=2.3cm] (ro) at (13.2, 4.35) {read-out\\ Linear $192 \to 4 \times 32$};
+\draw[->] (11.75, 4.35) -- (ro.west);
+\draw[->] (ro.east) -- node[dimlab, above] {$R_t$: $4 \times 32$} (dot.west);
+\node[dimlab, anchor=west] at (16.05, 3.75) {$z^{\mathrm{conv}}_{(h,r)} = F_t[h] \cdot R_t[r]$};
+
+\node[headbox, minimum width=2.3cm] (tied) at (13.2, 2.95) {tied output\\ $h_t \tilde E^{\top} + b$};
+\draw[->] (11.75, 2.95) -- (tied.west);
+\node[sum] (s3) at (15.85, 2.95) {$+$};
+\draw[->] (tied.east) -- node[dimlab, above] {$1{,}908$ logits} (s3.west);
+\draw[->] (dot.south) -- (s3.north);
+
+\node[box, minimum width=4.6cm] (mask) at (14.5, 1.85)
+  {decoding-rule mask $\rightarrow$ softmax};
+\draw[->] (s3.south) -- (s3.south |- mask.north);
+\node (p) at (14.5, 0.85) {$p(x_{t+1} \mid x_{\le t}, g, a, \ell)$};
+\draw[->] (mask) -- (p);
+
+\node[cnv, draw=magenta!50, minimum width=0.3cm, minimum height=0.3cm, inner sep=0pt] (lg) at (12.1, 0.3) {};
+\node[dimlab, anchor=west, text=black] at (lg.east) {convolution branch: \texttt{body23\_c32} models only};
+\end{tikzpicture}

@@ -7,3 +7,6 @@ data/processed/
 data/cache/
 data/.kilter-export-*/
 /runs/
+
+# Local secrets (Google service-account key)
+.env
