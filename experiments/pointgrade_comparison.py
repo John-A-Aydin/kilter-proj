@@ -135,6 +135,8 @@ def main():
     parser.add_argument("--device", default="auto")
     parser.add_argument("--variants", nargs="+", choices=VARIANTS, default=list(VARIANTS))
     parser.add_argument("--seeds", type=int, nargs="+", default=list(SEEDS))
+    parser.add_argument("--finetune-epochs", type=int, default=30,
+                        help="fine-tuning epochs; other than 30, results go to summary_ft{N}.json and runs to finetune_ft{N}/")
     parser.add_argument("--smoke", action="store_true", help="1 pretraining epoch on 2,000 rows, 1 fine-tuning epoch on 500")
     args = parser.parse_args()
     device = setup(args.device)
@@ -144,8 +146,9 @@ def main():
     problems = pointgrade_problems(data["board"], ids)
     config = replace(CONV_CONFIG, epochs=16)
     data = {**data, "config": replace(data["config"], train=replace(data["config"].train, patience=config.epochs))}
-    ft_config = replace(finetune_recipe(), epochs=30)
+    ft_config = replace(finetune_recipe(), epochs=args.finetune_epochs)
     runs, output = RUNS, OUTPUT
+    tag = "" if args.finetune_epochs == 30 else f"_ft{args.finetune_epochs}"
     if args.smoke:
         arrays = data["arrays"]
         rng = np.random.default_rng(0)
@@ -170,7 +173,7 @@ def main():
                 run_dir, _ = train_run(TRAINER, replace(config, name=f"multiboard_conv_pg_{variant}"), seed, variant_data,
                                        device, runs / "pretraining")
                 generator, source = TRAINER.load(run_dir, variant_data, device).train(), str(run_dir.relative_to(ROOT))
-            record = fine_tune(generator, grading, ft_config, seed, device, runs / "finetune" / f"{variant}_s{seed}")
+            record = fine_tune(generator, grading, ft_config, seed, device, runs / f"finetune{tag}" / f"{variant}_s{seed}")
             results[variant]["seeds"][seed] = {"pretraining_run": source, **record}
             print(json.dumps({"variant": variant, "seed": seed, "test": record["test"]}), flush=True)
             del generator
@@ -184,7 +187,7 @@ def main():
         print(json.dumps({"smoke": "ok", **{v: r["test"] for v, r in results.items()}}, default=str))
         return
     output.mkdir(parents=True, exist_ok=True)
-    write_json(output / "summary.json", {
+    write_json(output / f"summary{tag}.json", {
         "description": __doc__.split("\n\n")[0], "pointgrade": POINTGRADE, "seeds": args.seeds,
         "problems": {"file": str(PROBLEMS.relative_to(ROOT)), "sha256": problems["sha256"],
                      "train": int((problems["split"] == TRAIN).sum()), "validation": int((problems["split"] == VALIDATION).sum()),
