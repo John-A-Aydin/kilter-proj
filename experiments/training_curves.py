@@ -63,6 +63,17 @@ def summary_runs(path, *keys):
     return {r["seed"]: ROOT / r["run"] for r in records}
 
 
+def finished_runs(folder, name, seeds):
+    """Seed -> log of the finished run named ``name`` in runs/<folder>/; a path that does not exist when it is not here."""
+    def sources():
+        found = {}
+        for seed in seeds:
+            done = sorted(p for p in (ROOT / "runs" / folder).glob(f"{name}_s{seed}_*") if (p / "summary.json").exists())
+            found[seed] = (done[-1] if done else ROOT / "runs" / folder / f"{name}_s{seed}") / "metrics.jsonl"
+        return found
+    return sources
+
+
 def committed(path):
     return lambda: {seed: RESULTS / path.format(seed=seed) for seed in SEEDS}
 
@@ -177,6 +188,16 @@ METHODS = [
      "rows": selection_rows, "panels": GENERATOR_LOSS, "fingerprint": True,
      "note": "experiments/multiboard.py --conv, 16 epochs; the model the website serves. Training loss is over every "
              "board's climbs; validation is Kilter's."},
+    {"key": "conv_e32", "short": "Conv, 32 epochs", "label": "Transformer + convolution (body23_c32), 32 epochs",
+     "group": "generator", "seeds": (42,), "sources": finished_runs("conv_transformer", "body23_c32_e32_nostop", (42,)),
+     "rows": selection_rows, "panels": GENERATOR_LOSS, "fingerprint": True,
+     "note": "Seed 42 only: 32 epochs with no early stopping, the learning-rate schedule stretched over all 32 "
+             "(conv_transformer.py --epochs 32 --no-early-stopping)."},
+    {"key": "conv64_e32", "short": "Conv 64, 32 epochs", "label": "Transformer + convolution (body23_c64), 32 epochs",
+     "group": "generator", "seeds": (42,), "sources": finished_runs("conv_transformer", "body23_c64_e32_nostop", (42,)),
+     "rows": selection_rows, "panels": GENERATOR_LOSS, "fingerprint": True,
+     "note": "Seed 42 only: 64 channels, 32 epochs with no early stopping, the learning-rate schedule stretched "
+             "over all 32."},
     {"key": "lstm", "short": "LSTM", "label": "LSTM generator", "group": "generator",
      "sources": lambda: {s: r / "metrics.jsonl" for s, r in summary_runs("lstm_generator/summary.json", "runs").items()},
      "rows": selection_rows, "panels": GENERATOR_LOSS, "fingerprint": True,
@@ -249,7 +270,7 @@ def collect(method):
                     {"source": str(source.relative_to(ROOT)), "data_fingerprint": fingerprint}, indent=2) + "\n")
         if copy.exists():
             found[seed] = copy
-    missing = [s for s in SEEDS if s not in found]
+    missing = [s for s in method.get("seeds", SEEDS) if s not in found]
     return None if missing else found
 
 
@@ -287,7 +308,8 @@ def figure(method, rows):
             color = COLORS[series["key"]]
             picked = [r for r in rows if r["panel"] == spec["key"] and r["series"] == series["key"]]
             steps = sorted({r["step"] for r in picked})
-            for seed in SEEDS:
+            seeds = method.get("seeds", SEEDS)
+            for seed in seeds if len(seeds) > 1 else ():
                 own = sorted((r["step"], r["value"]) for r in picked if r["seed"] == seed)
                 ax.plot(*zip(*own), color=color, linewidth=1, alpha=0.3)
             mean = [np.mean([r["value"] for r in picked if r["step"] == s]) for s in steps]
@@ -304,8 +326,10 @@ def figure(method, rows):
         if len(spec["series"]) > 1:
             ax.legend(frameon=False, fontsize=8)
     fig.suptitle(method["label"], fontsize=11, color=INK, x=0.01, y=0.98, ha="left")
-    fig.text(0.01, 0.915, "Thick: mean of seeds 42, 43 and 44 (of the seeds still training, after early stopping). "
-             "Thin: each seed.", fontsize=8, color=MUTED, ha="left")
+    seeds = method.get("seeds", SEEDS)
+    fig.text(0.01, 0.915, f"Seed {seeds[0]} only, every epoch trained." if len(seeds) == 1 else
+             "Thick: mean of seeds 42, 43 and 44 (of the seeds still training, after early stopping). Thin: each seed.",
+             fontsize=8, color=MUTED, ha="left")
     fig.tight_layout(rect=(0, 0, 1, 0.91))
     return fig
 
@@ -330,17 +354,19 @@ def main():
     (OUTPUT / "methods.json").write_text(json.dumps({
         "seeds": list(SEEDS),
         "validation_tokens_per_climb": tokens,
-        "methods": [{k: m[k] for k in ("key", "short", "label", "group", "note", "panels")} for m, _ in included],
+        "methods": [{**{k: m[k] for k in ("key", "short", "label", "group", "note", "panels")},
+                     "seeds": list(m.get("seeds", SEEDS))} for m, _ in included],
         "missing": [{"key": m["key"], "label": m["label"]} for m in METHODS if m["key"] in missing],
     }, indent=2) + "\n")
     from matplotlib.backends.backend_pdf import PdfPages
     from matplotlib import pyplot as plt
     (OUTPUT / "figures").mkdir(exist_ok=True)
-    with PdfPages(OUTPUT / "figures" / "all.pdf") as pages:
+    # No creation date in the PDFs, so rerunning on the same logs changes no file.
+    with PdfPages(OUTPUT / "figures" / "all.pdf", metadata={"CreationDate": None}) as pages:
         for method, method_rows in included:
             fig = figure(method, method_rows)
             fig.savefig(OUTPUT / "figures" / f"{method['key']}.png", dpi=200)
-            fig.savefig(OUTPUT / "figures" / f"{method['key']}.pdf")
+            fig.savefig(OUTPUT / "figures" / f"{method['key']}.pdf", metadata={"CreationDate": None})
             pages.savefig(fig)
             plt.close(fig)
     print(json.dumps({"included": [m["key"] for m, _ in included], "missing (logs not on this machine)": missing}, indent=1))

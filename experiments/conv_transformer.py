@@ -22,6 +22,13 @@ decoding rules, and samples checked by kilter.quality.
 
     .venv/bin/python experiments/conv_transformer.py                # sweep, then three seeds
     .venv/bin/python experiments/conv_transformer.py --stage sweep
+    # One-off longer runs (writes no results): 32 epochs, never stopped early.
+    .venv/bin/python experiments/conv_transformer.py --only body23_c32 body23_c64 --seed 42 --epochs 32 --no-early-stopping
+
+``--epochs`` and ``--no-early-stopping`` only apply with ``--only``. They rename the runs (for example
+``body23_c32_e32_nostop``) and enter their identities: the learning-rate schedule's warmup and cosine
+decay stretch over the new number of epochs, and with no early stopping every epoch is trained, while
+best.pt still keeps the epoch with the lowest validation ``selection_nll_rules``.
 """
 import argparse
 import csv
@@ -86,12 +93,28 @@ def main():
     parser.add_argument("--only", nargs="+", metavar="NAME",
                         help="Only train these configurations on --seed (to run several at once); writes no results")
     parser.add_argument("--seed", type=int, default=SEARCH_SEED)
+    parser.add_argument("--epochs", type=int, help="With --only: train this many epochs instead of the configuration's")
+    parser.add_argument("--no-early-stopping", action="store_true",
+                        help="With --only: train every epoch, without stopping after epochs that do not improve")
     args = parser.parse_args()
+    if (args.epochs or args.no_early_stopping) and not args.only:
+        parser.error("--epochs and --no-early-stopping only apply with --only")
     device = setup(args.device)
     data = generation_data()
     if args.only:
+        unknown = set(args.only) - {c.name for c in (CONTROL, *SWEEP)}
+        if unknown:
+            parser.error(f"unknown configurations: {sorted(unknown)}")
         for config in (c for c in (CONTROL, *SWEEP) if c.name in args.only):
-            train_run(TRAINER, config, args.seed, data, device, RUNS)
+            run_data = data
+            if args.epochs:
+                config = replace(config, name=f"{config.name}_e{args.epochs}", epochs=args.epochs)
+            if args.no_early_stopping:
+                # Patience equal to the epoch count can never be reached; the recipe records it in the run's identity.
+                train = replace(data["config"].train, patience=config.epochs)
+                run_data = {**data, "config": replace(data["config"], train=train)}
+                config = replace(config, name=f"{config.name}_nostop")
+            train_run(TRAINER, config, args.seed, run_data, device, RUNS)
         return
     run_dir, summary = train_run(TRAINER, CONTROL, SEARCH_SEED, data, device, RUNS)
     control = {**TRAINER.config_dict(CONTROL), "parameters": summary["parameters"], "best_epoch": summary["best_epoch"],
