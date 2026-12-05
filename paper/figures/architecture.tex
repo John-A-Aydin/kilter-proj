@@ -60,7 +60,7 @@
 \draw[->] (role.south) |- (s1.east);
 
 \node[emb, minimum width=4.0cm] (table) at (3.3, 4.95)
-  {token table $\tilde E$: one row per (hold, role)\\ $1{,}908 \times 192$ (476 holds $\times$ 4 roles + 4 specials)};
+  {token table $\tilde E$: one row per (hold, role)\\ $1{,}908 \times 192$ (476 holds $\times$ 4 roles + 4 specials)\\ also the output layer's weights in (c)};
 \draw[->] (s1.south) -- (table.north);
 \node[dimlab, text=black, align=center, anchor=east] (xt) at (0.3, 4.95) {token $x_t$\\ (row lookup)};
 \draw[->] (xt.east) -- (table.west);
@@ -131,12 +131,12 @@
 \draw[->] (conv) -- (act);
 \draw[->] (act) -- (dot);
 
-\node[headbox, minimum width=2.3cm] (ro) at (13.2, 4.35) {read-out\\ Linear $192 \to 4 \times 32$};
+\node[headbox, minimum width=2.3cm] (ro) at (13.2, 4.35) {per-role weights\\ Linear $192 \to 4 \times 32$};
 \draw[->] (11.75, 4.35) -- (ro.west);
 \draw[->] (ro.east) -- node[dimlab, above] {$R_t$: $4 \times 32$} (dot.west);
 \node[dimlab, anchor=west] at (16.05, 3.75) {$z^{\mathrm{conv}}_{(h,r)} = F_t[h] \cdot R_t[r]$};
 
-\node[headbox, minimum width=2.3cm] (tied) at (13.2, 2.95) {tied output\\ $h_t \tilde E^{\top} + b$};
+\node[headbox, minimum width=2.3cm] (tied) at (13.2, 2.95) {output layer\\ $\tilde E\, h_t + b$\\ ($\tilde E$ from (a))};
 \draw[->] (11.75, 2.95) -- (tied.west);
 \node[sum] (s3) at (15.85, 2.95) {$+$};
 \draw[->] (tied.east) -- node[dimlab, above] {$1{,}908$ logits} (s3.west);

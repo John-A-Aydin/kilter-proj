@@ -247,8 +247,10 @@ foot with a random per-climb probability, and with 0.25 it is a random subset of
 The model (Figure~\ref{fig:model}) is a pre-LayerNorm causal transformer decoder \citep{xiong2020}.
 The embedding of a token is the sum of a learned per-hold vector, a two-layer MLP applied to fixed
 hold features (position, kickboard and screw-on flags, and sinusoidal features of position at six
-frequencies), and a role vector. The output layer is tied to this composed embedding table
-\citep{press2017}, so that holds with similar positions start with similar output weights. Grade and
+frequencies), and a role vector. The output layer reuses this embedding table as its weight matrix
+(weight tying, \citealt{press2017}): the logit of a token is the dot product of the final hidden state
+with that token's embedding, plus a bias, so holds with similar positions start with similar output
+weights and the output layer adds no parameters beyond the bias. Grade and
 angle pass through sinusoidal features and an MLP and are added at every position. During training,
 the grade is replaced by a null value for half of the rows, so that one model supports both
 grade-conditioned and unconditional generation.
@@ -274,10 +276,13 @@ with the epoch of lowest validation loss retained.
 hold, an MLP of the hold's fixed features, and a role vector; position (restarting at \texttt{SEP}),
 segment, and an MLP of the conditions are added at every position. Both MLPs are drawn as networks with their layer widths; the condition MLP has 8 more inputs (a one-hot of the board layout) in the multi-board models. (b) Six pre-LayerNorm decoder blocks
 with causal multi-head self-attention, a GELU feed-forward layer and residual connections (dropout 0.1
-after attention, the feed-forward layer and the embedding sum). (c) The next-token logits come from
-an output layer tied to the token table, plus, in the \model{body23\_c32} models, a convolution over an
-image of the holds placed so far, whose 32 detector responses at each hold cell are weighted per role
-by the hidden state. Continuations that no training climb exhibits are masked before the softmax, in
+after attention, the feed-forward layer and the embedding sum). (c) The next-token logits have two
+parts. The output layer scores every token by the dot product of the final hidden state $h_t$ with that
+token's row of the token table $\tilde E$ from (a), plus a bias: the input and output embeddings share one
+matrix (weight tying). In the \model{body23\_c32} models, a convolution over an image of the holds placed
+so far gives 32 features $F_t[h]$ at each hold cell, and a linear layer maps $h_t$ to one weight vector
+per role, $R_t[r]$; the dot product $F_t[h] \cdot R_t[r]$ is added to the logit of hold $h$ in role $r$,
+so the hidden state decides which spatial features matter for each role at this step. Continuations that no training climb exhibits are masked before the softmax, in
 training and in sampling. The board layout $\ell$ is a condition only in the multi-board models.}
 \label{fig:model}
 \end{figure*}
@@ -288,8 +293,9 @@ The transformer receives each hold's coordinates but no explicit notion of which
 reach of one another. We therefore add a convolution over an image of the partial climb. Kilter holds
 lie on a lattice of 4\,in cells, giving a $38 \times 35$ image with one channel per role. The kernel
 is $23 \times 23$ cells (2.34\,m), approximately the reach from toe to fingertip of a 1.75\,m climber.
-At each step the convolution produces $C = 32$ detector values for a window centred on every hold; the
-transformer's hidden state reads these out per role, and the result is added to that hold's logits.
+At each step the convolution produces $C = 32$ feature values for a window centred on every hold. A
+linear layer maps the transformer's hidden state to one 32-dimensional weight vector per role, and the
+dot product of a hold's features with a role's weights is added to the logit of that hold in that role.
 The convolution is evaluated exactly at the 476 hold cells as a running sum of each placed hold's
 response, so it adds 92,448 parameters (3\%) and keeps the likelihood exact. We call this model
 \model{body23\_c32}.
