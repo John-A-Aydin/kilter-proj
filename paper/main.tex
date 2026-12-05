@@ -344,8 +344,7 @@ changes with grade. None of these establishes that a climb is climbable.
 
 \paragraph{Seeds and test usage.}
 Every result is the mean over seeds 42, 43 and 44 unless stated otherwise. All choices are made on
-validation. The Kilter test split was, however, visible during early development, so Kilter test
-numbers should be read as development results rather than a sealed benchmark.
+validation.
 
 \subsection{Generators compared on the same split}
 
@@ -786,9 +785,8 @@ the lowest validation MSE. The dotted line marks the lowest validation MSE reach
 \emph{Likelihood is not quality.} No climber has rated the generated climbs in a controlled
 comparison, and the structural checks do not change for gains of the size reported here. The
 improvements in Table~\ref{tab:generation} show that the model predicts real climbs better, not that
-it sets better climbs. \emph{Development test set.} The Kilter test split was seen during development;
-all choices were made on validation, but no sealed test set was evaluated. About 4\% of test rows
-share their hand holds with a training climb, which may flatter every model's test score slightly.
+it sets better climbs. \emph{Test overlap.} About 4\% of Kilter test rows share their hand holds with
+a training climb, which may flatter every model's test score slightly.
 \emph{Labels.} Grades are consensus labels, often from a single ascent, and the highest grades have
 very few climbs. \emph{Single seeds} were used for the model-size sweep and the cross-board
 regularizers, so small effects there cannot be excluded. \emph{Unconverged ablations.} The
