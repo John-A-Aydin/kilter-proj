@@ -104,8 +104,6 @@ help.
   overfit, smaller underfit. Regularization was not retuned for larger sizes.
 - Cross-board sharing losses (board dropout, identity dropout, board adversary, cross-board
   alignment, shared grade head): none helped; forcing reliance on the position network hurt.
-- Seed ensembles: 3-seed average gains 0.33-0.38 nats, more than either change above; not served
-  (3x slower).
 
 ## 7. What the representations learned
 
