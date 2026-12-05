@@ -1,0 +1,55 @@
+{
+  "source": "https://github.com/jrchang612/MoonBoardRNN",
+  "commit": "f25af6dd163c247e8bc150e612ac232618502031",
+  "license": "Apache-2.0",
+  "files_sha256": {
+    "raw_data/moonGen_scrape_2016_final": "19c5322b6d0d446ac63d1291268ff4eb800687dec0df4c3bc63404e3080318ec",
+    "preprocessing/training_seq_n_12_rmrp0": "e6757e1bdfa1ea24e4917cc6792adb2a4ff3b8b0a27c47637d1d209a3721f8c6",
+    "preprocessing/dev_seq_n_12_rmrp0": "b3462c2e088634581cf7ad4137f38b09bc623d6cb6eb9d9145348bf847ca7e74",
+    "preprocessing/test_seq_n_12_rmrp0": "cd88e6d2ccc85e26d37441431d2b2dfba3b1e1262dace02262fc67ca3326db0c"
+  },
+  "problems": {
+    "train": 20157,
+    "validation": 2442,
+    "test": 2497
+  },
+  "classes": {
+    "train": {
+      "V4": 7285,
+      "V5": 5625,
+      "V6": 2586,
+      "V7": 1811,
+      "V8": 1961,
+      "V9": 580,
+      "V10": 209,
+      "V11": 76,
+      "V12": 15,
+      "V13": 9
+    },
+    "validation": {
+      "V4": 883,
+      "V5": 703,
+      "V6": 301,
+      "V7": 221,
+      "V8": 231,
+      "V9": 64,
+      "V10": 32,
+      "V11": 5,
+      "V12": 1,
+      "V13": 1
+    },
+    "test": {
+      "V4": 855,
+      "V5": 726,
+      "V6": 334,
+      "V7": 207,
+      "V8": 269,
+      "V9": 72,
+      "V10": 21,
+      "V11": 11,
+      "V12": 1,
+      "V13": 1
+    }
+  },
+  "problems_sha256": "1e918dfb9795fb7e1f76482b9645b85b29390ab79e8e37a23d5710ca79b01559"
+}
