@@ -377,8 +377,6 @@ Transformer (\model{null\_rule\_16}) & 2.86M & 44.58 & 37.43 & 29.01 & 37.01 & 3
 \quad + body-sized convolution (\model{body23\_c32}) & 2.95M & 44.32 & 37.24 & 28.78 & 36.78 & 36.90 \\
 \quad + all boards & 3.33M & 44.36 & 37.22 & 28.84 & 36.81 & 36.95 \\
 \quad + convolution + all boards & 3.42M & \textbf{44.13} & \textbf{37.06} & \textbf{28.63} & \textbf{36.61} & \textbf{36.74} \\
-\midrule
-\quad 3-seed ensemble of the above & $3\times$3.42M & 43.78 & 36.71 & 28.35 & 36.28 & 36.41 \\
 \bottomrule
 \end{tabular}
 \caption{Negative log-likelihood of held-out Kilter climbs (lower is better), with the decoding rules
@@ -471,9 +469,7 @@ within seed noise of each other. The regularization was not retuned for the larg
 (iii) \emph{Cross-board regularizers}: an adversary predicting the board from hidden states, an
 alignment loss between boards, an auxiliary grade head, and dropout of the board condition each changed
 Kilter test likelihood by less than 0.01 nats, and dropping hold identities to force reliance on
-geometry made it worse by 0.04--0.06 (all single-seed runs). (iv) The one change that did help substantially
-was a \emph{seed ensemble} \citep{lakshminarayanan2017}: averaging the three seeds' next-token distributions gains 0.33 nats, more
-than either architectural change, at three times the inference cost (Table~\ref{tab:generation}).
+geometry made it worse by 0.04--0.06 (all single-seed runs).
 
 \subsection{Ablations of the full model}
 \label{sec:ablations}
