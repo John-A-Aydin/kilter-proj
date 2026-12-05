@@ -26,8 +26,7 @@ are. No claims a result does not support. Negative results stay in.
   at least one ascent. Counts: 303,547 train / 16,936 validation / 16,897 test rows on the
   historical split (**check** climb counts and the date of the snapshot).
 - Split: by climb, hashed, 90/5/5; training rows whose hold set repeats a held-out climb removed.
-  A family-separated split exists (`data/splits/family_v1`); its test set has never been opened.
-  Say which split every number uses (all of them: historical).
+  Every number uses this split.
 - Grades: V scale from the Aurora difficulty number; the label is the displayed (consensus) grade.
 - Hand-labelled hold types and grip directions for all 476 holds (`data/hold_labels.csv`), used
   only for probing and one ablation.
@@ -151,7 +150,7 @@ help.
 
 - Likelihood is not quality. No human judged a generated climb. The sample checks did not move
   for gains of this size.
-- One split (historical); the family split's test set is unopened.
+- One split, whose test set was seen during development.
 - Single seeds for the size sweep and the sharing losses; smaller effects cannot be ruled out.
 - Grades are consensus labels with their own noise; the top grades have very few climbs.
 - MoonBoard comparison is not on the paper's data.
@@ -161,7 +160,6 @@ help.
 ## 11. What to do next
 
 - Blind human comparison of generated climbs (old vs served model).
-- Open the family split's test set once, for the chosen models.
 - Regularization sweep for larger models on the multi-board data.
 
 ---

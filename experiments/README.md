@@ -39,11 +39,10 @@ and a section below. New model settings go in [`configs/`](../configs/) or as
 ```bash
 # Which runs would be reused or trained, and why.
 .venv/bin/python experiments/compare_models.py --status
-# Train what is missing and score on validation, on the historical or the family split.
+# Train what is missing and score on validation.
 .venv/bin/python experiments/compare_models.py --models climb_v2_null_grade null_rule_16
-.venv/bin/python experiments/compare_models.py --split-manifest data/splits/family_v1.json --skip ar_transformer
 # After choosing on validation: write down why, then open test once.
-.venv/bin/python experiments/final_test.py --split-manifest data/splits/family_v1.json \
+.venv/bin/python experiments/final_test.py \
   --models null_rule_16 --criteria "Lowest mean validation selection_nll_rules over seeds 42-44"
 ```
 
@@ -67,14 +66,12 @@ before identities existed have none, so they are never reused.
 run must already be scored on validation. Before it scores anything, it appends the
 time, commit, run identities, and your `--criteria` to
 `results/final_test/<split>/access.jsonl`, and it refuses to open a split's test set
-again without `--reopen`. The family split's test set has not been opened.
+again without `--reopen`.
 
 Outputs go to `results/model_selection/<split>/` and `results/final_test/<split>/`:
 `all_metrics.csv` (every number for every run), `summary.csv` (mean, standard deviation,
 minimum and maximum over seeds), `epochs.csv`, `samples_by_grade.csv`, `runs.json` (run
-and evaluation identities), and `sweep.json`. On a family split, `likelihood_distant`,
-`likelihood_related`, and `likelihood_near_duplicate` give the same numbers per
-[similarity band](../data/README.md#splits).
+and evaluation identities), and `sweep.json`.
 
 ### Historical results
 
@@ -689,7 +686,7 @@ are: `web/` serves the Kilter-only transformer.
 
 **Caveats.** One recipe, untuned for the larger data: a wider model may now pay. The checkpoint is
 chosen on Kilter alone. MoonBoard's grid is approximate in the convolution. The new boards' split is
-by climb only, as Kilter's historical split is; the family split was not used here.
+by climb only, as Kilter's historical split is.
 
 ### Model size
 

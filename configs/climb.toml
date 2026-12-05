@@ -12,7 +12,7 @@ validation_fraction = 0.05
 max_holds = 40
 include_computed_grades = true
 remove_split_leakage = true
-# Empty keeps the historical UUID split; e.g. "data/splits/family_v1.json" for the family split.
+# Empty keeps the historical UUID split; otherwise a split manifest built by kilter/splits.py.
 split_manifest = ""
 
 [model]

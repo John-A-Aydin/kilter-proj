@@ -13,7 +13,6 @@ historical results, made before this workflow, with test scores computed alongsi
 
     .venv/bin/python experiments/compare_models.py --status
     .venv/bin/python experiments/compare_models.py --models climb_v2_null_grade null_rule_16
-    .venv/bin/python experiments/compare_models.py --split-manifest data/splits/family_v1.json --models null_rule_16
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -325,7 +324,7 @@ def common_arguments(parser):
     parser.add_argument("--skip", nargs="*", default=[], choices=list(MODELS), help="Models to leave out")
     parser.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS))
     parser.add_argument("--split-manifest", default="",
-                        help="Split manifest path relative to the repository, e.g. data/splits/family_v1.json; "
+                        help="Split manifest path relative to the repository, built by kilter/splits.py; "
                              "default is the historical UUID split")
     parser.add_argument("--samples", type=int, default=50, help="Samples per grade/angle cell")
     parser.add_argument("--evaluate-jobs", type=int, default=6)

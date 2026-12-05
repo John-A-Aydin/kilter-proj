@@ -123,16 +123,11 @@ Don't use `python -I`: it breaks the package import from the root.
   --set model.n_layers=6 --set model.n_heads=6
 .venv/bin/python -m kilter train --config configs/null_rule_16_tags.toml
 
-# The same on the family-separated split (see data/README.md#splits).
-.venv/bin/python -m kilter train --config configs/null_rule_16.toml \
-  --set data.split_manifest=data/splits/family_v1.json
-
 # Resume from the last completed epoch (uses the run's saved config).
 .venv/bin/python -m kilter train --resume runs/<run>/last.pt
 
 # Nats per climb for each given-hold mode, on validation unless --split test.
-# Writes best_<split>.json, with its evaluation identity. On a family split it also
-# reports each similarity band (by_similarity).
+# Writes best_<split>.json, with its evaluation identity.
 .venv/bin/python -m kilter evaluate runs/<run>/best.pt
 
 # Generate from nothing, or from given holds (HOLD:ROLE, with role hand|foot|start|finish).
@@ -146,9 +141,6 @@ Don't use `python -I`: it breaks the package import from the root.
 
 # Completed-run summaries as CSV.
 .venv/bin/python -m kilter compare runs
-
-# Build a family-separated split manifest (data/splits/family_v1.json was made this way).
-.venv/bin/python -m kilter split --name family_v1 --seed 2026
 
 # Put a checkpoint and the real-climb catalogue on the website, then rebuild and test it.
 .venv/bin/python -m kilter.export_web runs/<run>/best.pt

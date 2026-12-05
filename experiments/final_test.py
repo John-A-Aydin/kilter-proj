@@ -7,7 +7,7 @@ decision criteria you give. It refuses to open a split's test set a second time 
 --reopen, so every look at test results stays on record. It never trains: every requested run
 must already exist, with its validation evaluation done.
 
-    .venv/bin/python experiments/final_test.py --split-manifest data/splits/family_v1.json \\
+    .venv/bin/python experiments/final_test.py \\
         --models null_rule_16 climb_v2_null_grade \\
         --criteria "Chose null_rule_16 for the lowest mean validation selection_nll_rules over seeds 42-44"
 """

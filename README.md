@@ -37,7 +37,6 @@ for every result.
 | --- | --- |
 | [`data/`](data/README.md) | Download, convert, and validate the Kilter catalogue |
 | [`data/training/`](data/README.md#committed-training-data) | The committed training data: every climb–angle row's holds, grade, and name, plus the hold vocabulary |
-| [`data/splits/`](data/README.md#splits) | Versioned split manifests, such as the family-separated `family_v1` |
 | [`kilter/`](kilter/) | The climb transformer: data encoding, model, training, sampling, evaluation, web export |
 | [`kilter/baseline/`](kilter/baseline/) | The original transformer, kept as the comparison baseline |
 | [`configs/`](configs/) | Training configs (`climb.toml`, `climb_null_grade.toml`, `baseline.toml`, `null_rule_16.toml`, and `null_rule_16_tags.toml`, the recipe the website served before the multi-board model) |

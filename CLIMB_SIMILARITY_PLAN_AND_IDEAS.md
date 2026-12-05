@@ -86,10 +86,6 @@ retrieval"). The research question is:
 
 - **Website closest-climb lookup** ([web/src/similar.mjs](web/src/similar.mjs)): hand-hold
   Jaccard over all 206,783 climbs, with an inverted index. Feet are ignored.
-- **Family split** ([kilter/splits.py](kilter/splits.py), `data/splits/family_v1`): climbs that
-  share a UUID, an exact hold set or a hand set are always in the same partition. Every held-out
-  climb records `nearest_train_hand_jaccard`, and results can be reported per band
-  (`distant` < 0.5 ≤ `related` < 0.75 ≤ `near_duplicate`).
 - **Evidence that the frozen model encodes useful climb information**
   ([experiments/grade_climbs.py](experiments/grade_climbs.py)): mean and last hidden states, read
   with a null grade, predict grade with RMSE 1.30, against 1.42 for bag-of-holds with the same MLP
@@ -109,8 +105,8 @@ matters whether it is **independent of hold overlap**. A benchmark built from sh
 always favour Jaccard, so a learned method can't show anything on it.
 
 Queries come from **validation** climbs, and the reference corpus is **training climbs only**
-(the review asks for this for any retrieval benchmark). The `family_v1` test split stays sealed
-until a final run through [experiments/final_test.py](experiments/final_test.py).
+(the review asks for this for any retrieval benchmark). Test climbs are not used while choosing
+methods.
 
 ### B1. Named variants (overlap-dependent, but realistic)
 
@@ -127,7 +123,7 @@ A quick count finds **1,659 same-setter pairs**. They come in two kinds:
   Jaccard should do well here. The model must not do *worse*.
 - **Sequels**: a weak but overlap-independent signal (same setter, same theme). Report as
   Recall@100 or AUC against random same-angle climbs, since many sequels won't be very similar.
-- The family split may put a variant and its base in the same partition, so pairs where both
+- The split may put a variant and its base in the same partition, so pairs where both
   are in training are fine as long as the query is not in the corpus. Build the pair list once
   and commit it (`data/similarity/variant_pairs.csv`), with the regex and a hand-checked sample of 50.
 
@@ -229,8 +225,7 @@ B2 and B3, the conclusion is that the model mostly learned summary statistics.
 ## 5. Main approach: the pretrained model
 
 Use `null_rule_16` (the model `grade_climbs.py` uses) and `null_rule_16_tags` (the one the site
-serves), with three seeds where it's cheap. Retrain on `family_v1` first if those checkpoints are on the
-historical split (see the P0 notes: historical runs aren't reused).
+serves), with three seeds where it's cheap.
 
 ### 5a. Frozen embeddings (start here)
 
@@ -336,7 +331,7 @@ features is enough, and the website lookup should stay as it is.
   similarity is angle-aware, and say so.
 - **Mirror is approximate** on the Kilter Original: only 219 of 476 holds have a same-type
   mirror.
-- **Sealed test.** Don't evaluate on `family_v1` test while choosing methods.
+- **Sealed test.** Don't evaluate on test while choosing methods.
 
 ## 9. Suggested order
 
