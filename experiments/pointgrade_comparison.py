@@ -28,7 +28,7 @@ Outputs in results/pointgrade_comparison/summary.json.
     .venv/bin/python experiments/pointgrade_comparison.py --smoke --device cpu   # tiny, to check the pipeline
 """
 import argparse
-from dataclasses import replace
+from dataclasses import asdict, replace
 import gzip
 import hashlib
 import json
@@ -46,7 +46,11 @@ sys.path.insert(0, str(ROOT / "experiments"))
 from conv_finetune_grader import recipe as finetune_recipe  # noqa: E402
 from conv_transformer import generation_data  # noqa: E402
 from generators import setup, train_run  # noqa: E402
-from graders import TEST, TRAIN, VALIDATION, train_grade  # noqa: E402
+import math  # noqa: E402
+
+from graders import (EMA, TEST, TRAIN, VALIDATION, autocast, batches, grade_loss, optimizer_for, predict,  # noqa: E402
+                     row_weights, steps_per_epoch, train_grade)
+from graders import scores as grade_scores  # noqa: E402
 from kilter.config import write_json  # noqa: E402
 from kilter.data import EXCLUDED  # noqa: E402
 from moonboard_grading import CLASSES, MoonBoardGrader, decode, grade_probabilities, scores  # noqa: E402
@@ -110,7 +114,56 @@ def grading_data(problems, device, train_rows=None):
             "statistics": {"mean": float(grade[rows[TRAIN]].mean()), "std": float(grade[rows[TRAIN]].std())}}
 
 
-def fine_tune(generator, grading, config, seed, device, run_dir):
+def cyclic_cosine(step, cycle, warmup, config):
+    """Linear warmup over the first ``warmup`` steps, then cosine from 1 to ``min_lr_ratio`` over every ``cycle``
+    steps, restarting at 1 (SGDR with a fixed cycle length)."""
+    if step < warmup:
+        return (step + 1) / max(1, warmup)
+    progress = ((step - warmup) % cycle) / cycle
+    return config.min_lr_ratio + (1 - config.min_lr_ratio) * (1 + math.cos(math.pi * progress)) / 2
+
+
+def train_until_plateau(model, data, config, seed, device, log, groups, run_dir, patience, cycle_epochs, max_epochs):
+    """train_grade's loop, but with a cyclic cosine schedule and no fixed budget: stop once the lowest validation
+    MSE is ``patience`` epochs in the past (or at ``max_epochs``). Keeps the EMA weights at the lowest MSE."""
+    statistics, train_rows = data["statistics"], data["rows"][TRAIN]
+    truth = data["grade"][data["rows"][VALIDATION]].cpu().numpy().astype(np.float64)
+    per_epoch = steps_per_epoch(len(train_rows), config.batch_size)
+    cycle = per_epoch * cycle_epochs
+    warmup = round(cycle * config.warmup_fraction)
+    optimizer = optimizer_for(groups, config.weight_decay)
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda s: cyclic_cosine(s, cycle, warmup, config))
+    parameters = [p for g in groups for p in g["params"]]
+    ema = EMA(model, config.ema_decay)
+    order = torch.Generator().manual_seed(seed)
+    best, epoch = {"mse": math.inf, "epoch": 0}, 0
+    while epoch - best["epoch"] < patience and epoch < max_epochs:
+        epoch += 1
+        model.train()
+        started, losses = time.time(), []
+        for tokens, index in batches(data, train_rows, config.batch_size, order):
+            with autocast(device):
+                output = model(tokens, data["angle"][index])
+            loss = grade_loss(output, data["grade"][index], row_weights(data, index, config), config, statistics)
+            optimizer.zero_grad(set_to_none=True)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(parameters, config.grad_clip)
+            optimizer.step()
+            scheduler.step()
+            ema.update(model)
+            losses.append(loss.detach())
+        validation = grade_scores(predict(ema.model, data, VALIDATION, statistics, device), truth)
+        log({"phase": "grade", "epoch": epoch, "train_loss": float(torch.stack(losses).mean()),
+             **{f"validation_{k}": v for k, v in validation.items()},
+             "lr": [round(v, 8) for v in scheduler.get_last_lr()], "seconds": round(time.time() - started, 1)})
+        if validation["mse"] < best["mse"]:
+            best = {**validation, "epoch": epoch}
+            torch.save({"model": ema.model.state_dict(), "config": asdict(config), "seed": seed,
+                        "statistics": statistics}, run_dir / "best.pt")
+    return {**best, "epochs_trained": epoch, "hit_max_epochs": epoch >= max_epochs and epoch - best["epoch"] < patience}
+
+
+def fine_tune(generator, grading, config, seed, device, run_dir, plateau=None):
     """moonboard_grading.py's fine-tuning; returns the evaluation and test scores with the chosen reading."""
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -118,14 +171,19 @@ def fine_tune(generator, grading, config, seed, device, run_dir):
     run_dir.mkdir(parents=True, exist_ok=True)
     started = time.time()
     log = lambda entry: print(json.dumps({"run": run_dir.name, **entry}), flush=True)
-    best = train_grade(model, grading, config, seed, device, log, config.epochs, model.parameter_groups(config),
-                       run_dir, {"run_id": run_dir.name})
+    if plateau:
+        best = train_until_plateau(model, grading, config, seed, device, log, model.parameter_groups(config), run_dir,
+                                   **plateau)
+    else:
+        best = train_grade(model, grading, config, seed, device, log, config.epochs, model.parameter_groups(config),
+                           run_dir, {"run_id": run_dir.name})
     state = torch.load(run_dir / "best.pt", map_location="cpu", weights_only=False)
     model.load_state_dict(state["model"])
     truth = {split: grading["grade"][grading["rows"][split]].cpu().numpy().astype(np.float64) for split in (VALIDATION, TEST)}
     probabilities = {split: grade_probabilities(model, grading, split, device) for split in (VALIDATION, TEST)}
     rule = max(("expected", "most_likely"), key=lambda r: scores(decode(probabilities[VALIDATION], r), truth[VALIDATION])["accuracy"])
-    return {"best_epoch": best["epoch"], "minutes": round((time.time() - started) / 60, 2), "reading": rule,
+    return {"best_epoch": best["epoch"], **({"epochs_trained": best["epochs_trained"], "hit_max_epochs": best["hit_max_epochs"]}
+                                            if plateau else {}), "minutes": round((time.time() - started) / 60, 2), "reading": rule,
             "validation": scores(decode(probabilities[VALIDATION], rule), truth[VALIDATION]),
             "test": scores(decode(probabilities[TEST], rule), truth[TEST])}
 
@@ -137,6 +195,12 @@ def main():
     parser.add_argument("--seeds", type=int, nargs="+", default=list(SEEDS))
     parser.add_argument("--finetune-epochs", type=int, default=30,
                         help="fine-tuning epochs; other than 30, results go to summary_ft{N}.json and runs to finetune_ft{N}/")
+    parser.add_argument("--plateau", action="store_true",
+                        help="fine-tune with a cyclic cosine schedule until the best validation MSE is --patience epochs "
+                             "old, instead of a fixed --finetune-epochs; results go to summary_plateau.json")
+    parser.add_argument("--patience", type=int, default=5)
+    parser.add_argument("--cycle-epochs", type=int, default=10, help="cosine cycle length with --plateau")
+    parser.add_argument("--max-epochs", type=int, default=500, help="safety cap with --plateau")
     parser.add_argument("--smoke", action="store_true", help="1 pretraining epoch on 2,000 rows, 1 fine-tuning epoch on 500")
     args = parser.parse_args()
     device = setup(args.device)
@@ -149,6 +213,10 @@ def main():
     ft_config = replace(finetune_recipe(), epochs=args.finetune_epochs)
     runs, output = RUNS, OUTPUT
     tag = "" if args.finetune_epochs == 30 else f"_ft{args.finetune_epochs}"
+    plateau = None
+    if args.plateau:
+        tag = "_plateau"
+        plateau = {"patience": args.patience, "cycle_epochs": args.cycle_epochs, "max_epochs": args.max_epochs}
     if args.smoke:
         arrays = data["arrays"]
         rng = np.random.default_rng(0)
@@ -158,6 +226,8 @@ def main():
             splits[np.setdiff1d(rows, rng.choice(rows, keep, replace=False))] = 254
         data = {**data, "arrays": {**arrays, "splits": splits}}
         config, ft_config = replace(config, epochs=1), replace(ft_config, epochs=1)
+        if plateau:
+            plateau = {**plateau, "patience": 1, "cycle_epochs": 1, "max_epochs": 3}
         runs, output = ROOT / "runs" / "pointgrade_comparison_smoke", None
     grading = grading_data(problems, device, train_rows=500 if args.smoke else None)
     results = {}
@@ -173,7 +243,7 @@ def main():
                 run_dir, _ = train_run(TRAINER, replace(config, name=f"multiboard_conv_pg_{variant}"), seed, variant_data,
                                        device, runs / "pretraining")
                 generator, source = TRAINER.load(run_dir, variant_data, device).train(), str(run_dir.relative_to(ROOT))
-            record = fine_tune(generator, grading, ft_config, seed, device, runs / f"finetune{tag}" / f"{variant}_s{seed}")
+            record = fine_tune(generator, grading, ft_config, seed, device, runs / f"finetune{tag}" / f"{variant}_s{seed}", plateau)
             results[variant]["seeds"][seed] = {"pretraining_run": source, **record}
             print(json.dumps({"variant": variant, "seed": seed, "test": record["test"]}), flush=True)
             del generator
@@ -193,7 +263,9 @@ def main():
                      "train": int((problems["split"] == TRAIN).sum()), "validation": int((problems["split"] == VALIDATION).sum()),
                      "test": int((problems["split"] == TEST).sum())},
         "classes": [f"V{g}" for g in CLASSES], "pretraining_config": TRAINER.config_dict(config),
-        "fine_tuning": {"recipe": ft_config.name, "epochs": ft_config.epochs}, "variants": results})
+        "fine_tuning": {"recipe": ft_config.name, **({"schedule": "cyclic cosine", "stopping": "best validation MSE "
+                                                       "patience epochs in the past", **plateau} if plateau
+                                                      else {"epochs": ft_config.epochs})}, "variants": results})
 
 
 if __name__ == "__main__":
