@@ -270,7 +270,7 @@ with the epoch of lowest validation loss retained.
 \resizebox{\textwidth}{!}{\input{figures/architecture.tex}}
 \caption{The network. (a) Each token's embedding is a row of a table built from a learned vector per
 hold, an MLP of the hold's fixed features, and a role vector; position (restarting at \texttt{SEP}),
-segment, and an MLP of the conditions are added at every position. (b) Six pre-LayerNorm decoder blocks
+segment, and an MLP of the conditions are added at every position. Both MLPs are drawn as networks with their layer widths; the condition MLP has 8 more inputs (a one-hot of the board layout) in the multi-board models. (b) Six pre-LayerNorm decoder blocks
 with causal multi-head self-attention, a GELU feed-forward layer and residual connections (dropout 0.1
 after attention, the feed-forward layer and the embedding sum). (c) The next-token logits come from
 an output layer tied to the token table, plus, in the \model{body23\_c32} models, a convolution over an

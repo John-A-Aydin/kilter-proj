@@ -14,44 +14,80 @@
   sum/.style={draw, circle, inner sep=0pt, minimum size=0.34cm, font=\small},
   dimlab/.style={font=\tiny, text=gray!70!black, inner sep=1pt},
   title/.style={font=\footnotesize\bfseries},
+  unit/.style={draw=black!70, fill=white, circle, inner sep=0pt, minimum size=1.6mm},
+  mlp/.pic={
+    % three rows of units, fully connected: input (top), hidden, output (bottom)
+    \foreach \r/\n/\yy in {a/5/0.55, b/6/0, c/5/-0.55} {
+      \foreach \i in {1,...,\n} \coordinate (-\r\i) at ({(\i-(\n+1)/2)*0.28}, \yy);
+    }
+    \foreach \i in {1,...,5} \foreach \j in {1,...,6} {
+      \draw[gray!55, line width=0.2pt] (-a\i) -- (-b\j);
+      \draw[gray!55, line width=0.2pt] (-b\j) -- (-c\i);
+    }
+    \foreach \r/\n in {a/5, b/6, c/5} \foreach \i in {1,...,\n} \node[unit] at (-\r\i) {};
+    \coordinate (-a) at (-0.8, 0.55);
+    \coordinate (-b) at (-0.92, 0);
+    \coordinate (-c) at (-0.8, -0.55);
+    \coordinate (-in) at (0, 0.68);
+    \coordinate (-out) at (0, -0.68);
+  },
 ]
 
 %% =============================================================== (a) input embedding
-\node[title] at (2.75, 8.95) {(a) input embedding};
+\node[title] at (3.3, 8.95) {(a) input embedding};
 
-\node[emb, minimum width=1.65cm] (hold) at (0.6, 7.75) {hold vector\\ $476 \times 192$};
-\node[emb, minimum width=1.65cm] (geo)  at (2.75, 7.75) {geometry MLP\\ $28 \to 192 \to 192$};
-\node[emb, minimum width=1.65cm] (role) at (4.9, 7.75) {role vector\\ $4 \times 192$};
-\node[dimlab, above=0pt of geo] {hold features: $x$, $y$, flags, Fourier};
+% inputs
+\node[dimlab, text=black] (hin) at (0.45, 8.3) {hold $h$};
+\node[box, fill=white, minimum width=2.6cm, minimum height=0.5cm, inner sep=1.5pt] (feat) at (3.3, 8.3)
+  {fixed features of hold $h$ (28):\\ $x$, $y$, kickboard, screw-on, Fourier};
+\node[dimlab, text=black] (rin) at (5.9, 8.3) {role $r$};
 
-\node[sum] (s1) at (2.75, 6.85) {$+$};
+% hold identity, geometry MLP, role
+\node[emb, minimum width=1.4cm] (hold) at (0.45, 7.0) {hold identity\\ $476 \times 192$};
+\pic (geo) at (3.3, 7.0) {mlp};
+\node[dimlab, anchor=east] at (geo-a) {28};
+\node[dimlab, anchor=east] at (geo-b) {192, GELU};
+\node[dimlab, anchor=east] at (geo-c) {192};
+\node[font=\scriptsize, align=left, anchor=west] at (4.15, 7.0) {geometry\\ MLP};
+\node[emb, minimum width=1.2cm] (role) at (5.9, 7.0) {role\\ $4 \times 192$};
+\draw[->] (hin) -- (hold);
+\draw[->] (feat.south) -- (geo-in);
+\draw[->] (rin) -- (role);
+
+\node[sum] (s1) at (3.3, 5.9) {$+$};
 \draw[->] (hold.south) |- (s1.west);
-\draw[->] (geo.south) -- (s1.north);
+\draw[->] (geo-out) -- (s1.north);
 \draw[->] (role.south) |- (s1.east);
 
-\node[emb, minimum width=3.6cm] (table) at (2.75, 6.0)
-  {token table $\tilde E$: $1{,}908 \times 192$\\ (476 holds $\times$ 4 roles + 4 specials)};
+\node[emb, minimum width=4.0cm] (table) at (3.3, 4.95)
+  {token table $\tilde E$: one row per (hold, role)\\ $1{,}908 \times 192$ (476 holds $\times$ 4 roles + 4 specials)};
 \draw[->] (s1.south) -- (table.north);
-\node[dimlab, anchor=east] (xt) at (0.55, 6.0) {token $x_t$};
+\node[dimlab, text=black, align=center, anchor=east] (xt) at (0.3, 4.95) {token $x_t$\\ (row lookup)};
 \draw[->] (xt.east) -- (table.west);
 
-\node[sum] (s2) at (2.75, 4.65) {$+$};
-\draw[->] (table.south) -- node[dimlab, right] {$192$} (s2.north);
-
-\node[emb, minimum height=0.45cm, inner sep=2pt] (pos) at (0.85, 5.0) {position (restarts at SEP)};
-\node[emb, minimum height=0.45cm, inner sep=2pt] (seg) at (0.85, 4.15) {segment (given / rest)};
+% per-position additions
+\node[sum] (s2) at (3.3, 1.15) {$+$};
+\draw[->] (table.south) -- node[dimlab, left, pos=0.3] {$192$} (s2.north);
+\node[emb, minimum height=0.45cm, inner sep=2pt] (pos) at (1.0, 1.75) {position (restarts at SEP)};
+\node[emb, minimum height=0.45cm, inner sep=2pt] (seg) at (1.0, 0.6) {segment (given / rest)};
 \draw[->] (pos.east) -- (s2.north west);
 \draw[->] (seg.east) -- (s2.south west);
 
-\node[emb, minimum width=1.75cm] (cond) at (4.6, 4.65) {condition MLP\\ $19 \to 192 \to 192$};
-\draw[->] (cond.west) -- (s2.east);
-\node[dimlab, align=center] (cin) at (4.6, 3.45)
-  {grade $g/16$ (or null), angle $a/90$,\\ their sin/cos at 4 frequencies,\\ null flag; board layout $\ell$};
-\draw[->] (cin.north) -- (cond.south);
+% conditions
+\node[box, fill=white, minimum width=2.5cm, inner sep=1.5pt] (cin) at (6.2, 3.5)
+  {grade $g/16$ (or null flag),\\ angle $a/90$, sin/cos of both\\ at 4 frequencies; board $\ell$};
+\pic (cnd) at (6.2, 2.05) {mlp};
+\node[dimlab, anchor=east] at (cnd-a) {19 (+8)};
+\node[dimlab, anchor=east] at (cnd-b) {192, GELU};
+\node[dimlab, anchor=east] at (cnd-c) {192};
+\node[font=\scriptsize, align=left, anchor=west] at (7.05, 2.05) {condition\\ MLP};
+\draw[->] (cin.south) -- (cnd-in);
+\draw[->] (cnd-out) |- (s2.east);
 
-\node[dimlab, align=left, anchor=west] at (2.9, 2.55) {added at every position;\\ dropout 0.1};
-\draw[->] (s2.south) -- (2.75, 0.45) -- node[dimlab, above] {$T \times 192$} (8.6, 0.45) -- (8.6, 0.95);
+\node[dimlab, anchor=south west] at (3.4, 0.5) {added at every position; dropout 0.1};
+\draw[->] (s2.south) -- (3.3, 0.45) -- node[dimlab, above, pos=0.8] {$T \times 192$} (10.6, 0.45) -- (10.6, 0.95);
 
+\begin{scope}[xshift=2.0cm]
 %% =============================================================== (b) decoder
 \node[title] at (8.6, 8.95) {(b) causal transformer decoder};
 
@@ -114,4 +150,5 @@
 
 \node[cnv, draw=magenta!50, minimum width=0.3cm, minimum height=0.3cm, inner sep=0pt] (lg) at (12.1, 0.3) {};
 \node[dimlab, anchor=west, text=black] at (lg.east) {convolution branch: \texttt{body23\_c32} models only};
+\end{scope}
 \end{tikzpicture}
