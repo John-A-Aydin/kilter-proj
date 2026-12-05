@@ -127,7 +127,8 @@ def load_summary(path):
 
 
 def run(name, seeds, device, smoke_test=False):
-    data = load_data(generation_data())
+    kilter = generation_data()
+    data = {**load_data(kilter), "kilter_board": kilter["board"]}
     if smoke_test:
         data = smoke(data)
     plans = ablated(name, data)
@@ -184,7 +185,8 @@ def table():
     base = rows["full_model"]["aggregate"]
     for name, row in rows.items():
         row["difference"] = {split: {key: row["aggregate"][split][key]["selection_nll_rules"]["mean"]
-                                     - base[split][key]["selection_nll_rules"]["mean"] for key in base[split]}
+                                     - base[split][key]["selection_nll_rules"]["mean"]
+                                     for key in base[split] if key in row["aggregate"][split]}
                              for split in ("validation", "test")}
     OUTPUT.mkdir(parents=True, exist_ok=True)
     write_json(OUTPUT / "summary.json", {
@@ -194,7 +196,8 @@ def table():
     keys = [layout_key(*k) for k in LAYOUTS]
     print("test".ljust(18) + "".join(k.rjust(13) for k in keys))
     for name, row in rows.items():
-        print(name.ljust(18) + "".join(f"{row['aggregate']['test'][k]['selection_nll_rules']['mean']:13.2f}" for k in keys))
+        print(name.ljust(18) + "".join(f"{row['aggregate']['test'][k]['selection_nll_rules']['mean']:13.2f}"
+                                       if k in row["aggregate"]["test"] else "-".rjust(13) for k in keys))
 
 
 def main():

@@ -71,6 +71,7 @@ help.
 | Wider (d_model 256) | worse (37.30) | no |
 | Ascent-weighted rows | worse (38.14) | no |
 | Hand-labelled hold features | 37.12 (within noise) | no |
+| Hand-labelled hold features, final architecture on Kilter (test, `experiments/hold_label_features.py`) | 36.75 vs 36.77, -0.01 ± 0.03 (within noise) | no |
 | Style tags as conditions | 37.06 (needs tags at generation) | served for a while |
 | No-match flag | -0.01 to -0.02, within noise | no |
 

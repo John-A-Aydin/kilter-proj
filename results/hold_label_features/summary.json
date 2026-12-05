@@ -1,0 +1,249 @@
+{
+  "baseline": "results/ablations/each_board_alone.json (kilter_1)",
+  "config": {
+    "climb_tags": "",
+    "conv_channels": 32,
+    "d_model": 192,
+    "dropout": 0.1,
+    "epochs": 16,
+    "ff_multiplier": 4,
+    "kernel": 23,
+    "learning_rate": 0.001,
+    "n_heads": 6,
+    "n_layers": 6,
+    "name": "ablation_alone_kilter_1_hold_labels",
+    "null_grade": true
+  },
+  "description": "Do the hand-labelled hold types and grip directions help the final model when given as input features?",
+  "labels": "data/hold_labels.csv",
+  "labels_sha256": "9b6421ca29df577ed836a193b4b741b832fbc5a32afe7ade544cdae0d00d2137",
+  "mean": {
+    "test": {
+      "difference": {
+        "mean": -0.011999519079843424,
+        "std": 0.03328013165009726
+      },
+      "with_labels": {
+        "scratch": {
+          "mean": 44.293845569766894,
+          "std": 0.025924439330762283
+        },
+        "selection_nll_rules": {
+          "mean": 36.75319870788519,
+          "std": 0.01131940269203034
+        },
+        "starts": {
+          "mean": 37.222410741935725,
+          "std": 0.022631914387820338
+        },
+        "starts_feet": {
+          "mean": 28.743339811952954,
+          "std": 0.02046847695082442
+        }
+      },
+      "without_labels": {
+        "scratch": {
+          "mean": 44.30434304704485,
+          "std": 0.055095795864757914
+        },
+        "selection_nll_rules": {
+          "mean": 36.76519822696503,
+          "std": 0.030450938612285726
+        },
+        "starts": {
+          "mean": 37.229603057957355,
+          "std": 0.03225588442563651
+        },
+        "starts_feet": {
+          "mean": 28.76164857589289,
+          "std": 0.017792476364168572
+        }
+      }
+    },
+    "validation": {
+      "difference": {
+        "mean": -0.003610377010633196,
+        "std": 0.027812615506077044
+      },
+      "with_labels": {
+        "scratch": {
+          "mean": 44.43233196034504,
+          "std": 0.04090492769156
+        },
+        "selection_nll_rules": {
+          "mean": 36.9058416534057,
+          "std": 0.020794267220053668
+        },
+        "starts": {
+          "mean": 37.39558688142585,
+          "std": 0.03553938048148066
+        },
+        "starts_feet": {
+          "mean": 28.88960611844622,
+          "std": 0.007230532032115159
+        }
+      },
+      "without_labels": {
+        "scratch": {
+          "mean": 44.43426174908018,
+          "std": 0.06095552996347225
+        },
+        "selection_nll_rules": {
+          "mean": 36.90945203041633,
+          "std": 0.036773748055370536
+        },
+        "starts": {
+          "mean": 37.39450844230286,
+          "std": 0.041055312862735054
+        },
+        "starts_feet": {
+          "mean": 28.89958589986598,
+          "std": 0.012560198707167953
+        }
+      }
+    }
+  },
+  "metric": "selection_nll_rules (nats per climb; lower is better); difference = with labels minus without",
+  "runs": [
+    {
+      "run": "runs/hold_label_features/ablation_alone_kilter_1_hold_labels_s42_e18110baf2a72541",
+      "seed": 42,
+      "test": {
+        "difference": 0.018484070316532097,
+        "with_labels": {
+          "rows": 16897,
+          "scratch": 44.279440347306114,
+          "selection_nll_rules": 36.76470433981104,
+          "starts": 37.24772585977032,
+          "starts_feet": 28.766946812356696
+        },
+        "without_labels": {
+          "scratch": 44.27086849994911,
+          "selection_nll_rules": 36.74622026949451,
+          "starts": 37.226545763261264,
+          "starts_feet": 28.741246545273164
+        }
+      },
+      "training": {
+        "best_epoch": 15,
+        "best_validation_selection_nll_rules": 36.91964361292605,
+        "epochs_completed": 16,
+        "parameters": 3428892,
+        "run_id": "e18110baf2a72541",
+        "selection_layout": "kilter_1",
+        "training_minutes": 34.57
+      },
+      "validation": {
+        "difference": 0.02012181871426577,
+        "with_labels": {
+          "rows": 16936,
+          "scratch": 44.426455865787005,
+          "selection_nll_rules": 36.91964361292605,
+          "starts": 37.43455663220636,
+          "starts_feet": 28.89791834078479
+        },
+        "without_labels": {
+          "scratch": 44.40816535643378,
+          "selection_nll_rules": 36.899521794211786,
+          "starts": 37.39980849895378,
+          "starts_feet": 28.8905915272478
+        }
+      }
+    },
+    {
+      "run": "runs/hold_label_features/ablation_alone_kilter_1_hold_labels_s43_cd067be09edebe45",
+      "seed": 43,
+      "test": {
+        "difference": -0.006977300212533066,
+        "with_labels": {
+          "rows": 16897,
+          "scratch": 44.27832278267282,
+          "selection_nll_rules": 36.742075212003066,
+          "starts": 37.215371203632785,
+          "starts_feet": 28.732531649703606
+        },
+        "without_labels": {
+          "scratch": 44.27422802348232,
+          "selection_nll_rules": 36.7490525122156,
+          "starts": 37.19898467135301,
+          "starts_feet": 28.773944841811463
+        }
+      },
+      "training": {
+        "best_epoch": 13,
+        "best_validation_selection_nll_rules": 36.88192506362802,
+        "epochs_completed": 16,
+        "parameters": 3428892,
+        "run_id": "cd067be09edebe45",
+        "selection_layout": "kilter_1",
+        "training_minutes": 34.59
+      },
+      "validation": {
+        "difference": 0.003261954779510745,
+        "with_labels": {
+          "rows": 16936,
+          "scratch": 44.39468285763776,
+          "selection_nll_rules": 36.88192506362802,
+          "starts": 37.3649634936535,
+          "starts_feet": 28.886128839592804
+        },
+        "without_labels": {
+          "scratch": 44.39069890097509,
+          "selection_nll_rules": 36.87866310884851,
+          "starts": 37.35106048800217,
+          "starts_feet": 28.894229937568273
+        }
+      }
+    },
+    {
+      "run": "runs/hold_label_features/ablation_alone_kilter_1_hold_labels_s44_5e6c81016803c22a",
+      "seed": 44,
+      "test": {
+        "difference": -0.0475053273435293,
+        "with_labels": {
+          "rows": 16897,
+          "scratch": 44.32377357932176,
+          "selection_nll_rules": 36.752816571841464,
+          "starts": 37.204135162404086,
+          "starts_feet": 28.73054097379856
+        },
+        "without_labels": {
+          "scratch": 44.36793261770314,
+          "selection_nll_rules": 36.80032189918499,
+          "starts": 37.263278739257785,
+          "starts_feet": 28.769754340594044
+        }
+      },
+      "training": {
+        "best_epoch": 12,
+        "best_validation_selection_nll_rules": 36.915956283663036,
+        "epochs_completed": 16,
+        "parameters": 3428892,
+        "run_id": "5e6c81016803c22a",
+        "selection_layout": "kilter_1",
+        "training_minutes": 34.59
+      },
+      "validation": {
+        "difference": -0.034214904525676104,
+        "with_labels": {
+          "rows": 16936,
+          "scratch": 44.47585715761036,
+          "selection_nll_rules": 36.915956283663036,
+          "starts": 37.387240518417684,
+          "starts_feet": 28.884771174961067
+        },
+        "without_labels": {
+          "scratch": 44.50392098983166,
+          "selection_nll_rules": 36.95017118818871,
+          "starts": 37.432656339952615,
+          "starts_feet": 28.91393623478186
+        }
+      }
+    }
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ]
+}

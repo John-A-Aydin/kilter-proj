@@ -555,7 +555,19 @@ sanity tests rather than measures of quality.
 \subsection{What the hold representations encode}
 \label{sec:probes}
 
-Adding the hand labels as features did not help, which suggests that the model may already encode them.
+\paragraph{Hold labels as inputs.}
+If the hand labels carried information the model lacks, giving them to it should help. We appended each
+Kilter hold's type and grip directions (a one-hot and a multi-hot, 23 columns, plus a flag for labelled
+holds) to its fixed features and trained the final architecture, the transformer with the body-sized
+convolution, on Kilter alone. The comparison is the same model without the labels: the Kilter models
+of the single-board ablation in Table~\ref{tab:ablations}, with the same code, rows, schedule and
+seeds. With the labels, Kilter test likelihood is 36.75 nats per climb against 36.77 without (a
+difference of $-0.01 \pm 0.03$ over seeds, whose sign changes from seed to seed; $-0.004$ on
+validation), and no prompt mode moves by more than 0.02. This repeats the earlier result for the
+transformer alone (37.13 against 37.14 on validation). Labelling the holds does not improve the model,
+which suggests that it may already encode what the labels describe.
+
+\paragraph{Probes.}
 We tested this with linear probes. For each model we extract one vector per hold: the learned hold
 embedding plus geometry (\emph{hold vector}), and the final hidden state at positions where the hold
 appears in 60,000 training climbs, with the per-position mean removed (\emph{in-context state}). Each
