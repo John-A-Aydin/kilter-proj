@@ -421,8 +421,8 @@ matters. Training on all boards improves the Kilter model by a similar amount, w
 convolution (paired over seeds, $p = 0.03$ in both cases), and the two gains nearly add: the best
 model is 0.39 nats below the Kilter-only transformer, so held-out climbs are about 1.5 times as likely
 under it. The convolution also helps on every other layout (0.15--0.20 nats on Tension, 0.02--0.08 on
-MoonBoard, where holds are only approximated on the grid). We did not train single-board Tension or
-MoonBoard models, so these results do not show whether sharing helped those boards.
+MoonBoard, where holds are only approximated on the grid). Whether sharing helps the other boards is
+tested in Section~\ref{sec:ablations}, which trains every layout alone.
 
 Figure~\ref{fig:curves} shows validation loss by epoch. For the Kilter-only models, training loss
 falls below validation loss at about epoch 10 and continues to fall, while validation loss flattens
@@ -476,6 +476,68 @@ Kilter test likelihood by less than 0.01 nats, and dropping hold identities to f
 geometry made it worse by 0.04--0.06 (all single-seed runs). (iv) The one change that did help substantially
 was a \emph{seed ensemble} \citep{lakshminarayanan2017}: averaging the three seeds' next-token distributions gains 0.33 nats, more
 than either architectural change, at three times the inference cost (Table~\ref{tab:generation}).
+
+\subsection{Ablations of the full model}
+\label{sec:ablations}
+
+Table~\ref{tab:ablations} removes one component at a time from the full model (convolution, all
+boards), with everything else unchanged: the same rows and splits, 16 epochs, every epoch trained, the
+checkpoint with the lowest Kilter validation score, and seeds 42, 43 and 44. Each ablation is scored on
+the held-out test rows of all eight layouts, with the climb's real grade. \emph{No convolution} is the
+multi-board transformer of Table~\ref{tab:generation}. \emph{No hold geometry} sets the hold features
+to zero, so each hold's embedding in the transformer is a learned identity with no position; the
+convolution still places holds on the board. \emph{Each board alone} trains one model per layout on that
+layout's climbs only, with the checkpoint chosen on that layout's own validation rows.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+& & \multicolumn{3}{c}{Tension} & \multicolumn{4}{c}{MoonBoard} \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-9}
+& Kilter & 1 & 2 Mirror & 2 Spray & 2016 & 2024 & Masters 2017 & Masters 2019 \\
+\midrule
+Full model (nats per climb) & 36.61 & 28.96 & 32.46 & 32.52 & 17.93 & 21.83 & 19.75 & 20.04 \\
+\midrule
+No null grades in training & $-$0.01 & $-$0.03 & +0.01 & +0.08 & $-$0.02 & $-$0.01 & 0.00 & $-$0.03 \\
+No rule mask in the loss & +0.05 & $-$0.02 & +0.13 & +0.18 & 0.00 & +0.02 & +0.02 & +0.01 \\
+No hold geometry & +0.07 & +0.11 & +0.15 & +0.19 & +0.02 & +0.10 & +0.05 & +0.05 \\
+No convolution & +0.20 & +0.18 & +0.20 & +0.20 & +0.03 & +0.07 & +0.05 & +0.07 \\
+Each board alone$^\dagger$ & +0.16 & +0.70 & +1.04 & +1.52 & +0.52 & +1.52 & +0.64 & +0.88 \\
+No given holds in training & +2.75 & +2.27 & +2.82 & +2.98 & +1.39 & +1.23 & +1.25 & +1.31 \\
+\bottomrule
+\end{tabular}
+\caption{Ablations of the full model: test negative log-likelihood of each layout's held-out climbs,
+with the decoding rules, mean over three seeds. The first row is the full model; the others are the
+change from it (positive is worse). Seed standard deviations are 0.01--0.09 nats, and 0.08--0.24 for
+training without given holds. $^\dagger$Not all of these models converged (see text).}
+\label{tab:ablations}
+\end{table*}
+
+\emph{Given holds} matter most. A model trained only from an empty board loses 2--3 nats on Kilter
+and Tension and 1.2--1.4 on MoonBoard, mostly on the prompted modes (Kilter starts+feet 33.92 against
+28.63). It is also slightly worse from scratch (44.50 against 44.13), so training on completion costs
+nothing for generation from nothing. \emph{Training on every board} comes next. Every layout is worse
+when trained alone, the smaller layouts most: 1.0--1.5 nats on Tension 2 and MoonBoard 2024. On Kilter
+the single-board model (36.77) matches the Kilter-only model of Table~\ref{tab:generation} (36.78).
+\emph{The convolution} and \emph{hold geometry} each help on every layout: the convolution by about 0.2
+nats on Kilter and Tension, geometry by 0.07--0.19, and both less on MoonBoard. \emph{The rule mask in
+the loss} helps on Tension 2 (0.13--0.18) and slightly on Kilter (0.05); elsewhere the differences are
+within seed noise. Training with \emph{null grades} has no measurable cost: every change is within
+noise. Because this metric always gives the real grade, it does not measure what null grades are for,
+which is generation without a grade.
+
+\paragraph{Convergence.}
+Not every ablation run converged. The single-board models train for 16 epochs of their own rows:
+between 103 steps per epoch (MoonBoard 2024) and 1,186 (Kilter), against 2,575 for the full model,
+which trains on every board's rows. For 10 of the 24 single-board models the best validation score was
+at the final epoch, and for 19 it was at epoch 15 or 16, so their validation loss was most likely
+still falling. Part of the gap between the full model and the single-board models may therefore be
+under-training rather than the absence of other boards, and the gains from sharing in
+Table~\ref{tab:ablations} are probably overestimates, by an amount we did not measure. The other
+ablations reached their best epoch before the end of the schedule (epochs 8--15), apart from one
+seed without the rule mask (epoch 16).
 
 \subsection{Samples}
 
@@ -723,7 +785,10 @@ it sets better climbs. \emph{Development test set.} The Kilter test split was se
 all choices were made on validation, but the family-separated test split has not yet been evaluated.
 \emph{Labels.} Grades are consensus labels, often from a single ascent, and the highest grades have
 very few climbs. \emph{Single seeds} were used for the model-size sweep and the cross-board
-regularizers, so small effects there cannot be excluded. \emph{Approximate geometry.} MoonBoard holds
+regularizers, so small effects there cannot be excluded. \emph{Unconverged ablations.} The
+single-board models in Table~\ref{tab:ablations} took far fewer training steps than the full model,
+and many were still improving at the end of their schedule, so the benefit of training on every board
+is probably overstated. A comparison at an equal number of steps was not run. \emph{Approximate geometry.} MoonBoard holds
 are placed on the Kilter grid only approximately, and the model sees hold positions but not their
 three-dimensional shape.
 
