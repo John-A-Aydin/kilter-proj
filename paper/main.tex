@@ -725,7 +725,13 @@ pretraining on every board except MoonBoard 2016, so that the MoonBoard 2016 hol
 untrained and only the shared position network, convolution and transformer transfer; pretraining on
 every board including MoonBoard 2016, with every MoonBoard 2016 climb whose holds and roles match a
 validation or test problem removed (4,987 rows, at any angle), because the generator is conditioned on
-grade and would otherwise see held-out grades; and a random initialization. Each is fine-tuned on the
+grade and would otherwise see held-out grades; and a random initialization. The two pretrained
+starting points are new generators trained for this comparison, not the multi-board model used
+elsewhere in this paper. Their pretraining keeps our own multi-board split, which partitions MoonBoard
+2016 differently from \citet{duh2021}, so the removal above is what keeps PointGrade's validation and
+test problems out; the multi-board model used elsewhere was trained without it and has seen many of
+those problems with their grades, so we do not evaluate it on this split. Only fine-tuning and
+evaluation use PointGrade's partition, exactly as published. Each starting point is fine-tuned on the
 training problems with a cosine learning rate restarted every 10 epochs, and training stops once the
 lowest validation MSE is five epochs old; the checkpoint at that minimum is kept, and the reading of the
 grade distribution (expected value or most likely class) is chosen on validation accuracy. We arrived at
