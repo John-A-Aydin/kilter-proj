@@ -67,7 +67,9 @@ it further: a convolution with a climber-sized receptive field over an image of 
 together they reach 36.61. Fine-tuned for grading, the same model attains a test RMSE of 1.24 V-grades, better
 than a BERT-style encoder, LightGBM, and a CNN from prior work trained for grading alone. Linear probes
 show that its hold representations encode hand-labelled hold types and grip directions that the model
-never observed. We also report negative results, including model scaling and cross-board
+never observed. On the MoonBoard 2016 split used by PointGrade, the fine-tuned model reaches 55.0\%
+exact and 90.5\% within-one-grade accuracy, against 54.2\% and 88.0\% reported for PointGrade, which
+also uses 3D scans of the holds. We also report negative results, including model scaling and cross-board
 regularizers that did not help, and we discuss the limits of likelihood as a measure of climb quality.
 \end{abstract}
 
@@ -109,8 +111,9 @@ are as follows.
   Kilter, Tension, and MoonBoard climbs with shared geometry.
   \item We evaluate the model as a pretrained backbone for grading, comparing frozen and fine-tuned
   read-outs against graders trained only for grading, including a CNN from prior Kilter work
-  \citep{heijari2026}, with climb-level significance tests. We also report a comparison on MoonBoard
-  2016 against the classes and metrics of PointGrade \citep{stotz2026}.
+  \citep{heijari2026}, with climb-level significance tests. On MoonBoard 2016 we evaluate on the exact
+  problems, split and classes of PointGrade \citep{stotz2026}, with pretraining controlled so that no
+  held-out problem's grade is seen.
   \item We probe the learned hold representations for hold types and grip directions that were
   labelled by hand for this study and never shown to the model.
 \end{itemize}
@@ -627,28 +630,87 @@ Model & Exact & $\pm 1$ & F1 \\
 \multicolumn{4}{l}{\emph{Reported by \citet{stotz2026} on their split}} \\
 \quad GradeNet \citep{duh2021} & 47.8\% & 87.0\% & 0.235 \\
 \quad PointNet++ & 50.9\% & 84.2\% & 0.188 \\
-\quad PointGrade & 54.2\% & 88.0\% & 0.275 \\
+\quad PointGrade & 54.2\% & 88.0\% & \textbf{0.275} \\
+\midrule
+\multicolumn{4}{l}{\emph{Ours, the same split as \citet{stotz2026}}} \\
+\quad From scratch & 53.6\% & 88.4\% & 0.264 \\
+\quad Pretrained, MoonBoard 2016 held out & 52.5\% & 89.7\% & 0.254 \\
+\quad Pretrained, all boards & \textbf{55.0}\% & \textbf{90.5}\% & 0.274 \\
 \midrule
 \multicolumn{4}{l}{\emph{Ours, multi-board split}} \\
 \quad Bag of holds, MLP & 51.1\% & 89.8\% & 0.294 \\
 \quad Same model, from scratch & 53.1\% & 89.9\% & 0.309 \\
-\quad Pretrained, fine-tuned & 55.4\% & 90.4\% & \textbf{0.324} \\
+\quad Pretrained, fine-tuned & 55.4\% & \textbf{90.4}\% & \textbf{0.324} \\
 \quad Grade as output token & \textbf{56.1}\% & 89.2\% & 0.284 \\
 \bottomrule
 \end{tabular}}
-\caption{MoonBoard 2016 grading into ten classes (V4--V13), mean over three seeds. The two groups use
-different problems, splits and labels and are not directly comparable.}
+\caption{MoonBoard 2016 grading into ten classes (V4--V13), test set, mean over three seeds. The
+first two groups use the same 2,497 test problems and setters' grades; the third uses different
+problems, a different split and consensus grades, and is not directly comparable with them. Bold marks
+the best value within each split.}
 \label{tab:moonboard}
 \end{table}
 
-Pretraining on all boards adds about two points of accuracy and 0.015 F1 over the same model trained
-from scratch on MoonBoard alone (Table~\ref{tab:moonboard}). The pretrained model's numbers exceed those
-reported for PointGrade, but the comparison is not a replication. PointGrade uses 25,096 problems with
-the uploader's grade and a split we did not use, while we use about three times as many problems with
-consensus grades; our bag-of-holds baseline already outperforms every baseline in their table, which
-suggests that our test set is easier. The problems and partition of \citet{duh2021} are publicly
-available, and PointGrade's split sizes match them exactly; evaluating on that partition is the most
-direct next step.
+On our multi-board split, pretraining on all boards adds about two points of accuracy and 0.015 F1
+over the same model trained from scratch on MoonBoard alone (Table~\ref{tab:moonboard}). These numbers
+are not comparable with PointGrade's: we use about three times as many problems with consensus grades,
+and our bag-of-holds baseline already outperforms every baseline in their table, which suggests that
+our test set is easier.
+
+\paragraph{PointGrade's split.}
+PointGrade's split sizes match the public partition of \citet{duh2021} exactly (20,157 training,
+2,442 validation and 2,497 test problems, 25,096 in all, with the setter's grade), so we evaluate on that
+partition directly. We compare three starting points for the same architecture and fine-tuning:
+pretraining on every board except MoonBoard 2016, so that the MoonBoard 2016 hold embeddings are
+untrained and only the shared position network, convolution and transformer transfer; pretraining on
+every board including MoonBoard 2016, with every MoonBoard 2016 climb whose holds and roles match a
+validation or test problem removed (4,987 rows, at any angle), because the generator is conditioned on
+grade and would otherwise see held-out grades; and a random initialization. Each is fine-tuned on the
+training problems with a cosine learning rate restarted every 10 epochs, and training stops once the
+lowest validation MSE is five epochs old; the checkpoint at that minimum is kept, and the reading of the
+grade distribution (expected value or most likely class) is chosen on validation accuracy. We arrived at
+this stopping rule after fixed budgets of 30 and 48 epochs: every run was still improving on validation
+at epoch 30, and most still were at epoch 48. At 30 epochs the pretrained model reached 53.1\% and the
+model from scratch 31.7\%, so a short fixed budget greatly overstates the value of pretraining.
+
+Pretrained on all boards, the model reaches 55.0\% exact accuracy (all three seeds above 54.4\%),
+90.5\% within one grade and 0.274 macro-F1, against 54.2\%, 88.0\% and 0.275 for PointGrade, which
+additionally uses 3D scans of every hold (Table~\ref{tab:moonboard}). Trained to convergence, however,
+the same architecture from scratch already reaches 53.6\%, and pretraining without MoonBoard 2016 does
+not improve on it in exact accuracy (52.5\%), although it does in within-one accuracy (89.7\% against
+88.4\%). The clearest effect of pretraining is on training time (Figure~\ref{fig:grading-curves}): with
+all boards, validation MSE reaches its minimum after 48--51 epochs, against 68--77 without MoonBoard
+2016 and 81 from scratch, and the minimum is lower (0.73 against 0.79 and 0.81). Validation is scored
+on an exponential moving average of the weights with a horizon of about 25 epochs, which delays every
+curve and is included in these counts.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.92\columnwidth, height=5.2cm,
+  xlabel={Fine-tuning epoch}, ylabel={Validation MSE (grades$^2$)},
+  xmin=1, xmax=86, ymode=log, ymin=0.65, ymax=9.5,
+  ytick={0.7,1,2,4,8}, yticklabels={0.7,1,2,4,8},
+  xtick={10,20,...,80},
+  label style={font=\footnotesize}, tick label style={font=\footnotesize},
+  legend style={font=\scriptsize, at={(0.97,0.97)}, anchor=north east, draw=none, fill=white, fill opacity=0.8, text opacity=1},
+  legend cell align=left,
+  grid=major, grid style={gray!20},
+]
+\addplot[thick, blue!70!black] coordinates {(1,8.923) (2,8.554) (3,8.092) (4,7.549) (5,6.940) (6,6.282) (7,5.600) (8,4.920) (9,4.267) (10,3.659) (11,3.118) (12,2.656) (13,2.268) (14,1.944) (15,1.678) (16,1.471) (17,1.312) (18,1.191) (19,1.100) (20,1.031) (21,0.979) (22,0.940) (23,0.909) (24,0.885) (25,0.864) (26,0.847) (27,0.832) (28,0.819) (29,0.808) (30,0.798) (31,0.789) (32,0.782) (33,0.775) (34,0.769) (35,0.764) (36,0.759) (37,0.755) (38,0.750) (39,0.747) (40,0.744) (41,0.742) (42,0.740) (43,0.738) (44,0.737) (45,0.735) (46,0.735) (47,0.734) (48,0.734) (49,0.733) (50,0.733) (51,0.734) (52,0.734) (53,0.735)};
+\addlegendentry{Pretrained, all boards}
+\addplot[thick, orange!80!black] coordinates {(1,8.844) (2,8.448) (3,7.964) (4,7.404) (5,6.780) (6,6.117) (7,5.446) (8,4.797) (9,4.194) (10,3.652) (11,3.187) (12,2.817) (13,2.508) (14,2.258) (15,2.055) (16,1.891) (17,1.760) (18,1.657) (19,1.575) (20,1.509) (21,1.454) (22,1.410) (23,1.371) (24,1.338) (25,1.307) (26,1.277) (27,1.249) (28,1.223) (29,1.198) (30,1.173) (31,1.151) (32,1.128) (33,1.107) (34,1.086) (35,1.065) (36,1.046) (37,1.028) (38,1.011) (39,0.994) (40,0.978) (41,0.963) (42,0.949) (43,0.935) (44,0.923) (45,0.911) (46,0.899) (47,0.888) (48,0.878) (49,0.869) (50,0.861) (51,0.853) (52,0.845) (53,0.839) (54,0.833) (55,0.827) (56,0.822) (57,0.817) (58,0.813) (59,0.809) (60,0.806) (61,0.803) (62,0.800) (63,0.798) (64,0.796) (65,0.794) (66,0.793) (67,0.792) (68,0.791) (69,0.790) (70,0.790) (71,0.790) (72,0.790) (73,0.790)};
+\addlegendentry{Pretrained, MoonBoard 2016 held out}
+\addplot[thick, teal, dashed] coordinates {(1,8.723) (2,8.181) (3,7.536) (4,6.848) (5,6.168) (6,5.536) (7,4.967) (8,4.461) (9,4.019) (10,3.636) (11,3.318) (12,3.070) (13,2.869) (14,2.701) (15,2.559) (16,2.437) (17,2.326) (18,2.227) (19,2.137) (20,2.055) (21,1.983) (22,1.921) (23,1.865) (24,1.813) (25,1.764) (26,1.720) (27,1.680) (28,1.642) (29,1.605) (30,1.570) (31,1.537) (32,1.506) (33,1.476) (34,1.450) (35,1.422) (36,1.395) (37,1.370) (38,1.346) (39,1.322) (40,1.299) (41,1.275) (42,1.252) (43,1.228) (44,1.205) (45,1.182) (46,1.159) (47,1.136) (48,1.116) (49,1.095) (50,1.075) (51,1.055) (52,1.037) (53,1.019) (54,1.000) (55,0.984) (56,0.969) (57,0.953) (58,0.939) (59,0.926) (60,0.914) (61,0.902) (62,0.892) (63,0.883) (64,0.874) (65,0.865) (66,0.859) (67,0.852) (68,0.846) (69,0.840) (70,0.836) (71,0.831) (72,0.828) (73,0.824) (74,0.821) (75,0.819) (76,0.817) (77,0.815) (78,0.814) (79,0.813) (80,0.813) (81,0.813) (82,0.813) (83,0.814) (84,0.814) (85,0.815) (86,0.816)};
+\addlegendentry{From scratch}
+\end{axis}
+\end{tikzpicture}
+\caption{Fine-tuning on PointGrade's MoonBoard 2016 split: validation MSE by epoch, mean over three
+seeds. Each curve ends at the last epoch completed by all three seeds; training stops five epochs after
+the lowest validation MSE.}
+\label{fig:grading-curves}
+\end{figure}
 
 %% ===========================================================================
 \section{Limitations}
@@ -675,14 +737,15 @@ sequences made generation, completion and grading available from one network, an
 comparable by exact held-out likelihood, a comparison that prior work in this area has lacked. The
 transformer outperforms an LSTM, gradient-boosted trees and a published generator on the same data. A
 climber-sized convolution and training on Tension and MoonBoard climbs each improve it consistently, and
-the resulting model, fine-tuned, is the most accurate Kilter grader we tested. Its hold representations
-encode hold type and grip direction without supervision.
+the resulting model, fine-tuned, is the most accurate Kilter grader we tested. On PointGrade's
+MoonBoard 2016 split it matches or exceeds PointGrade without hold scans, although there most of the
+benefit of pretraining is faster convergence. Its hold representations encode hold type and grip
+direction without supervision.
 
 The results also indicate the limits of this approach at its current scale: larger models, longer
 training and explicit cross-board regularizers did not help, and the gains, though consistent across
-seeds, are modest. The most important next steps are a blind human evaluation of generated climbs,
-evaluation on the unopened family-separated test split, and a replication on the MoonBoard split of
-\citet{duh2021} for direct comparison with GradeNet and PointGrade.
+seeds, are modest. The most important next steps are a blind human evaluation of generated climbs
+and evaluation on the unopened family-separated test split.
 
 %% ===========================================================================
 \section*{Code, Data and Demonstration}
