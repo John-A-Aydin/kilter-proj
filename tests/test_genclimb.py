@@ -1,18 +1,13 @@
-"""Checks for the GenClimb baseline in experiments/: its token layout, sequences, decoding rules and sampler."""
+"""Checks for the GenClimb baseline in experiments/: its token layout, sequences and decoding rules."""
 from pathlib import Path
 import sys
 import unittest
 
-import torch
-
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "experiments"))
 
-from genclimb_baseline import parse, sample  # noqa: E402
-from genclimb_model import (EOS, PAD, SOS, GenClimb, GenClimbConfig, LegalTokens, Vocabulary,  # noqa: E402
-                            collate)
+from genclimb_model import EOS, PAD, SOS, LegalTokens, Vocabulary, collate  # noqa: E402
 from kilter.data import FINISH, FOOT, HAND, START, Board  # noqa: E402
-from kilter.quality import climb_checks  # noqa: E402
 
 BOARD = Board.from_csv(ROOT / "data" / "training" / "hold_vocabulary.csv")
 VOCAB = Vocabulary(BOARD, [0, 40, 70])
@@ -39,13 +34,6 @@ class VocabularyTest(unittest.TestCase):
         self.assertEqual(label[1].tolist(), [*long, EOS])
         self.assertEqual(tgt[0].tolist(), [SOS, *short] + [PAD] * (len(long) - len(short)))
         self.assertEqual(label[0].tolist(), [*short, EOS] + [PAD] * (len(long) - len(short)))
-
-    def test_parse_reads_pairs_and_flags_broken_sequences(self):
-        self.assertEqual(parse(VOCAB, [*VOCAB.target(CLIMB), EOS]), (CLIMB, True))
-        role_first = [VOCAB.token_of_role[HAND], *VOCAB.target(CLIMB)]
-        self.assertEqual(parse(VOCAB, role_first), (CLIMB, False))
-        self.assertFalse(parse(VOCAB, VOCAB.target(CLIMB)[:-1])[1])  # a hold with no role
-        self.assertFalse(parse(VOCAB, [*VOCAB.target(CLIMB), VOCAB.board])[1])  # a source token in the climb
 
 
 class LegalTokensTest(unittest.TestCase):
@@ -87,23 +75,6 @@ class LegalTokensTest(unittest.TestCase):
         roles = self.legal(tgt)[0][-1]
         self.assertTrue(roles[VOCAB.token_of_role[FINISH]])
         self.assertFalse(roles[VOCAB.token_of_role[HAND]] or roles[VOCAB.token_of_role[FOOT]])
-
-
-class SamplerTest(unittest.TestCase):
-    def test_sampling_with_the_rules_always_ends_with_a_schema_valid_climb(self):
-        torch.manual_seed(0)
-        config = GenClimbConfig("test", angle=True, dim=32, num_heads=4, num_layers=1, ff_dim=32)
-        model = GenClimb(config, len(VOCAB)).eval()
-        sources = [VOCAB.source(5, 40, True)] * 8
-        tokens, ended = sample(model, VOCAB, sources, LegalTokens(VOCAB, 40, "cpu"), torch.Generator().manual_seed(0), 40)
-        y_of = {h: float(BOARD.y[i]) for i, h in enumerate(BOARD.holds)}
-        self.assertTrue(all(ended))
-        for row in tokens:
-            pairs, well_formed = parse(VOCAB, row)
-            holds = [{"hold_token": BOARD.holds[d], "hold_use_type": r} for d, r in pairs]
-            self.assertTrue(well_formed)
-            self.assertTrue(climb_checks(holds, y_of, max_holds=40)[0]["schema_valid"])
-            self.assertEqual([d for d, _ in pairs], sorted({d for d, _ in pairs}))
 
 
 if __name__ == "__main__":

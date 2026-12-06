@@ -14,7 +14,7 @@ import statistics
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
-COMPARE = RESULTS / "compare_models"  # the historical model comparison: summary, runs, samples by grade
+COMPARE = RESULTS / "compare_models"  # the historical model comparison: summary and runs
 OUTPUT = ROOT / "web/public/training.json"
 CHOSEN = "null_rule_16"
 SCHEDULE_SEED = 43  # the null_rule_16 run whose config and steps per epoch the schedule figure shows
@@ -109,7 +109,6 @@ def ablations(table):
                "test": mean_std(table, model, "likelihood", "selection_nll_rules", "test")}
         for mode in MODES:
             row[mode] = mean_std(table, model, "likelihood", f"{mode}_rules", "test")
-        row["valid"] = mean_std(table, model, "samples_v2_scratch", "valid", "test")
         rows.append(row)
     return rows
 
@@ -133,37 +132,6 @@ def headline(table):
         "v2_large_scratch_test": mean_std(table, "climb_v2_d192", "likelihood", "scratch", "test"),
         "chosen_test": {mode: mean_std(table, CHOSEN, "likelihood", f"{mode}_rules", "test") for mode in MODES},
     }
-
-
-def samples_by_grade():
-    values = defaultdict(list)
-    with (COMPARE / "samples_by_grade.csv").open() as source:
-        for row in csv.DictReader(source):
-            if row["split"] != "test":
-                continue
-            if row["model"] == CHOSEN and row["method"] in ("real", "v2_scratch", "v2_given_starts_feet"):
-                values[row["method"], int(row["grade"])].append(float(row["holds"]))
-            elif row["method"] == "baseline_scratch":
-                values["baseline_scratch", int(row["grade"])].append(float(row["holds"]))
-    output = defaultdict(dict)
-    for (method, grade), items in sorted(values.items()):
-        output[method][grade] = rounded(statistics.mean(items), 3)
-    return output
-
-
-def validity(table):
-    output = []
-    for label, model, group in (("Real held-out climbs", CHOSEN, "samples_real"),
-                                ("v2 from nothing, rules on", CHOSEN, "samples_v2_scratch"),
-                                ("v2 completing starts + feet", CHOSEN, "samples_v2_given_starts_feet"),
-                                ("v2 from nothing, no rules (large, no rule loss)", "climb_v2_d192",
-                                 "samples_v2_scratch_unconstrained"),
-                                ("Baseline from nothing", "climb_v2_d192", "samples_baseline_scratch"),
-                                ("Baseline completing starts + feet", "climb_v2_d192",
-                                 "samples_baseline_barrier_given_starts_feet")):
-        output.append({"label": label, "model": model, "valid": mean_std(table, model, group, "valid", "test"),
-                       "starts_1_2": mean_std(table, model, group, "starts_1_2", "test")})
-    return output
 
 
 def grading():
@@ -203,7 +171,7 @@ def main():
         "chosen": CHOSEN, **served(),
         "headline": headline(table), "schedule": schedule(), "curves": curves(),
         "ablations": ablations(table), "null_grade": null_grade(table),
-        "samples_by_grade": samples_by_grade(), "validity": validity(table), "grading": grading(),
+        "grading": grading(),
     }
     OUTPUT.write_text(json.dumps(page, indent=1, allow_nan=False) + "\n")
     print(f"Wrote {OUTPUT.relative_to(ROOT)}")

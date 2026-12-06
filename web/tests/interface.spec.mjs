@@ -389,12 +389,8 @@ test('the experiments tab renders the write-up and interactive charts, and links
   await expect(page).toHaveURL(/experiments\.html$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Experiments');
   await expect(page.locator('#model-comparison')).toBeVisible();
-  // Line charts: holds by grade, the two generation-baseline charts, the convolution's and the multi-board
-  // models' validation curves, and grading error.
-  await expect(page.locator('figure[data-chart]:not([data-chart^="probe-"]):not([data-chart^="tags-"]):not([data-chart^="attention-"]):not([data-chart="training-curves"]) svg')).toHaveCount(6);
-  const generation = page.locator('figure[data-chart="generation-holds-by-grade"]');
-  await expect(generation.locator('.series-line')).toHaveCount(4);
-  await expect(generation.locator('.chart-legend')).toContainText('XGBoost');
+  // Line charts: the convolution's and the multi-board models' validation curves, and grading error.
+  await expect(page.locator('figure[data-chart]:not([data-chart^="probe-"]):not([data-chart^="tags-"]):not([data-chart^="attention-"]):not([data-chart="training-curves"]) svg')).toHaveCount(3);
   await expect(page.locator('body')).toHaveAttribute('data-grading-ready', 'true');
   const grading = page.locator('figure[data-chart="grading-confusion"]');
   await expect(grading.locator('.grading-cell')).toHaveCount(17 * 17);
@@ -413,11 +409,11 @@ test('the experiments tab renders the write-up and interactive charts, and links
   await expect(page.locator('.probe-tip')).toContainText('True V5, predicted V5');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.probe-tip')).toContainText('True V5, predicted V6');
-  const chart = page.locator('figure[data-chart="holds-by-grade"]');
+  const chart = page.locator('figure[data-chart="grading-error"]');
   await chart.locator('svg').focus();
   await page.keyboard.press('ArrowRight');
-  await expect(chart.locator('.chart-tooltip')).toContainText('V2');
-  await expect(chart.locator('.chart-tooltip')).toContainText('Real held-out climbs');
+  await expect(chart.locator('.chart-tooltip')).toContainText('V0');
+  await expect(chart.locator('.chart-tooltip')).toContainText('BERT-style encoder');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Climb tool' }).click();
@@ -548,7 +544,7 @@ test('how it works page draws the figures and charts from the exported results',
   await expect(page).toHaveURL(/how\.html$/);
   await expect(page.locator('body')).toHaveAttribute('data-charts-ready', 'true');
   await expect(page.locator('#sequence-tokens .tok')).toHaveCount(10);
-  for (const id of ['mixture-chart', 'lr-chart', 'curves-chart', 'ablation-chart', 'validity-chart', 'grade-chart', 'grading-chart']) {
+  for (const id of ['mixture-chart', 'lr-chart', 'curves-chart', 'ablation-chart', 'grading-chart']) {
     await expect(page.locator(`#${id} svg`)).toHaveCount(1);
   }
   await expect(page.locator('#ablation-chart .c-row')).toHaveCount(7);

@@ -50,7 +50,7 @@ def main():
     if missing:
         sweep.print_status({key: wanted[key] for key in missing}, found, by_name)
         raise SystemExit("Every model must be trained and evaluated on validation first (compare_models.py)")
-    stale = [path for path in sweep.stale_evaluations(found, ("validation",), args.samples)
+    stale = [path for path in sweep.stale_evaluations(found, ("validation",))
              if Path(path).name.startswith("best_")]
     if stale:
         raise SystemExit("Validation likelihood is missing or out of date, so no choice can have been made on it:\n  "
@@ -75,13 +75,13 @@ def main():
 
     device = sweep.resolve_device(args.device)
     with ThreadPoolExecutor(args.evaluate_jobs) as pool:
-        jobs = [pool.submit(sweep.evaluate, *key, directory, ("test",), found, args.samples, device, logs)
+        jobs = [pool.submit(sweep.evaluate, *key, directory, ("test",), found, device, logs)
                 for key, directory in found.items()]
         for job in jobs:
             job.result()
     sweep.collect(found, ("test",), logs, output, {
         "stage": "final_test", "split": split, "split_manifest": args.split_manifest or None,
-        "models": names, "seeds": args.seeds, "samples_per_cell": args.samples, "overrides": args.set,
+        "models": names, "seeds": args.seeds, "overrides": args.set,
         "criteria": criteria})
     print(f"Saved test results for {len(found)} runs to {output}; this opening is in {log}", flush=True)
 

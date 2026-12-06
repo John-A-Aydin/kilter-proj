@@ -5,17 +5,11 @@ experiments/lstm_generator.py and experiments/xgboost_generator.py train the two
 scores the transformer ``null_rule_16`` (seeds 42, 43 and 44, the runs model selection recorded)
 with exactly the same evaluation, then puts the three side by side:
 
-- **likelihood**: nats per held-out climb from nothing, given the starts, and given the starts
-  plus every other foot, with the decoding rules and without, with real and null grades;
-- **samples**: climbs generated with the decoding rules (and without, from nothing) at kilter's
-  grade and angle cells, checked by kilter.quality.
-
-Before it trusts its own sampling loop, it checks that the transformer's validation samples here
-are exactly those of each run's quality_validation.json, which kilter's quality report wrote.
+nats per held-out climb from nothing, given the starts, and given the starts plus every other foot,
+with the decoding rules and without, with real and null grades.
 
 Outputs in results/generation_baselines/: summary.json (every number, mean and standard deviation
-over seeds, and each seed), comparison.csv (the main numbers, one row per method), and
-samples_by_grade.csv (sample statistics by grade, for the website's chart).
+over seeds, and each seed) and comparison.csv (the main numbers, one row per method).
 
     .venv/bin/python experiments/lstm_generator.py
     .venv/bin/python experiments/xgboost_generator.py
@@ -28,8 +22,8 @@ import statistics
 
 import torch
 
-from generators import (LIKELIHOOD_MODES, REFERENCE, ROOT, SAMPLE_CHECKS, SEEDS, SPLITS, evaluate,
-                        evaluation_identity, load_data, reference_runs, setup)
+from generators import (LIKELIHOOD_MODES, REFERENCE, ROOT, SEEDS, SPLITS, evaluate, evaluation_identity,
+                        load_data, reference_runs, setup)
 from kilter.config import write_json
 from kilter.experiment import load_run
 from kilter.identity import checkpoint_sha256
@@ -45,10 +39,6 @@ METHODS = (
     ("genclimb", "genclimb_baseline:genclimb", "GenClimb, as published (no angle)"),
     ("genclimb_angle", "genclimb_baseline:genclimb_angle", "GenClimb with the angle"),
 )
-# kilter.quality's method names for the transformer's own report.
-QUALITY_NAMES = {"real": "real", "scratch": "v2_scratch", "scratch_unconstrained": "v2_scratch_unconstrained",
-                 "scratch_null_grade": "v2_scratch_null_grade", "given_starts_feet": "v2_given_starts_feet"}
-STATISTICS = ("holds", "feet", "finish_height", "largest_vertical_hand_gap")
 
 
 def transformer_evaluations(data, device):
@@ -64,22 +54,11 @@ def transformer_evaluations(data, device):
             path.parent.mkdir(parents=True, exist_ok=True)
             saved = json.loads(path.read_text()) if path.exists() else {}
             # Load the checkpoint only when an evaluation has to be redone.
-            if saved.get("evaluation") != {**identity, "likelihood_only": False}:
+            if saved.get("evaluation") != identity:
                 model = model or load_run(checkpoint, device)[0]
                 saved = evaluate(model, data, split, device, path, identity)
             evaluations[seed, split] = saved
-        check_reproduces_quality_report(run, evaluations[seed, "validation"])
     return evaluations
-
-
-def check_reproduces_quality_report(run, evaluation):
-    """The samples here must be exactly those kilter's quality report drew for the same run."""
-    report = json.loads((run / "quality_validation.json").read_text())
-    if report["prompts"]["sha256"] != evaluation["prompts"]["sha256"]:
-        raise ValueError(f"{run.name}: prompts differ from its quality report")
-    for method, name in QUALITY_NAMES.items():
-        if report["samples"][name] != evaluation["samples"][method]:
-            raise ValueError(f"{run.name}: {method} samples differ from {name} in its quality report")
 
 
 def baseline_evaluations(folder):
@@ -124,10 +103,6 @@ def flatten(evaluation):
             numbers[f"likelihood.{grade}.{mode}_rules"] = block[mode]["nll_rules"]
             numbers[f"likelihood.{grade}.{mode}"] = block[mode]["nll_per_climb"]
             numbers[f"likelihood.{grade}.{mode}_token_accuracy"] = block[mode]["token_accuracy"]
-    for method, block in evaluation["samples"].items():
-        for check in (*SAMPLE_CHECKS, "well_formed"):
-            if check in block:
-                numbers[f"samples.{method}.{check}"] = block[check]
     return numbers
 
 
@@ -144,11 +119,10 @@ def main():
 
     summary = {"reference": REFERENCE, "seeds": list(SEEDS), "splits": list(SPLITS),
                "data_fingerprint": data["fingerprint"],
-               "transformer_samples_reproduce_quality_report": True,
                "test_note": "The historical split's test set was open while the transformer was developed; "
                             "these are development numbers, as elsewhere on that split.",
                "methods": {}}
-    comparison, by_grade = [], []
+    comparison = []
     for key, folder, label in METHODS:
         evaluations = by_method[key]
         block = {"label": label, "results": folder and f"results/{folder}/"}
@@ -159,29 +133,19 @@ def main():
             per_seed = {seed: flatten(evaluations[seed, split]) for seed in SEEDS}
             block[split] = {name: spread([per_seed[seed].get(name) for seed in SEEDS]) for name in per_seed[SEEDS[0]]}
             block[f"{split}_per_seed"] = per_seed
-            for seed in SEEDS:
-                for method, samples in evaluations[seed, split]["samples"].items():
-                    for grade, values in samples["by_grade"].items():
-                        by_grade.append({"model": key, "seed": seed, "split": split, "method": method,
-                                         "grade": int(grade), **{s: values[s] for s in ("count", *STATISTICS)}})
             means = {name: value["mean"] for name, value in block[split].items() if value}
             comparison.append({"model": key, "split": split, **{
                 name: round(means[name], 4) if name in means else "" for name in (
                     "likelihood.real.selection_nll_rules", *(f"likelihood.real.{m}_rules" for m in LIKELIHOOD_MODES),
-                    *(f"likelihood.real.{m}" for m in LIKELIHOOD_MODES), "likelihood.null.selection_nll_rules",
-                    "samples.scratch.legacy_valid_v1", "samples.scratch.starts_below_finishes",
-                    "samples.scratch.explicit_feet_present", "samples.scratch.novel_vs_train",
-                    "samples.scratch.holds_drop_V2_to_V11", "samples.scratch_unconstrained.schema_valid",
-                    "samples.given_starts_feet.legacy_valid_v1", "samples.given_starts_feet.starts_below_finishes")}})
+                    *(f"likelihood.real.{m}" for m in LIKELIHOOD_MODES), "likelihood.null.selection_nll_rules")}})
         summary["methods"][key] = block
 
     OUTPUT.mkdir(parents=True, exist_ok=True)
     write_json(OUTPUT / "summary.json", summary)
-    for name, rows in (("comparison.csv", comparison), ("samples_by_grade.csv", by_grade)):
-        with (OUTPUT / name).open("w", newline="") as file:
-            writer = csv.DictWriter(file, fieldnames=list(rows[0]))
-            writer.writeheader()
-            writer.writerows(rows)
+    with (OUTPUT / "comparison.csv").open("w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(comparison[0]))
+        writer.writeheader()
+        writer.writerows(comparison)
     for row in comparison:
         print(json.dumps(row))
 

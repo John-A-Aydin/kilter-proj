@@ -35,10 +35,9 @@
 
 \newcommand{\model}[1]{\texttt{#1}}
 
-\title{Toward a Foundation Model for Climbing Boards:\\
-Autoregressive Generation and Grading across Kilter, Tension, and MoonBoard}
+\title{Board-FM: a Foundation Model for Standardized Climbing Boards}
 \author{
-    John Aydin
+    John A. Aydin
 }
 \affiliations{
     Department of Computer Science and Engineering, University of South Carolina\\
@@ -56,15 +55,14 @@ public catalogues of climbs set on fixed hold layouts, each labelled with a comm
 wall angle. Prior machine learning work on these boards has treated grade prediction and route
 generation as separate problems, usually on a single MoonBoard edition. We train a single
 autoregressive transformer that models the joint distribution of holds and their roles, conditioned
-on grade, wall angle, and board layout, and we evaluate it as a general-purpose model for the domain:
-generation from nothing, completion from user-specified holds, and grade prediction. Climbs are
+on grade, wall angle, and board layout, and we evaluate it as a general-purpose model for the domain. Climbs are
 written as token sequences in a canonical order, so that the model assigns an exact likelihood to
-every held-out climb. On 16,897 held-out Kilter climbs, the transformer scores 37.01 nats per climb
-averaged over three generation tasks, against 37.39 for an LSTM, 40.38 for gradient-boosted trees, and
-55.7 (from nothing) for a published Kilter generator retrained on the same split. Two changes improve
+every held-out climb. On 16,897 held-out Kilter climbs, the transformer scores 41.00 nats per climb
+averaged over generation from nothing and from given start holds, against 41.34 for an LSTM, 44.37 for
+gradient-boosted trees, and 55.7 (from nothing) for a published Kilter generator retrained on the same split. Two changes improve
 it further: a convolution with a climber-sized receptive field over an image of the partial climb
 ($-0.22$ nats), and training on 355,481 additional Tension and MoonBoard climbs (about $-0.2$ nats).
-Together they reach 36.61. Fine-tuned for grading, the same model attains a test RMSE of 1.24 V-grades, better
+Together they reach 40.59. Fine-tuned for grading, the same model attains a test RMSE of 1.24 V-grades, better
 than a BERT-style encoder, LightGBM, and a CNN from prior work trained for grading alone. Linear probes
 show that its hold representations encode hand-labelled hold types and grip directions that the model
 never observed. On the MoonBoard 2016 split used by PointGrade, the fine-tuned model reaches 55.0\%
@@ -82,16 +80,15 @@ hold. A ``climb'' on a board is a subset of holds, each assigned a role (start, 
 foot), which the board lights up when the climb is selected. Because every board of a given model has
 the same holds in the same positions, a climb set in one gym can be repeated anywhere in the world.
 The companion apps record each climb together with the wall angle it was set for, the number of
-ascents, and a consensus grade on the V scale. The result is a large, public, and structured dataset:
+ascents, and a consensus grade, measuring the difficulty of the climb. The result is a large, public, and structured dataset:
 the Kilter Board Original layout alone has over 200,000 published climbs.
 
 Two problems arise naturally from this data. The first is \emph{generation}: given a target grade and
 wall angle, produce a new climb, or complete a partial one such as a set of start holds chosen by the
-user. The second is \emph{grading}: predict the grade that the community would assign to a climb.
+user. The second is \emph{grading}: predict the grade or difficulty that the community would assign to a climb.
 Both are of practical use to climbers and route setters, and both have been studied
 \citep{dobles2017,duh2021,petashvili2023,stotz2026}. Existing work, however, treats the two tasks
-separately, mostly on a single MoonBoard edition, and evaluates generators by inspecting a few
-dozen samples, with no quantitative held-out measure.
+separately, mostly on a single board layout.
 
 This project asks whether a single model, trained generatively on climbs from several boards, can
 serve as a general-purpose model for the domain, in the sense used for foundation models in language
@@ -103,8 +100,8 @@ are as follows.
   canonical order, which gives an exact likelihood for every held-out climb and makes generators
   directly comparable. One model handles generation from nothing and completion from arbitrary given
   holds.
-  \item We compare the transformer against an LSTM, gradient-boosted trees, the original project
-  baseline, and a published Kilter generator (GenClimb), all trained on the same split and scored by
+  \item We compare the transformer against an LSTM, gradient-boosted trees and a published Kilter
+  generator (GenClimb), all trained on the same split and scored by
   the same code, with three seeds each.
   \item We introduce two architectural and data changes that each improve held-out likelihood on every
   seed: a convolution over the board whose kernel covers the reach of a climber, and joint training on
@@ -122,7 +119,7 @@ are as follows.
 \section{Related Work}
 %% ===========================================================================
 
-\paragraph{Grade prediction.}
+\subsection{Grade Prediction}
 Most published work predicts the grade of MoonBoard problems. \citet{dobles2017} applied a CNN to the
 $18 \times 11$ binary hold grid and reported 34\% accuracy, and \citet{kempen2018} addressed a
 binary easy/hard task. \citet{duh2021} introduced \emph{BetaMove}, a heuristic that orders a problem's holds
@@ -139,7 +136,7 @@ encoder of 3D scans of every hold and reports 54.18\% exact and 88.01\% within-o
 Kilter Board, \citet{heijari2026} trained a two-branch CNN on an image of the climb's holds and the
 wall angle. \citet{omara2025} survey this literature and its sources of grading bias.
 
-\paragraph{Generation.}
+\subsection{Climb Generation}
 Route generation has received less attention and has been evaluated mostly by inspection.
 \citet{houghton2018} trained an LSTM on MoonBoard problems, and \citet{duh2021} trained a generator on
 BetaMove sequences (DeepRouteSet) and had a single climber rate 40 samples. \citet{lo2020} sampled from
@@ -149,15 +146,14 @@ small per-layout transformers with separate graders \citep{boardseshclimbgen}, a
 and diffusion models \citep{kilterboardie,ho2020}. To our knowledge, none of these reports a held-out
 likelihood or another quantitative comparison with other generators on the same data.
 
-\paragraph{Pretraining and sets.}
-Our approach follows autoregressive language modelling \citep{vaswani2017,radford2019}: a model trained
+\subsection{Pretraining and Problem Formulation}
+Our approach is similar to autoregressive language modelling \citep{vaswani2017,radford2019}, where a model trained
 to predict the next token is reused for downstream tasks by fine-tuning \citep{devlin2019}. A climb is
 an unordered set of (hold, role) pairs, for which permutation-invariant encoders such as the Set
 Transformer \citep{lee2019} are a natural alternative. We fix a canonical order so that the
-autoregressive factorization defines an exact likelihood of the set. We use linear probes with control
+autoregressive factorization defines an exact likelihood of the set (Section~\ref{sec:problem}). We use linear probes with control
 representations \citep{alain2017,hewitt2019} to examine what the model has learned.
 
-\paragraph{Differences from prior work.}
 To our knowledge, this is the first study to train one model across several commercial board families,
 to use the same network for generation, completion and grading, and to compare climb generators by
 held-out likelihood.
@@ -166,27 +162,35 @@ held-out likelihood.
 \section{Data}
 %% ===========================================================================
 
-\paragraph{Kilter Board.}
-All data come from the public nightly snapshots published by the Boardsesh project \citep{boardsesh},
-pinned to a fixed date. We use the Kilter Board Original layout on the $12 \times 12$ ft frame with
-kickboard, which has 476 holds. Each example is a \emph{climb--angle row}: a published climb at one of
-the 15 wall angles (0\textdegree\ to 70\textdegree) at which it has at least one logged ascent, with
-its consensus grade at that angle. The catalogue contains 339,659 such rows from 207,175 climbs. We
-remove multi-frame climbs (1,370 rows), rows without a grade (27), rows with zero or more than two
-starts (50) or finishes (6), and rows with more than 40 holds (10).
+We use eight board layouts from three families (Table~\ref{tab:boards}). The Kilter Board Original
+layout on the $12 \times 12$ ft frame with kickboard has 476 holds and is the main board of the paper.
+Three Tension Board layouts (Tension Board 1 and the Mirror and Spray sets of Tension Board 2) have
+303 to 632 holds. Four MoonBoard editions (2016, 2024, Masters 2017 and Masters 2019) place 140 to 198
+holds on an $11\times 18$ grid with 7.87\,in spacing. Kilter and Tension climbs mark each hold as a
+start, hand, foot or finish hold. MoonBoard problems have no foot role, so any hold may be used for the
+feet. Hold coordinates are expressed in inches for every board.
 
-\paragraph{Split.}
+All climbs come from the public nightly snapshots published by the Boardsesh project \citep{boardsesh},
+pinned to fixed dates (21 October 2026 for Kilter and 1 December 2026 for the other boards). Kilter and
+Tension hold positions come from each board's app database, and MoonBoard positions from Moon's
+published panel specification. Each example is a \emph{climb--angle row}: a listed, published climb at
+one wall angle at which it has at least one logged ascent, with its consensus grade at that angle.
+Kilter climbs appear at 15 angles (0\textdegree\ to 70\textdegree), Tension climbs at 11 to 14 angles
+(0\textdegree\ to 65\textdegree), and MoonBoard problems only at 25\textdegree\ and 40\textdegree.
+All boards share one grade scale, the V scale (V0--V16).
+
+We apply the same filters to every board, removing multi-frame climbs, rows without a grade, rows with zero
+or more than two starts or finishes, and rows with more than 40 holds. On Kilter, 339,659 rows from
+207,175 climbs leave 1,370 multi-frame rows, 27 without a grade, 56 with an invalid number of starts or
+finishes and 10 with too many holds. On Tension, 179,967 rows leave 288 multi-frame rows, 23 outside
+the start, finish and length rules and 2 without a grade. MoonBoard loses a single row of 215,729.
+
 Rows are split 90/5/5 by a hash of the climb identifier, so that all angles of a climb fall in the
-same split. We then remove 816 training rows whose exact set of holds and roles also occurs in
-validation or test under a different identifier. The final split has 303,547 training, 16,936
-validation and 16,897 test rows. Grades are converted to the V scale (V0--V16). Of all rows, 42\% have a
-single ascent, so many labels are the opinion of one climber.
-
-\paragraph{Other boards.}
-For the multi-board experiments we add three Tension Board layouts and four MoonBoard editions from the
-same source (Table~\ref{tab:boards}), split in the same way, for 355,481 additional training climbs.
-Hold coordinates are expressed in inches for every board. MoonBoard holds lie on an $11\times 18$
-grid with 7.87\,in spacing and have no foot role. All boards share one grade scale.
+same split, on every board. We then remove training rows whose exact set of holds and roles also occurs
+in validation or test on the same layout under a different identifier: 816 on Kilter, 291 on Tension
+and none on MoonBoard. The Kilter split has 303,547 training, 16,936 validation and 16,897 test rows,
+and the other seven layouts add 355,481 training rows for the multi-board experiments. Of all Kilter
+rows, 42\% have a single ascent, so many labels are the opinion of one climber.
 
 \begin{table}[t]
 \centering
@@ -214,7 +218,6 @@ are removed and not counted.}
 \label{tab:boards}
 \end{table}
 
-\paragraph{Statistics.}
 Table~\ref{tab:stats} summarizes the climbs by board family. Kilter climbs are the longest, with 12.6
 holds on average, and MoonBoard problems the shortest (8.2), since they have no foot holds. Hands make
 up two thirds of MoonBoard tokens. Median grades are V4--V5 on every family. MoonBoard grades rest on
@@ -251,60 +254,170 @@ are shares of hold tokens, and \emph{single ascent} is the share of rows whose g
 \label{tab:stats}
 \end{table}
 
-\paragraph{Hold labels.}
 For analysis only, every Kilter hold was labelled by hand with a type (edge, jug, pinch, sloper or
 foot chip) and one grip direction on a 16-point compass. The 476 holds comprise 195 edges, 170 foot
-chips, 80 jugs, 22 pinches and 9 slopers. These labels are used as features in one ablation and as
-probe targets in Section~\ref{sec:probes}. The main models never see them.
+chips, 80 jugs, 22 pinches and 9 slopers. This data was constructed with one annotator looking at the
+board at a 45 degree angle. Hold types are often subjective and can change with board angle, so this
+data is not concrete. These labels are used as features in one ablation and as probe targets in
+Section~\ref{sec:probes}.
+
+%% ===========================================================================
+\section{Problem}
+\label{sec:problem}
+%% ===========================================================================
+
+A board layout $\ell$ has a fixed set of holds $H_\ell$, each at a known position $(x_h, y_h)$ on the
+wall. Within a climb, a hold takes one of four roles, $R = \{\text{start}, \text{hand}, \text{finish},
+\text{foot}\}$ (MoonBoard layouts have no foot role). A climb is a set of (hold, role) pairs,
+\[
+c = \{(h_1, r_1), \dots, (h_n, r_n)\} \subseteq H_\ell \times R,
+\]
+in which each hold appears at most once. Every climb in our data has one or two starts, one or two
+finishes and at most 40 holds. A climb--angle row pairs a climb with a wall angle $a$ and the consensus
+grade $g \in \{0, \dots, 16\}$ (V0--V16) at that angle, so the data are tuples $(c, g, a, \ell)$.
+
+We address three tasks with one model. \emph{Generation} samples a climb from $p(c \mid g, a, \ell)$,
+a distribution over all legal climbs on layout $\ell$. With the grade withheld, the same model gives
+$p(c \mid a, \ell)$. \emph{Completion} takes a subset $G \subseteq c$ chosen by the user, such as the
+start holds, and samples the rest from $p(c \setminus G \mid G, g, a, \ell)$. \emph{Grading} predicts
+$g$ from $(c, a, \ell)$. The first two tasks are one conditional distribution over sets, and the third
+reuses the network trained for them.
+
+The catalogue records which holds a climb uses and in which role. It does not record the order in
+which a climber uses them. That order, the \emph{beta}, is not a property of the climb: climbers of
+different heights and styles skip holds, match hands, or take a hold with either hand, and one climber
+may change sequence between attempts. Prior work that models sequences infers a hand order with a
+heuristic \citep{duh2021} or derives it from hand-labelled routes \citep{stapel2023}. We use no
+information about the order of movement. The model sees only the set of pairs, so the object to
+learn is a distribution over sets.
+
+An autoregressive model assigns probabilities to sequences. A set of $n$ distinct pairs can be written
+as $n!$ sequences, and its probability under a sequence model is the sum over all of them,
+\[
+p(c) = \sum_{\sigma \in S_n} p\bigl(s_{\sigma(1)}, \dots, s_{\sigma(n)}, \texttt{EOS}\bigr).
+\]
+For a climb of 11 holds, about the average over all boards, this sum has $11! \approx 4 \times 10^{7}$
+terms. We instead
+fix a \emph{canonical order} $\kappa$, a deterministic map from sets to sequences: by role (start,
+hand, finish, foot), then bottom to top, then left to right, with any remaining ties broken by hold
+index. Write $\kappa(c) = (s_1, \dots, s_n)$ and $s_{n+1} = \texttt{EOS}$. If the model gives
+probability only to canonically ordered sequences, each set has exactly one sequence of nonzero
+probability, and
+\begin{equation}
+\begin{split}
+p_\theta(c \mid g, a, \ell) &= p_\theta\bigl(\kappa(c) \mid g, a, \ell\bigr)\\
+&= \prod_{t=1}^{n+1} p_\theta(s_t \mid s_{<t}, g, a, \ell).
+\end{split}
+\label{eq:likelihood}
+\end{equation}
+The decoding rules (Section~\ref{sec:rules}) guarantee this condition by masking every token that would
+break canonical order. Equation~\eqref{eq:likelihood} is therefore an exact likelihood of the climb as
+a set, and it is comparable across models that share the rules.
+
+By the chain rule, any fixed order can express any distribution over sets. The order decides which
+conditionals a model of finite size has to learn. Ours begins with the start holds, where a climb
+begins, and lists the hand holds from the bottom of the wall to the top, the general direction of
+travel. Each hand hold is then predicted from the holds below it, and the feet come last, predicted
+from the complete set of hand holds. The canonical order is not a beta: two hand holds at the same
+height are listed left to right, whichever hand takes them.
+
+For completion, the climb is split into a given part $G$ and the rest, each written in canonical
+order,
+\begin{equation}
+x = \texttt{BOS}\;\kappa(G)\;\texttt{SEP}\;\kappa(c \setminus G)\;\texttt{EOS},
+\label{eq:completion}
+\end{equation}
+and the model scores only the tokens after \texttt{SEP}:
+\[
+p_\theta(c \setminus G \mid G, g, a, \ell) = \prod_{t > t_{\texttt{SEP}}} p_\theta(x_t \mid x_{<t}, g, a, \ell).
+\]
+Generation from nothing is the case $G = \emptyset$, which recovers Equation~\eqref{eq:likelihood}.
+Because $G$ may be any subset, one conditional covers generation from nothing, from given start holds,
+and from any holds a user chooses.
+
+The parameters $\theta$ are fitted by maximum likelihood, minimizing
+$-\log p_\theta(c \setminus G \mid G, g, a, \ell)$ over training rows, with $G$ drawn at random for
+each row (Section~\ref{sec:methods}). Each factor conditions on the true earlier tokens of the
+canonical sequence (teacher forcing). These are the holds that precede a token in canonical order,
+which are not necessarily the holds a climber has already used. Generators are compared by the same
+quantity on held-out climbs, the negative log-likelihood in nats per climb, for $G = \emptyset$
+(\emph{scratch}) and for $G$ equal to the start holds (\emph{starts}).
+
+A model of $p_\theta(c \mid g, a, \ell)$ can grade through Bayes' rule,
+$p(g \mid c, a, \ell) \propto p_\theta(c \mid g, a, \ell)\, p(g \mid a, \ell)$, and its hidden states
+can serve as features for a separate predictor or be fine-tuned for grading. We measure grading by
+the root-mean-square error, in V grades, of the predicted mean grade.
 
 %% ===========================================================================
 \section{Methods}
+\label{sec:methods}
 %% ===========================================================================
 
-\subsection{Climbs as token sequences}
+\subsection{Encoding}
 
-The vocabulary contains one token per (hold, role) pair plus four special tokens (\texttt{PAD},
-\texttt{BOS}, \texttt{SEP}, \texttt{EOS}), 1,908 tokens for Kilter. Within a climb, tokens are written
-in a canonical order: by role (start, hand, finish, foot), then bottom to top, then left to right.
-Because the order is a deterministic function of the set, the probability the model assigns to the
-sequence is the probability of the climb as a set of (hold, role) pairs.
-
-To support completion, each climb is split into a \emph{given} part and a \emph{rest}, and encoded as
-\[
-\texttt{BOS}\;\langle\text{given}\rangle\;\texttt{SEP}\;\langle\text{rest}\rangle\;\texttt{EOS},
-\]
-each part in canonical order, with positions restarting at \texttt{SEP} and a segment embedding marking
-the two blocks. The loss covers only the rest and \texttt{EOS}, so the model learns
-$p(\text{rest} \mid \text{given}, \text{grade}, \text{angle})$. The given set is redrawn every epoch:
+The vocabulary contains one token for each (hold, role) pair on every layout, plus four special
+tokens (\texttt{PAD}, \texttt{BOS}, \texttt{SEP}, \texttt{EOS}), as broken down in
+Table~\ref{tab:vocab}. Every hold has a token for each of the four roles. On MoonBoard layouts the
+foot tokens exist but are never legal (Section~\ref{sec:rules}). Each climb is encoded as in
+Equation~\eqref{eq:completion}, with positions restarting at \texttt{SEP} and a segment embedding
+marking the given part and the rest. The loss covers only the rest and \texttt{EOS}. The given set is redrawn every epoch:
 with probability 0.30 it is empty (generation from nothing), with 0.45 it is all start holds plus each
 foot with a random per-climb probability, and with 0.25 it is a random subset of all holds.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Family & Layouts & Holds & Tokens \\
+\midrule
+Kilter & 1 & 476 & 1,904 \\
+Tension & 3 & 1,683 & 6,732 \\
+MoonBoard & 4 & 735 & 2,940 \\
+Special tokens & & & 4 \\
+\midrule
+Total & 8 & 2,894 & 11,580 \\
+\bottomrule
+\end{tabular}
+\caption{Vocabulary of the multi-board model. Each hold has one token per role, so a family
+contributes four tokens per hold. Holds are every hold of each layout's geometry, including the few
+that no climb uses (Tension Board 2 has 690 per set). The single-board Kilter model uses only the
+Kilter and special tokens (1,908).}
+\label{tab:vocab}
+\end{table}
 
 \subsection{Model}
 
 The model (Figure~\ref{fig:model}) is a pre-LayerNorm causal transformer decoder \citep{xiong2020}.
 The embedding of a token is the sum of a learned per-hold vector, a two-layer MLP applied to fixed
-hold features (position, kickboard and screw-on flags, and sinusoidal features of position at six
-frequencies), and a role vector. The output layer reuses this embedding table as its weight matrix
+hold features (position in inches, sinusoidal features of position at six frequencies, and two flags
+that only Kilter holds use, for the kickboard and the screw-on set), and a role vector. The output layer reuses this embedding table as its weight matrix
 (weight tying, \citealt{press2017}): the logit of a token is the dot product of the final hidden state
 with that token's embedding, plus a bias, so holds with similar positions start with similar output
-weights and the output layer adds no parameters beyond the bias. Grade and
-angle pass through sinusoidal features and an MLP and are added at every position. During training,
+weights and the output layer adds no parameters beyond the bias. Grade and angle pass through sinusoidal features and, together with a one-hot of the layout in the
+multi-board model, through an MLP, and the result is added at every position. During training,
 the grade is replaced by a null value for half of the rows, so that one model supports both
 grade-conditioned and unconditional generation.
 
-\paragraph{Decoding rules.}
+\subsection{Decoding rules}
+\label{sec:rules}
+
 A small set of rules masks continuations that no training climb exhibits: breaking canonical order,
 repeating a hold, more than two starts or two finishes, a foot before a finish, \texttt{EOS} before at
-least one start and one finish, and more than 40 holds. All 303,547 training climbs satisfy these
-rules. In the chosen recipe, the same mask is applied inside the training loss (\emph{rule loss}), so
+least one start and one finish, and more than 40 holds. In the multi-board model, the rules also
+allow only the holds of the climb's own layout and no foot role on a MoonBoard. Every training climb
+on every layout satisfies these rules. In the chosen recipe, the same mask is applied inside the training loss (\emph{rule loss}), so
 that the softmax is normalized only over legal continuations. The resulting likelihoods remain proper
 distributions over legal climbs and are reported with the rules applied for every model.
 
-\paragraph{Chosen configuration.}
+\subsection{Training}
+
 The model selected on validation, \model{null\_rule\_16}, has width 192, six layers, six heads and
 2.86M parameters. It is trained for 16 epochs with AdamW \citep{loshchilov2019} (learning rate
 $10^{-3}$, $\beta = (0.9, 0.98)$, weight decay 0.01), batch size 256, 3\% warm-up and cosine decay,
-with the epoch of lowest validation loss retained.
+with the epoch of lowest validation loss retained. The multi-board models use the same recipe and
+architecture, trained on all eight layouts with the checkpoint chosen on Kilter validation loss
+(Section~\ref{sec:multiboard}).
 
 \begin{figure*}[t]
 \centering
@@ -327,23 +440,26 @@ training and in sampling. The board layout $\ell$ is a condition only in the mul
 \subsection{Body-sized convolution}
 
 The transformer receives each hold's coordinates but no explicit notion of which holds lie within
-reach of one another. We therefore add a convolution over an image of the partial climb. Kilter holds
-lie on a lattice of 4\,in cells, giving a $38 \times 35$ image with one channel per role. The kernel
-is $23 \times 23$ cells (2.34\,m), approximately the reach from toe to fingertip of a 1.75\,m climber.
+reach of one another. We therefore add a convolution over an image of the partial climb, drawn on a grid of 4\,in cells
+with one channel per role. Kilter and Tension holds lie exactly on this grid (Kilter's wall gives a
+$38 \times 35$ image), and MoonBoard holds are placed at the nearest cell, at most 2\,in away. The
+kernel is $23 \times 23$ cells (2.34\,m) on every board, approximately the reach from toe to fingertip
+of a 1.75\,m climber.
 At each step the convolution produces $C = 32$ feature values for a window centred on every hold. A
 linear layer maps the transformer's hidden state to one 32-dimensional weight vector per role, and the
 dot product of a hold's features with a role's weights is added to the logit of that hold in that role.
-The convolution is evaluated exactly at the 476 hold cells as a running sum of each placed hold's
-response, so it adds 92,448 parameters (3\%) and keeps the likelihood exact. We call this model
+The convolution is evaluated exactly at the cells of the layout's holds as a running sum of each
+placed hold's response, so it keeps the likelihood exact. It adds 92,448 parameters (3\% of the Kilter
+model), and the same weights serve every layout. We call this model
 \model{body23\_c32}.
 
-\subsection{One model for several boards}
+\subsection{Multi-board model}
 
 The multi-board model gives each board's holds their own tokens, adds the board layout as a condition
 next to grade and angle, and restricts the decoding rules to the holds and roles of the climb's own
 layout. The transformer, the output layer, the geometry MLP (over positions in inches) and the
 convolution are shared, so that a given offset between holds has the same meaning on every wall.
-MoonBoard holds are drawn at the nearest 4\,in cell (at most 2\,in away). The additional hold
+The additional hold
 embeddings increase the parameter count by 17\% (3.42M with the convolution). Checkpoints are selected
 on Kilter validation loss, and Kilter rows, tokens and rules are unchanged, so Kilter scores are
 directly comparable with the single-board models.
@@ -354,7 +470,7 @@ We read grades from the generator in three ways. (i) A \emph{frozen} read-out fi
 a small MLP on the mean and last hidden states of the climb, read with a null grade so that the label
 cannot leak in. For \model{body23\_c32} the convolution's detectors pooled over the climb's holds can be
 added. (ii) A \emph{Bayes} read-out uses the generator directly,
-$p(g \mid c, a) \propto p(c \mid g, a)\, p(g \mid a)$, scoring the climb under every grade with a
+$p(g \mid c, a, \ell) \propto p(c \mid g, a, \ell)\, p(g \mid a, \ell)$, scoring the climb under every grade with a
 validation-tuned temperature. (iii) A \emph{fine-tuned} read-out trains a head that outputs a
 distribution over grades while updating all weights, with the backbone at one tenth of the head's
 learning rate. Predictions are the mean of the distribution.
@@ -373,25 +489,17 @@ because it supports generation, completion and exact evaluation with a single ob
 
 \subsection{Evaluation protocol}
 
-\paragraph{Likelihood.}
 The main generation metric is negative log-likelihood in nats per held-out climb, with the decoding
-rules applied, in three modes: from nothing (\emph{scratch}), given all start holds (\emph{starts}),
-and given the start holds plus every other foot (\emph{starts+feet}). Model selection uses the mean of
-the three modes on validation. Differences are small in absolute terms: a reduction of $\Delta$ nats
+rules applied, in two modes: from nothing (\emph{scratch}) and given all start holds (\emph{starts}).
+We report the mean of the two modes, and model selection uses validation likelihood. The comparison of
+generators (Table~\ref{tab:generation}) is made on Kilter, the only board on which every baseline is
+trained. The ablations (Table~\ref{tab:ablations}) report all eight layouts. Differences are
+small in absolute terms: a reduction of $\Delta$ nats
 per climb means that held-out climbs are on average $e^{\Delta}$ times as likely (geometric mean), so
-0.2 nats corresponds to a factor of about 1.2.
+0.2 nats corresponds to a factor of about 1.2. Every result is the mean over seeds 42, 43 and 44
+unless stated otherwise, and all choices are made on validation.
 
-\paragraph{Samples.}
-We also sample 50 climbs per cell of four grades (V2, V5, V8, V11) and three angles, and measure
-structural properties against real held-out climbs: whether starts lie below finishes, whether a
-foot-only hold is present, novelty with respect to the training set, and how the number of holds
-changes with grade. None of these establishes that a climb is climbable.
-
-\paragraph{Seeds and test usage.}
-Every result is the mean over seeds 42, 43 and 44 unless stated otherwise. All choices are made on
-validation.
-
-\subsection{Generators compared on the same split}
+\subsection{Comparison of generators}
 
 Table~\ref{tab:generation} compares generators trained on identical rows. The \emph{LSTM} replaces the
 transformer's attention blocks with a stacked LSTM \citep{hochreiter1997} but keeps the same tokens,
@@ -401,68 +509,64 @@ context features plus a bag of the context's tokens, factored as $p(\text{role})
 \mid \text{role})$. \emph{GenClimb} \citep{genclimb} is a published Kilter generator, a 26.8M-parameter
 encoder--decoder transformer, which we reimplemented from its training script and retrained on our
 split with its published configuration. It cannot condition on given holds, so only the scratch mode is
-scored. The \emph{original baseline} is the first model built in this project: a 154k-parameter
-transformer over holds sorted by identifier, without geometry or conditional completion.
+scored.
 
 \begin{table*}[t]
 \centering
 \small
-\begin{tabular}{lrrrrrr}
+\begin{tabular}{lrrrrr}
 \toprule
-& & \multicolumn{4}{c}{Test (nats per climb)} & Validation \\
-\cmidrule(lr){3-6}
-Model & Params & Scratch & Starts & Starts+feet & Mean & Mean \\
+& & \multicolumn{3}{c}{Test (nats per climb)} & Validation \\
+\cmidrule(lr){3-5}
+Model & Params & Scratch & Starts & Mean & Mean \\
 \midrule
-Original baseline (no rules)$^\dagger$ & 0.15M & 50.45 & -- & -- & -- & -- \\
-GenClimb, retrained \citep{genclimb} & 26.8M & 55.66 & -- & -- & -- & -- \\
-XGBoost next-token model & -- & 48.01 & 40.73 & 32.39 & 40.38 & 40.47 \\
-LSTM (same recipe) & 4.05M & 44.96 & 37.71 & 29.50 & 37.39 & 37.53 \\
-Transformer (\model{null\_rule\_16}) & 2.86M & 44.58 & 37.43 & 29.01 & 37.01 & 37.14 \\
+GenClimb, retrained \citep{genclimb} & 26.8M & 55.66 & -- & -- & -- \\
+XGBoost next-token model & -- & 48.01 & 40.73 & 44.37 & 44.46 \\
+LSTM (same recipe) & 4.05M & 44.96 & 37.71 & 41.34 & 41.46 \\
+Transformer (\model{null\_rule\_16}) & 2.86M & 44.58 & 37.43 & 41.00 & 41.15 \\
 \midrule
-\quad + body-sized convolution (\model{body23\_c32}) & 2.95M & 44.32 & 37.24 & 28.78 & 36.78 & 36.90 \\
-\quad + all boards & 3.33M & 44.36 & 37.22 & 28.84 & 36.81 & 36.95 \\
-\quad + convolution + all boards & 3.42M & \textbf{44.13} & \textbf{37.06} & \textbf{28.63} & \textbf{36.61} & \textbf{36.74} \\
+\quad + body-sized convolution (\model{body23\_c32}) & 2.95M & 44.32 & 37.24 & 40.78 & 40.91 \\
+\quad + all boards & 3.33M & 44.36 & 37.22 & 40.79 & 40.93 \\
+\quad + convolution + all boards & 3.42M & \textbf{44.13} & \textbf{37.06} & \textbf{40.59} & \textbf{40.74} \\
 \bottomrule
 \end{tabular}
 \caption{Negative log-likelihood of held-out Kilter climbs (lower is better), with the decoding rules
-applied, mean over three seeds. Seed standard deviations are 0.02--0.07 for every model except
-GenClimb (0.26). $^\dagger$The original baseline cannot score the conditional modes and was trained
-without the rule mask.}
+applied, mean over three seeds. Seed standard deviations are 0.01--0.07 for every model except
+GenClimb (0.26). GenClimb cannot score the conditional modes.}
 \label{tab:generation}
 \end{table*}
 
-The transformer is best in every mode. Its lead over the LSTM is small (0.38 nats on test) but
-consistent: every transformer seed is better than every LSTM seed, and the gap is largest when
-completing a climb around given holds (0.49 nats), where attention can refer directly to any given
-hold while the LSTM must carry them in its state. The trees trail by 3.4 nats, which suggests that
+The transformer is best in both modes. Its lead over the LSTM is small (0.33 nats on test: 0.39 from
+nothing and 0.28 given the starts) but consistent: every transformer seed is better than every LSTM
+seed. The trees trail by 3.4 nats, which suggests that
 hand-crafted features of the context miss much of how holds relate. GenClimb is 11.1 nats behind the
 transformer from scratch. Its validation loss stops improving by epoch 3 or 4 with training loss level
 with it, so it has converged. Likely causes of the gap are its constant learning rate, its
 two-token encoding of each hold and role, and the absence of hold geometry. Most of the transformer's
-advantage over the original baseline therefore comes from the formulation and training recipe shared
-with the LSTM, and the attention architecture contributes the final 0.4 nats with fewer parameters.
+advantage over GenClimb is therefore shared with the LSTM, which uses the same formulation and
+training recipe, and the attention architecture contributes the final 0.3 nats with fewer parameters.
 
-\paragraph{Ablations of the recipe.}
-Starting from the large model with a 50\% null grade (validation 37.60), we varied one factor at a time
-(validation mean, nats per climb): weighting rows by the logarithm of their ascent count was worse
-(38.14), while training for 16 instead of 8 epochs (37.37) and applying the rule mask in the loss (37.36) each
-helped, and together gave the chosen model (37.14). A wider model (width 256, eight layers, 6.6M
-parameters) was not better once training was long enough (37.30). Adding the hand-labelled hold types
-and grip directions as input features had no measurable effect (37.13). Conditioning on the true
-grade is worth only about 0.5 nats per climb relative to a null grade, and a single model trained with
+The training recipe was chosen on validation by varying one factor at a time, starting from the large
+model with a 50\% null grade (41.58 nats per climb, validation mean). Weighting rows by the logarithm
+of their ascent count increased the loss to 42.15. Training for 16 instead of 8 epochs (41.37) and
+applying the rule mask in the loss (41.33) each reduced it, and together they gave the chosen model
+(41.15). A wider model (width 256, eight layers, 6.6M
+parameters) was not better once training was long enough (41.31). Adding the hand-labelled hold types
+and grip directions as input features had no measurable effect (41.13). Conditioning on the true
+grade is worth only about 0.55 nats per climb relative to a null grade, and a single model trained with
 50\% null grades nearly matches both specialists.
 
 \subsection{Convolution and multi-board training}
 \label{sec:multiboard}
 
 The lower half of Table~\ref{tab:generation} shows a $2\times2$ design. The body-sized convolution
-improves test likelihood by 0.22 nats and validation by 0.25, in every mode and on every seed (test
-36.75--36.81 against 36.97--37.04). A half-body kernel ($11\times11$ cells) obtained most of this gain
-in the seed-42 sweep (36.96 against 36.90), so we do not claim that the body-sized extent itself
+improves test likelihood by 0.22 nats and validation by 0.24, in both modes and on every seed (test
+40.74--40.81 against 40.97--41.03). A half-body kernel ($11\times11$ cells) obtained most of this gain
+in the seed-42 sweep (40.96 against 40.91), so we do not claim that the body-sized extent itself
 matters. Training on all boards improves the Kilter model by a similar amount, with or without the
-convolution (paired over seeds, $p = 0.03$ in both cases), and the two gains nearly add: the best
-model is 0.39 nats below the Kilter-only transformer, so held-out climbs are about 1.5 times as likely
-under it. The convolution also helps on every other layout (0.15--0.20 nats on Tension, 0.02--0.08 on
+convolution (paired over seeds, $p = 0.02$--$0.04$ in both cases), and the two gains nearly add: the best
+model is 0.41 nats below the Kilter-only transformer, so held-out climbs are about 1.5 times as likely
+under it. The convolution also helps on every other layout (0.15--0.19 nats on Tension, 0.03--0.08 on
 MoonBoard, where holds are only approximated on the grid). Whether sharing helps the other boards is
 tested in Section~\ref{sec:ablations}, which trains every layout alone.
 
@@ -470,8 +574,8 @@ Figure~\ref{fig:curves} shows validation loss by epoch. For the Kilter-only mode
 falls below validation loss at about epoch 10 and continues to fall, while validation loss flattens
 and reaches its minimum at epochs 12--15. The multi-board models start lower and improve until epoch
 15. An early multi-board run used early stopping. It stopped at epoch 10, two epochs after a temporary
-minimum, and appeared 0.07 nats \emph{worse} than Kilter alone.
-Trained to the end of the schedule, the same seed was 0.21 better. We therefore train every
+minimum, and appeared slightly \emph{worse} than Kilter alone (0.02 nats).
+Trained to the end of the schedule, the same seed was 0.23 better. We therefore train every
 multi-board run for the full schedule.
 
 \begin{figure}[t]
@@ -504,20 +608,19 @@ end at epoch 14, the last epoch completed by all three seeds under early stoppin
 \label{fig:curves}
 \end{figure}
 
-\paragraph{What did not help.}
-Several attempts to extract more from the larger dataset failed. (i) \emph{Longer training}: a 24-epoch
-schedule for the multi-board models was worse on every seed, by 0.06--0.09 nats on Kilter, and
-32-epoch runs of the Kilter-only convolution model were also worse. (ii) \emph{Model size}: we
+Three further changes did not improve the multi-board model. First, a 24-epoch
+schedule for the multi-board models was worse on every seed, by 0.09--0.10 nats on Kilter, and
+32-epoch runs of the Kilter-only convolution model were also worse. Second, we
 trained the multi-board convolution model at nine sizes from 1.3M to 7.3M parameters (one seed each).
-The chosen size (3.4M) was best. Smaller models underfit (up to 0.25 nats worse) and larger models
-learned faster early but overfit, ending 0.03--0.10 nats worse. Sizes between 2.5M and 4.3M are
+The chosen size (3.4M) was best. Smaller models underfit (up to 0.24 nats worse) and larger models
+learned faster early but overfit, ending 0.04--0.11 nats worse. Sizes between 2.5M and 4.3M are
 within seed noise of each other. The regularization was not retuned for the larger sizes.
-(iii) \emph{Cross-board regularizers}: an adversary predicting the board from hidden states, an
+Third, among cross-board regularizers, an adversary predicting the board from hidden states, an
 alignment loss between boards, an auxiliary grade head, and dropout of the board condition each changed
-Kilter test likelihood by less than 0.01 nats, and dropping hold identities to force reliance on
-geometry made it worse by 0.04--0.06 (all single-seed runs).
+Kilter test likelihood by 0.01 nats or less, and dropping hold identities to force reliance on
+geometry made it worse by 0.04--0.05 (all single-seed runs).
 
-\subsection{Ablations of the full model}
+\subsection{Ablations}
 \label{sec:ablations}
 
 Table~\ref{tab:ablations} removes one component at a time from the full model (convolution, all
@@ -538,37 +641,36 @@ layout's climbs only, with the checkpoint chosen on that layout's own validation
 \cmidrule(lr){3-5} \cmidrule(lr){6-9}
 & Kilter & 1 & 2 Mirror & 2 Spray & 2016 & 2024 & Masters 2017 & Masters 2019 \\
 \midrule
-Full model (nats per climb) & 36.61 & 28.96 & 32.46 & 32.52 & 17.93 & 21.83 & 19.75 & 20.04 \\
+Full model (nats per climb) & 40.59 & 32.04 & 35.63 & 35.77 & 18.61 & 22.87 & 20.72 & 20.96 \\
 \midrule
-No null grades in training & $-$0.01 & $-$0.03 & +0.01 & +0.08 & $-$0.02 & $-$0.01 & 0.00 & $-$0.03 \\
-No rule mask in the loss & +0.05 & $-$0.02 & +0.13 & +0.18 & 0.00 & +0.02 & +0.02 & +0.01 \\
-No hold geometry & +0.07 & +0.11 & +0.15 & +0.19 & +0.02 & +0.10 & +0.05 & +0.05 \\
-No convolution & +0.20 & +0.18 & +0.20 & +0.20 & +0.03 & +0.07 & +0.05 & +0.07 \\
-Each board alone$^\dagger$ & +0.16 & +0.70 & +1.04 & +1.52 & +0.52 & +1.52 & +0.64 & +0.88 \\
-No given holds in training & +2.75 & +2.27 & +2.82 & +2.98 & +1.39 & +1.23 & +1.25 & +1.31 \\
+No null grades in training & 0.00 & $-$0.03 & 0.00 & +0.08 & $-$0.02 & $-$0.01 & 0.00 & $-$0.03 \\
+No rule mask in the loss & +0.07 & 0.00 & +0.15 & +0.20 & 0.00 & +0.02 & +0.02 & +0.01 \\
+No hold geometry & +0.07 & +0.12 & +0.16 & +0.18 & +0.02 & +0.10 & +0.05 & +0.05 \\
+No convolution & +0.20 & +0.17 & +0.19 & +0.19 & +0.04 & +0.08 & +0.06 & +0.08 \\
+Each board alone$^\dagger$ & +0.17 & +0.67 & +1.03 & +1.48 & +0.52 & +1.54 & +0.65 & +0.89 \\
+No given holds in training & +1.48 & +1.32 & +1.58 & +1.79 & +1.08 & +0.99 & +0.98 & +1.04 \\
 \bottomrule
 \end{tabular}
 \caption{Ablations of the full model: test negative log-likelihood of each layout's held-out climbs,
 with the decoding rules, mean over three seeds. The first row is the full model, and the others are the
-change from it (positive is worse). Seed standard deviations are 0.01--0.09 nats, and 0.08--0.24 for
+change from it (positive is worse). Seed standard deviations are at most 0.11 nats, and 0.08--0.33 for
 training without given holds. $^\dagger$Not all of these models converged (see text).}
 \label{tab:ablations}
 \end{table*}
 
-\emph{Given holds} matter most. A model trained only from an empty board loses 2--3 nats on Kilter
-and Tension and 1.2--1.4 on MoonBoard, mostly on the prompted modes (Kilter starts+feet 33.92 against
-28.63). It is also slightly worse from scratch (44.50 against 44.13), so training on completion costs
-nothing for generation from nothing. \emph{Training on every board} comes next. Every layout is worse
+Training with given holds has the largest effect. A model trained only from an empty board loses 1.3--1.8 nats on Kilter
+and Tension and 1.0--1.1 on MoonBoard, mostly when the start holds are given (Kilter starts 39.63 against
+37.06). It is also slightly worse from scratch (44.50 against 44.13), so training on completion costs
+nothing for generation from nothing. Joint training has the next largest effect: every layout is worse
 when trained alone, the smaller layouts most: 1.0--1.5 nats on Tension 2 and MoonBoard 2024. On Kilter
-the single-board model (36.77) matches the Kilter-only model of Table~\ref{tab:generation} (36.78).
-\emph{The convolution} and \emph{hold geometry} each help on every layout: the convolution by about 0.2
-nats on Kilter and Tension, geometry by 0.07--0.19, and both less on MoonBoard. \emph{The rule mask in
-the loss} helps on Tension 2 (0.13--0.18) and slightly on Kilter (0.05). Elsewhere the differences are
-within seed noise. Training with \emph{null grades} has no measurable cost: every change is within
+the single-board model (40.77) matches the Kilter-only model of Table~\ref{tab:generation} (40.78).
+The convolution and the hold geometry each reduce the loss on every layout: the convolution by about 0.2
+nats on Kilter and Tension, geometry by 0.07--0.18, and both less on MoonBoard. The rule mask in
+the loss helps on Tension 2 (0.15--0.20) and slightly on Kilter (0.07). Elsewhere the differences are
+within seed noise. Training with null grades has no measurable cost: every change is within
 noise. Because this metric always gives the real grade, it does not measure what null grades are for,
 which is generation without a grade.
 
-\paragraph{Convergence.}
 Not every ablation run converged. The single-board models train for 16 epochs of their own rows:
 between 103 steps per epoch (MoonBoard 2024) and 1,186 (Kilter), against 2,575 for the full model,
 which trains on every board's rows. For 10 of the 24 single-board models the best validation score was
@@ -579,37 +681,20 @@ Table~\ref{tab:ablations} are probably overestimates, by an amount we did not me
 ablations reached their best epoch before the end of the schedule (epochs 8--15), apart from one
 seed without the rule mask (epoch 16).
 
-\subsection{Samples}
-
-With the decoding rules, every sample is structurally valid by construction, and at least 99.9\% are
-absent from the training set. On the checks the rules do not enforce, the transformer's samples from
-nothing are close to real held-out climbs: 99.1\% have all starts below all finishes (real: 99.2\%) and
-94.5\% contain a foot-only hold (real: 96.7\%). The main difference between generators is in their
-response to the requested grade. Real climbs lose on average 2.2 holds from V2 to V11, while the transformer's
-and the LSTM's samples lose 2.7, XGBoost's 1.5, and GenClimb's 0.6, so GenClimb barely responds to the
-grade. When completing a real climb's start holds plus every other foot, 97.6\% of the transformer's
-completions pass the full structural check, compared with 10--16\% for the original baseline, which was
-never trained for conditional completion and can only be constrained at decoding time. The likelihood gains from the convolution and multi-board
-training (about 0.016 nats per token) do not produce visible changes in these statistics. The LSTM,
-0.38 nats behind, also produces samples with the same statistics. We regard these checks only as
-sanity tests.
-
-\subsection{What the hold representations encode}
+\subsection{Probing the hold representations}
 \label{sec:probes}
 
-\paragraph{Hold labels as inputs.}
 If the hand labels carried information the model lacks, giving them to it should help. We appended each
 Kilter hold's type and grip directions (a one-hot and a multi-hot, 23 columns, plus a flag for labelled
 holds) to its fixed features and trained the final architecture, the transformer with the body-sized
 convolution, on Kilter alone. The comparison is the same model without the labels: the Kilter models
 of the single-board ablation in Table~\ref{tab:ablations}, with the same code, rows, schedule and
-seeds. With the labels, Kilter test likelihood is 36.75 nats per climb against 36.77 without (a
-difference of $-0.01 \pm 0.03$ over seeds, whose sign changes from seed to seed, and $-0.004$ on
-validation), and no prompt mode moves by more than 0.02. This repeats the earlier result for the
-transformer alone (37.13 against 37.14 on validation). Labelling the holds does not improve the model,
+seeds. With the labels, Kilter test likelihood is 40.76 nats per climb against 40.77 without (a
+difference of $-0.01 \pm 0.04$ over seeds, whose sign changes from seed to seed, and less than 0.001 on
+validation), and neither mode moves by more than 0.01. This repeats the earlier result for the
+transformer alone (41.13 against 41.15 on validation). Labelling the holds does not improve the model,
 which suggests that it may already encode what the labels describe.
 
-\paragraph{Probes.}
 We tested this with linear probes. For each model we extract one vector per hold: the learned hold
 embedding plus geometry (\emph{hold vector}), and the final hidden state at positions where the hold
 appears in 60,000 training climbs, with the per-position mean removed (\emph{in-context state}). Each
@@ -661,7 +746,7 @@ The LSTM's embeddings encode grip direction best (19\textdegree), a result we ca
 Multi-board training improves the in-context type read-out on every seed (0.74 against 0.70 for all
 five types) but leaves the static representations unchanged within seed variation.
 
-\subsection{Grading Kilter climbs}
+\subsection{Grading on Kilter}
 
 All graders use the same split and are scored on the 16,897 test rows and on the subset of rows whose
 climb has more than 25 ascents at that angle (1,247 rows), where the consensus grade is more reliable.
@@ -714,14 +799,13 @@ and partly within noise. Multi-board pretraining improves every frozen read-out 
 ($p \le 0.02$) but not the fine-tuned one ($p = 0.34$). Errors are largest at both ends of the grade
 scale, where labels are rarer and noisier.
 
-\paragraph{Comparison with prior Kilter results.}
-\citet{heijari2026} report 54\% exact and 84\% within-one accuracy. Retrained on our split and read as
+These results are not directly comparable with those of \citet{heijari2026}, who report 54\% exact and 84\% within-one accuracy. Retrained on our split and read as
 its most likely grade, the same CNN obtains 36\% and 76\%. The thesis keeps only climbs with more than
 three ascents and splits climb--angle rows at random, so the same climb can appear in training and test
 at different angles. Our split holds out whole climbs and keeps single-ascent climbs. This illustrates
 how strongly reported accuracy depends on the evaluation protocol.
 
-\subsection{Grading MoonBoard 2016}
+\subsection{Grading on MoonBoard 2016}
 
 To relate our results to the MoonBoard literature, we fine-tune the multi-board model to grade
 MoonBoard 2016 problems at 40\textdegree\ into the ten classes V4--V13 used by PointGrade, and report
@@ -730,7 +814,7 @@ the multi-board split (65,269 training, 3,742 validation and 3,522 test problems
 We compare the pretrained model with the same architecture trained from scratch, and with a
 bag-of-holds MLP. We also tested a variant that generates the grade as a token after the climb, so
 that a single model both generates and grades without a separate head. Trained on all boards, it
-leaves Kilter generation unchanged (36.57 against 36.61 nats) and grades Kilter climbs with an RMSE
+leaves Kilter generation unchanged (40.56 against 40.59 nats) and grades Kilter climbs with an RMSE
 of 1.253, close to the fine-tuned models.
 
 \begin{table}[t]
@@ -771,8 +855,7 @@ are not comparable with PointGrade's: we use about three times as many problems 
 and our bag-of-holds baseline already outperforms every baseline in their table, which suggests that
 our test set is easier.
 
-\paragraph{PointGrade's split.}
-PointGrade's split sizes match the public partition of \citet{duh2021} exactly (20,157 training,
+For a direct comparison, we also evaluate on PointGrade's split. Its sizes match the public partition of \citet{duh2021} exactly (20,157 training,
 2,442 validation and 2,497 test problems, 25,096 in all, with the setter's grade), so we evaluate on that
 partition directly. We compare three starting points for the same architecture and fine-tuning. The first is pretraining
 on every board except MoonBoard 2016, so that the MoonBoard 2016 hold embeddings are untrained and only
@@ -841,19 +924,21 @@ the lowest validation MSE. The dotted line marks the lowest validation MSE reach
 \section{Limitations}
 %% ===========================================================================
 
-\emph{Likelihood and quality.} No climber has rated the generated climbs in a controlled
-comparison, and the structural checks do not change for gains of the size reported here. The
-improvements in Table~\ref{tab:generation} show that the model predicts real climbs better. Whether
-it also sets better climbs is untested. \emph{Test overlap.} About 4\% of Kilter test rows share their hand holds with
-a training climb, which may flatter every model's test score slightly.
-\emph{Labels.} Grades are consensus labels, often from a single ascent, and the highest grades have
-very few climbs. \emph{Single seeds} were used for the model-size sweep and the cross-board
-regularizers, so small effects there cannot be excluded. \emph{Unconverged ablations.} The
-single-board models in Table~\ref{tab:ablations} took far fewer training steps than the full model,
-and many were still improving at the end of their schedule, so the benefit of training on every board
-is probably overstated. A comparison at an equal number of steps was not run. \emph{Approximate geometry.} MoonBoard holds
-are placed on the Kilter grid only approximately, and the model sees only hold positions, without their
-three-dimensional shape.
+No climber has rated the generated climbs in a controlled comparison. The improvements in Table~\ref{tab:generation} show
+that the model predicts real climbs better, but whether it also sets better climbs is untested.
+
+The evaluation data have several weaknesses. About 4\% of Kilter test rows share their hand holds with
+a training climb, which may slightly favour every model's test score. Grades are consensus labels,
+often from a single ascent, and the highest grades have very few climbs. MoonBoard holds are placed on
+the convolution's grid only approximately, and the model sees hold positions without their
+three-dimensional shape. Generation is compared against baselines only on Kilter, and grading is
+evaluated on Kilter and MoonBoard 2016 but not on the Tension boards.
+
+Some comparisons rest on limited runs. The model-size sweep and the cross-board regularizers used a
+single seed, so small effects there cannot be excluded. The single-board models in
+Table~\ref{tab:ablations} took far fewer training steps than the full model, and many were still
+improving at the end of their schedule, so the benefit of training on every board is probably
+overstated. We did not run a comparison at an equal number of steps.
 
 %% ===========================================================================
 \section{Conclusion}

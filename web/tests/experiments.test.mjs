@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
-import { GENERATION_SERIES, GRADING_METHODS, PROBE_FIGURES, PROBE_MODELS, attentionData, REPOSITORY, TAG_FIGURES, chartData, gradingConfusion, parseCsv, probeData, renderMarkdown, repositoryLink, tagData, trainingCurves } from '../experiments-page.mjs';
+import { GRADING_METHODS, PROBE_FIGURES, PROBE_MODELS, attentionData, REPOSITORY, TAG_FIGURES, chartData, gradingConfusion, parseCsv, probeData, renderMarkdown, repositoryLink, tagData, trainingCurves } from '../experiments-page.mjs';
 import { percent } from '../src/attention.mjs';
 import { niceTicks } from '../src/experiments.mjs';
 import { SCALE_MAX, agreement, cellMix, count } from '../src/grading-figure.mjs';
@@ -16,10 +16,10 @@ test('relative README links point at the repository on GitHub', () => {
 });
 
 test('markdown gets heading anchors, wrapped tables, and chart placeholders', () => {
-  const { html, headings } = renderMarkdown('## Null grade\n\n### Null grade\n\n| a | b |\n| --- | ---: |\n| x | 1 |\n\n<!-- chart: holds-by-grade -->\n');
+  const { html, headings } = renderMarkdown('## Null grade\n\n### Null grade\n\n| a | b |\n| --- | ---: |\n| x | 1 |\n\n<!-- chart: grading-error -->\n');
   assert.deepEqual(headings.map(h => h.id), ['null-grade', 'null-grade-2']);
   assert.match(html, /<div class="table-scroll"><table>/);
-  assert.match(html, /<figure class="chart" data-chart="holds-by-grade"><\/figure>/);
+  assert.match(html, /<figure class="chart" data-chart="grading-error"><\/figure>/);
 });
 
 test('every chart the experiments README places exists, with finite values for every grade', async () => {
@@ -36,16 +36,6 @@ test('every chart the experiments README places exists, with finite values for e
       assert.equal(series.values.length, chart.x.length);
       assert.ok(series.values.every(Number.isFinite), `${name}: ${series.name}`);
     }
-  }
-});
-
-test('the generation charts compare real climbs with all three generators at every sampled grade', async () => {
-  const charts = await chartData();
-  for (const name of ['generation-holds-by-grade', 'generation-feet-by-grade']) {
-    const chart = charts[name];
-    assert.deepEqual(chart.series.map(s => s.name), GENERATION_SERIES.map(([, label]) => label));
-    assert.deepEqual(chart.x, [2, 5, 8, 11]);
-    for (const series of chart.series) assert.ok(series.values.every(v => v >= 0 && v <= 40), `${name}: ${series.name}`);
   }
 });
 

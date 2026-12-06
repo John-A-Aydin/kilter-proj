@@ -176,29 +176,13 @@ export async function trainingCurves(root = repo) {
   return { kind: 'curves', methods, missing: meta.missing.map(m => m.label) };
 }
 
-// The generators compared in experiments/generation_baselines.py, after the real climbs.
-export const GENERATION_SERIES = [
-  ['real', 'Real held-out climbs'], ['transformer', 'Transformer (null_rule_16)'], ['lstm', 'LSTM'], ['xgboost', 'XGBoost'],
-];
-
 export async function chartData(root = repo) {
   const read = file => readFile(path.join(root, 'results', file), 'utf8').then(parseCsv);
-  const samples = (await read('compare_models/samples_by_grade.csv'))
-    .filter(r => r.model === 'climb_v2_d192' && r.split === 'test');
-  const holdsSeries = [
-    ['real', 'Real held-out climbs'], ['v2_scratch_unconstrained', 'Large model, no rules'],
-    ['v2_scratch', 'Large model, with rules'], ['baseline_scratch', 'Baseline'],
-  ];
   const grading = (await read('grade_climbs/by_grade.csv')).filter(r => Number(r.grade) <= 12);
   const gradingSeries = [
     ['finetuned', 'null_rule_16, fine-tuned'], ['bert', 'BERT-style encoder'],
     ['model_mlp', 'null_rule_16, MLP head'], ['bag_mlp', 'Bag of holds, MLP head'],
   ];
-  // Generated from nothing with the decoding rules, against the real climbs of the same cells (the
-  // prompts are the same for every model, so the transformer's real rows stand for all of them).
-  const generation = (await read('generation_baselines/samples_by_grade.csv'))
-    .filter(r => r.split === 'test' && (r.method === 'scratch' || (r.method === 'real' && r.model === 'transformer')))
-    .map(r => ({ ...r, method: r.method === 'real' ? 'real' : r.model }));
   // Validation curves of experiments/conv_transformer.py on seed 42, the seed every configuration ran on.
   // Epoch 1 is left out: at about 43 nats it would flatten the differences that matter.
   const epochs = (await read('conv_transformer/epochs.csv')).filter(r => r.seed === '42' && Number(r.epoch) >= 2);
@@ -233,24 +217,6 @@ export async function chartData(root = repo) {
         if (!row) throw new Error(`conv_transformer epochs.csv: no epoch ${epoch} for ${config} on seed 42`);
         return Number(row.validation_selection_nll_rules);
       }) })),
-    },
-    'generation-holds-by-grade': {
-      title: 'Holds per climb by grade, by generator',
-      subtitle: 'Mean holds in climbs generated from nothing with the decoding rules, and in the real test climbs of the same cells; mean of three seeds',
-      xLabel: grade => `V${grade}`, digits: 1, zero: false,
-      ...byGrade(generation, GENERATION_SERIES, 'holds'),
-    },
-    'generation-feet-by-grade': {
-      title: 'Foot holds per climb by grade, by generator',
-      subtitle: 'Mean foot-only holds in the same climbs; test split, mean of three seeds',
-      xLabel: grade => `V${grade}`, digits: 1, zero: true,
-      ...byGrade(generation, GENERATION_SERIES, 'feet'),
-    },
-    'holds-by-grade': {
-      title: 'Holds per climb by grade',
-      subtitle: 'Mean holds in sampled and real climbs, test split, mean of three seeds',
-      xLabel: grade => `V${grade}`, digits: 1, zero: false,
-      ...byGrade(samples, holdsSeries, 'holds'),
     },
     // Hold-label probe figures, drawn by src/probes.mjs from probeData() below.
     ...Object.fromEntries(PROBE_FIGURES.map(view => [`probe-${view}`, { kind: 'probe', view }])),

@@ -88,7 +88,7 @@ def main():
             record = {"seed": seed, "run": str(run_dir.relative_to(ROOT)), "best_epoch": training["best_epoch"],
                       "parameters": training["parameters"], "with_flag": {}, "without_flag": {}, "difference": {}}
             for split in ("validation", "test"):
-                record["with_flag"][split] = score(evaluate_run(TRAINER, run_dir, split, data, device, likelihood_only=True)["likelihood"])
+                record["with_flag"][split] = score(evaluate_run(TRAINER, run_dir, split, data, device)["likelihood"])
                 record["without_flag"][split] = score(base[split]["likelihood"])
                 record["difference"][split] = {k: record["with_flag"][split][k] - record["without_flag"][split][k]
                                                for k in record["with_flag"][split]}

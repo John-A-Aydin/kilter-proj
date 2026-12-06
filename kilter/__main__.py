@@ -46,11 +46,11 @@ def main():
     sub.add_argument("--top-k", type=int, default=0)
     sub.add_argument("--seed", type=int, default=42)
     sub.add_argument("--unconstrained", action="store_true", help="Disable structural decoding rules")
-    sub = commands.add_parser("quality", help="Sample-quality report, optionally against the baseline")
-    sub.add_argument("checkpoint", type=Path)
-    sub.add_argument("--baseline", type=Path, help="kilter.baseline checkpoint to compare")
+    sub = commands.add_parser("baseline-likelihood",
+                              help="The original baseline's nats per climb on a v2 run's held-out rows")
+    sub.add_argument("checkpoint", type=Path, help="v2 checkpoint whose rows and split are scored")
+    sub.add_argument("--baseline", type=Path, required=True, help="kilter.baseline checkpoint")
     sub.add_argument("--split", choices=("validation", "test"), default="validation")
-    sub.add_argument("--samples", type=int, default=20, help="Samples per grade/angle cell and mode")
     sub.add_argument("--output", type=Path)
     sub = commands.add_parser("split", help="Build a family-separated split manifest (kilter/splits.py)")
     sub.add_argument("--config", default=str(DEFAULT_CONFIG), help="Config whose data filters define the climbs")
@@ -89,9 +89,9 @@ def main():
         print(json.dumps([generate(model, board, args.grade, args.angle, given, args.temperature, args.top_k,
                                    generator, not args.unconstrained, config.data.max_holds)
                           for _ in range(args.count)], indent=2))
-    elif args.command == "quality":
-        from .quality import quality_report
-        quality_report(args.checkpoint, args.baseline, args.split, args.samples, args.output)
+    elif args.command == "baseline-likelihood":
+        from .baseline_likelihood import baseline_report
+        baseline_report(args.checkpoint, args.baseline, args.split, args.output)
     elif args.command == "split":
         from .splits import build_split_manifest
         config = load_config(args.config, args.set)

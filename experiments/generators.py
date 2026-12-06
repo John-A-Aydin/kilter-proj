@@ -12,12 +12,7 @@ the numbers is a difference between models:
 - **Scoring**: each baseline is a callable ``model(tokens, conditions, output_mask) -> logits`` over
   the transformer's vocabulary, so kilter's own code scores it unchanged. Likelihood is
   ``kilter.experiment.evaluate_grades``: nats per climb in the three given-hold modes, with the
-  decoding rules (``nll_rules``) and without, with real and null grades. Samples come from
-  ``kilter.sampling.generate``, whose decoding rules are ``allowed_tokens``, at the grade and angle
-  cells and prompts of ``kilter.quality``, and are checked by ``kilter.quality.summarize``.
-  ``sample_report`` repeats ``quality_report``'s sampling loop step for step, so run on a
-  ``null_rule_16`` checkpoint it reproduces that run's quality_validation.json exactly
-  (experiments/generation_baselines.py checks this).
+  decoding rules (``nll_rules``) and without, with real and null grades.
 
 Protocol, as for the grading baselines (experiments/graders.py): every configuration in a script's
 ``SWEEP`` is trained on seed 42 and scored on validation. The one with the lowest validation
@@ -29,44 +24,34 @@ experiments/generation_baselines.py scores ``null_rule_16`` the same way and com
 The historical split's test set was already open while the transformer was developed (see
 experiments/README.md), so these test numbers are development evidence, as elsewhere on it.
 """
-from collections import defaultdict
 import csv
-import hashlib
 import json
 from pathlib import Path
 import sys
 import time
 
-import numpy as np
 import torch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from kilter.config import Config, write_json  # noqa: E402
-from kilter.data import Board, given_mask, load_arrays, prepare  # noqa: E402
+from kilter.data import Board, load_arrays, prepare  # noqa: E402
 from kilter.experiment import SPLIT_IDS, evaluate_grades  # noqa: E402
 from kilter.identity import canonical, checkpoint_sha256, digest, file_sha256  # noqa: E402
-from kilter.quality import (ANGLES, GRADES, PROMPT_MODE, PROMPT_SEED, TEMPERATURE, TOP_K,  # noqa: E402
-                            reference_sets, summarize)
-from kilter.sampling import LegalTokens, generate  # noqa: E402
+from kilter.sampling import LegalTokens  # noqa: E402
 
 REFERENCE = "null_rule_16"
 REFERENCE_RUNS = ROOT / "results" / "model_selection" / "historical_uuid" / "runs.json"
 SEARCH_SEED = 42
 SEEDS = (42, 43, 44)
 SPLITS = ("validation", "test")
-# compare_models.py samples 50 climbs per grade and angle cell; so does every method here.
-SAMPLES_PER_CELL = 50
 # Bump when an evaluation's meaning changes; evaluations record it with the code they ran.
-EVALUATOR_VERSION = 1
+# Version 2 scores likelihood only (version 1 also sampled climbs and checked their structure).
+EVALUATOR_VERSION = 2
 # The kilter files an evaluation runs, hashed into its identity.
-EVALUATOR_FILES = ("data.py", "experiment.py", "quality.py", "sampling.py", "model.py")
+EVALUATOR_FILES = ("data.py", "experiment.py", "sampling.py", "model.py")
 LIKELIHOOD_MODES = ("scratch", "starts", "starts_feet")
-SAMPLE_METHODS = ("real", "scratch", "scratch_unconstrained", "scratch_null_grade", "given_starts_feet")
-SAMPLE_CHECKS = ("schema_valid", "constraint_satisfied", "starts_below_finishes", "explicit_feet_present",
-                 "no_repeated_hold", "starts_1_2", "finishes_1_2", "ended_with_eos", "legacy_valid_v1",
-                 "novel_vs_train", "novel_hand_set_vs_train", "distinct", "holds_drop_V2_to_V11")
 
 
 # ---------------------------------------------------------------- data
@@ -106,94 +91,23 @@ def load_data():
 
 # ---------------------------------------------------------------- evaluation
 
-@torch.no_grad()
-def sample_report(model, board, arrays, split, samples=SAMPLES_PER_CELL, seed=PROMPT_SEED, max_holds=40):
-    """Climbs sampled with kilter.sampling.generate at kilter.quality's cells and prompts, checked by its summarize.
-
-    This is ``kilter.quality.quality_report``'s sampling loop without the old baseline, in the same
-    order and with the same random draws, so a ``null_rule_16`` checkpoint gives exactly the samples
-    of its quality report. The methods, named as there without the ``v2_`` prefix:
-
-    - ``real``: the held-out climbs themselves, the reference for every statistic;
-    - ``scratch``: from nothing, with the decoding rules; ``scratch_unconstrained`` without them;
-    - ``scratch_null_grade``: from nothing with a null grade, with the rules;
-    - ``given_starts_feet``: each held-out climb's starts plus every other foot, completed with the rules.
-    """
-    threads = torch.get_num_threads()
-    # quality_report samples on 2 CPU threads; matching it keeps the floating point identical.
-    torch.set_num_threads(2)
-    try:
-        split_id = SPLIT_IDS[split]
-        y_of = {h: float(board.y[i]) for i, h in enumerate(board.holds)}
-        references = reference_sets(arrays)
-        offsets = arrays["offsets"]
-        held = np.flatnonzero(arrays["splits"] == split_id)
-        rows = [(arrays["tokens"][offsets[i]:offsets[i + 1]], arrays["conditions"][i]) for i in held]
-        rng = np.random.default_rng(seed)
-        generator = torch.Generator().manual_seed(seed)
-        methods, prompts = defaultdict(list), {}
-
-        def add(method, grade, angle, tokens, given=(), ended=True):
-            methods[method].append({"grade": grade, "angle": angle, "tokens": [int(t) for t in tokens],
-                                    "given": list(given), "ended": bool(ended)})
-
-        def add_sample(method, grade, angle, result, given=()):
-            add(method, grade, angle, board.encode(result["holds"]), given, result["ended_with_eos"])
-
-        def sample(grade, angle, given=(), constrained=True):
-            return generate(model, board, grade, angle, given, temperature=TEMPERATURE, top_k=TOP_K,
-                            generator=generator, constrained=constrained, max_holds=max_holds)
-
-        for grade in GRADES:
-            for angle in ANGLES:
-                cell = [i for i, (_, c) in enumerate(rows) if c[0] == grade and round(c[1] * 90) == angle]
-                if not cell:
-                    continue
-                chosen = rng.choice(cell, size=min(samples, len(cell)), replace=False)
-                prompts[f"V{grade}@{angle}"] = [str(arrays["row_ids"][held[i]]) for i in chosen]
-                for index in chosen:
-                    tokens = rows[index][0]
-                    add("real", grade, angle, tokens)
-                    mask = given_mask(tokens, PROMPT_MODE)
-                    given = [(board.holds[board.split(t)[0]], board.split(t)[1]) for t in tokens[mask]]
-                    add_sample("given_starts_feet", grade, angle, sample(grade, angle, given), given)
-                for _ in range(len(chosen)):
-                    add_sample("scratch", grade, angle, sample(grade, angle))
-                    add_sample("scratch_unconstrained", grade, angle, sample(grade, angle, constrained=False))
-                    add_sample("scratch_null_grade", grade, angle, sample(None, angle))
-        return {"prompts": {"cells": prompts,
-                            "sha256": hashlib.sha256(json.dumps(prompts, sort_keys=True).encode()).hexdigest()},
-                "samples": {name: summarize(climbs, references, board, y_of, max_holds)
-                            for name, climbs in methods.items()},
-                "climbs": {name: climbs for name, climbs in methods.items() if name != "real"}}
-    finally:
-        torch.set_num_threads(threads)
+def evaluation_settings():
+    return {"likelihood_modes": list(LIKELIHOOD_MODES), "rules": True, "null_grade": True}
 
 
-def evaluation_settings(samples=SAMPLES_PER_CELL):
-    return {"likelihood_modes": list(LIKELIHOOD_MODES), "rules": True, "null_grade": True,
-            "samples_per_cell": samples, "prompt_seed": PROMPT_SEED, "prompt_mode": PROMPT_MODE,
-            "grades": list(GRADES), "angles": list(ANGLES), "temperature": TEMPERATURE, "top_k": TOP_K}
-
-
-def evaluation_identity(model_id, split, data, samples=SAMPLES_PER_CELL, extra_sources=()):
+def evaluation_identity(model_id, split, data, extra_sources=()):
     """What an evaluation depends on: the model, this evaluator and the kilter code it runs, split, data, settings."""
     sources = {f"kilter/{name}": file_sha256(ROOT / "kilter" / name) for name in EVALUATOR_FILES}
     sources["experiments/generators.py"] = file_sha256(__file__)
     sources |= {str(Path(p).relative_to(ROOT)): file_sha256(p) for p in extra_sources}
     identity = canonical({"kind": "generation", "evaluator_version": EVALUATOR_VERSION, "model": model_id,
                           "split": split, "data_fingerprint": data["fingerprint"], "sources": sources,
-                          "settings": evaluation_settings(samples)})
+                          "settings": evaluation_settings()})
     return {"evaluation_id": digest(identity)[:16], **identity}
 
 
-def evaluate(model, data, split, device, path, identity, samples=SAMPLES_PER_CELL, likelihood_only=False):
-    """Likelihood and samples of ``model`` on ``split``, saved to ``path``; reused when ``path`` records ``identity``.
-
-    Likelihood runs on ``device``; sampling runs on the CPU, as kilter's quality report does.
-    ``likelihood_only`` (for sweeps) leaves the samples out and is recorded in the identity.
-    """
-    identity = {**identity, "likelihood_only": likelihood_only}
+def evaluate(model, data, split, device, path, identity):
+    """Likelihood of ``model`` on ``split``, saved to ``path``; reused when ``path`` records ``identity``."""
     if path.exists():
         saved = json.loads(path.read_text())
         if saved.get("evaluation") == identity:
@@ -201,22 +115,12 @@ def evaluate(model, data, split, device, path, identity, samples=SAMPLES_PER_CEL
     started = time.time()
     arrays, board = data["arrays"], data["board"]
     split_id = SPLIT_IDS[split]
-    is_module = isinstance(model, torch.nn.Module)
-    if is_module:
+    if isinstance(model, torch.nn.Module):
         model.to(device)
     legal = LegalTokens(board, data["max_holds"], device)
     result = {"evaluation": identity, "split": split,
               "likelihood": evaluate_grades(model, arrays, split_id, device, data["p_null_grade"], legal=legal)}
-    minutes = {"likelihood": round((time.time() - started) / 60, 2)}
-    if not likelihood_only:
-        started = time.time()
-        if is_module:
-            model.to("cpu")
-        result |= sample_report(model, board, arrays, split, samples, max_holds=data["max_holds"])
-        if is_module:
-            model.to(device)
-        minutes["samples"] = round((time.time() - started) / 60, 2)
-    result["minutes"] = minutes
+    result["minutes"] = {"likelihood": round((time.time() - started) / 60, 2)}
     write_json(path, result)
     return result
 
@@ -269,15 +173,14 @@ def train_run(method, config, seed, data, device, runs):
     return run_dir, summary
 
 
-def evaluate_run(method, run_dir, split, data, device, likelihood_only=False):
+def evaluate_run(method, run_dir, split, data, device):
     identity = evaluation_identity(json.loads((run_dir / "identity.json").read_text())["run_id"], split, data,
                                    extra_sources=method.sources)
-    suffix = "_likelihood" if likelihood_only else ""
-    path = run_dir / f"evaluation_{split}{suffix}.json"
-    if path.exists() and json.loads(path.read_text()).get("evaluation") == {**identity, "likelihood_only": likelihood_only}:
+    path = run_dir / f"evaluation_{split}.json"
+    if path.exists() and json.loads(path.read_text()).get("evaluation") == identity:
         return json.loads(path.read_text())
     model = method.load(run_dir, data, device)
-    return evaluate(model, data, split, device, path, identity, likelihood_only=likelihood_only)
+    return evaluate(model, data, split, device, path, identity)
 
 
 def likelihood_row(likelihood):
@@ -296,7 +199,7 @@ def sweep(method, configs, data, device, runs, output):
     rows = []
     for config in configs:
         run_dir, summary = train_run(method, config, SEARCH_SEED, data, device, runs)
-        evaluation = evaluate_run(method, run_dir, "validation", data, device, likelihood_only=True)
+        evaluation = evaluate_run(method, run_dir, "validation", data, device)
         rows.append({**method.config_dict(config), "parameters": summary.get("parameters"),
                      "best_epoch": summary.get("best_epoch"), **likelihood_row(evaluation["likelihood"]),
                      "training_minutes": summary["training_minutes"]})
@@ -312,10 +215,6 @@ def sweep(method, configs, data, device, runs, output):
     return chosen, rows
 
 
-def without_climbs(evaluation):
-    return {k: v for k, v in evaluation.items() if k != "climbs"}
-
-
 def final(method, chosen, sweep_rows, data, device, runs, output, description):
     """The chosen configuration on every seed, each scored on validation and then test."""
     records = []
@@ -324,7 +223,7 @@ def final(method, chosen, sweep_rows, data, device, runs, output, description):
         evaluations = {split: evaluate_run(method, run_dir, split, data, device) for split in SPLITS}
         records.append({"seed": seed, "run": str(run_dir.relative_to(ROOT)), "run_id": summary["run_id"],
                         "training": {k: v for k, v in summary.items() if k not in {"config", "seed", "run_id"}},
-                        **{split: without_climbs(e) for split, e in evaluations.items()}})
+                        **evaluations})
     write_json(output / "summary.json", {
         "description": description, "reference": REFERENCE, "data_fingerprint": data["fingerprint"],
         "selection": "lowest validation selection_nll_rules on seed 42 among the configurations in sweep.csv",
@@ -344,5 +243,5 @@ def setup(device):
     return torch.device(resolve_device(device))
 
 
-__all__ = ["REFERENCE", "SEEDS", "SEARCH_SEED", "load_data", "reference_runs", "reference_config", "sample_report",
+__all__ = ["REFERENCE", "SEEDS", "SEARCH_SEED", "load_data", "reference_runs", "reference_config",
            "evaluate", "evaluation_identity", "run_identity", "train_run", "sweep", "final", "setup", "checkpoint_sha256"]

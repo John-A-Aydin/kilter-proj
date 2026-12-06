@@ -3,7 +3,7 @@
 Finished work is reused only when its recorded identity matches the request (kilter/identity.py).
 A run matches on its resolved config, training source code, dataset and split, hold-label and
 style-tag files, seed, and device type. An evaluation matches on its checkpoint, evaluator version
-and code, and sampling settings. Anything else is trained or scored again; runs from before
+and code, and settings. Anything else is trained or scored again; runs from before
 identities existed are never reused. This command never scores the test split: that is
 experiments/final_test.py, run once, after the choice is recorded.
 
@@ -64,17 +64,11 @@ MODELS = {
     "null_rule_16_tags": (CLIMB, NULL_CONFIG, [*RULE_16, TAGS]),
     "null_rule_16_tags_labels": (CLIMB, NULL_CONFIG, [*RULE_16, TAGS, LABELS]),
 }
-# The old baseline-against-v2 sample comparison runs on this model only.
+# The original baseline's likelihood is scored on this model's rows and split only.
 BASELINE_COMPARISON = "climb_v2_d192"
 RUN_FILES = ("config.json", "identity.json", "dataset.json", "environment.json", "metrics.jsonl", "model.json",
              "summary.json", "hold_labels.json", "climb_tags.json")
 LIKELIHOOD_MODES = ("scratch", "starts", "starts_feet")
-SAMPLE_METHODS = ("real", "v2_scratch", "v2_scratch_unconstrained", "v2_given_starts_feet",
-                  "v2_scratch_null_grade", "baseline_scratch", "baseline_barrier_given_starts_feet")
-SAMPLE_CHECKS = ("schema_valid", "constraint_satisfied", "starts_below_finishes", "explicit_feet_present",
-                 "no_repeated_hold", "starts_1_2", "finishes_1_2", "within_hold_budget", "ended_with_eos",
-                 "legacy_valid_v1", "novel_vs_train", "novel_vs_excluded_duplicates", "novel_vs_all_rows",
-                 "novel_hand_set_vs_train", "distinct", "holds_drop_V2_to_V11")
 
 
 def split_name(split_manifest):
@@ -153,10 +147,10 @@ def train(name, seed, package, options, identity, logs):
     return directory
 
 
-def evaluation_plan(name, seed, directory, split, runs, samples):
+def evaluation_plan(name, seed, directory, split, runs):
     """(output file, requested identity, command) for each evaluation of one run on ``split``."""
+    from kilter.baseline_likelihood import baseline_identity as baseline_likelihood_identity
     from kilter.experiment import likelihood_identity
-    from kilter.quality import quality_identity
     package = MODELS[name][0]
     checkpoint = directory / "best.pt"
     relative = str(checkpoint.relative_to(ROOT))
@@ -167,10 +161,10 @@ def evaluation_plan(name, seed, directory, split, runs, samples):
     plan = [(directory / f"best_{split}.json", likelihood_identity(checkpoint, split),
              [PYTHON, "-m", CLIMB, "evaluate", relative, "--split", split])]
     baseline = runs.get(("ar_transformer", seed)) if name == BASELINE_COMPARISON else None
-    compare = ["--baseline", str((baseline / "best.pt").relative_to(ROOT))] if baseline else []
-    plan.append((directory / f"quality_{split}.json",
-                 quality_identity(checkpoint, split, samples, baseline=baseline / "best.pt" if baseline else None),
-                 [PYTHON, "-m", CLIMB, "quality", relative, "--split", split, "--samples", str(samples), *compare]))
+    if baseline:
+        plan.append((directory / f"baseline_{split}.json", baseline_likelihood_identity(checkpoint, split, baseline / "best.pt"),
+                     [PYTHON, "-m", CLIMB, "baseline-likelihood", relative, "--split", split,
+                      "--baseline", str((baseline / "best.pt").relative_to(ROOT))]))
     return plan
 
 
@@ -178,10 +172,10 @@ def recorded_evaluation(path):
     return json.loads(path.read_text()).get("evaluation") if path.exists() else None
 
 
-def evaluate(name, seed, directory, splits, runs, samples, device, logs):
+def evaluate(name, seed, directory, splits, runs, device, logs):
     """Run each evaluation whose saved output does not record exactly the requested identity."""
     for split in splits:
-        for path, identity, command in evaluation_plan(name, seed, directory, split, runs, samples):
+        for path, identity, command in evaluation_plan(name, seed, directory, split, runs):
             if recorded_evaluation(path) == identity:
                 continue
             if "evaluate" in command:
@@ -191,23 +185,23 @@ def evaluate(name, seed, directory, splits, runs, samples, device, logs):
                 raise RuntimeError(f"{path} does not record the requested evaluation; did the code change?")
 
 
-def stale_evaluations(runs, splits, samples):
+def stale_evaluations(runs, splits):
     """Evaluation files that are missing or record a different identity than requested."""
     return [str(path.relative_to(ROOT)) for (name, seed), directory in sorted(runs.items()) for split in splits
-            for path, identity, _ in evaluation_plan(name, seed, directory, split, runs, samples)
+            for path, identity, _ in evaluation_plan(name, seed, directory, split, runs)
             if recorded_evaluation(path) != identity]
 
 
 def collect(runs, splits, logs, output, description):
     """Copy every run's records into <output>/runs and write one long table of all their numbers."""
-    rows, epochs, by_grade, records = [], [], [], {}
+    rows, epochs, records = [], [], {}
     shutil.rmtree(output / "runs", ignore_errors=True)
     for (name, seed), directory in sorted(runs.items()):
         target = output / "runs" / f"{name}_s{seed}"
         target.mkdir(parents=True)
         evaluations = [f"best_{split}.json" for split in splits]
-        if MODELS[name][0] == CLIMB:
-            evaluations += [f"quality_{split}.json" for split in splits]
+        if name == BASELINE_COMPARISON and ("ar_transformer", seed) in runs:
+            evaluations += [f"baseline_{split}.json" for split in splits]
         for file in (*RUN_FILES, *evaluations):
             if (directory / file).exists():
                 shutil.copy2(directory / file, target / file)
@@ -257,21 +251,13 @@ def collect(runs, splits, logs, output, description):
             for band, values in result.get("by_similarity", {}).items():
                 add(f"likelihood_{band}", "rows", split, values["rows"])
                 add_likelihood(f"likelihood_{band}", values, split)
-            quality = json.loads((directory / f"quality_{split}.json").read_text())
-            for method in SAMPLE_METHODS:
-                values = quality["samples"].get(method)
-                if values:
-                    for check in SAMPLE_CHECKS:
-                        add(f"samples_{method}", check, split, values[check])
-                    for grade, stats in values["by_grade"].items():
-                        by_grade.append({"model": name, "seed": seed, "method": method, "split": split,
-                                         "grade": int(grade), **stats})
-            scratch = quality["likelihood"].get("baseline_scratch_nll_per_climb")
-            if scratch is not None:
+            if (directory / f"baseline_{split}.json").exists():
+                scratch = json.loads((directory / f"baseline_{split}.json").read_text())["likelihood"][
+                    "baseline_scratch_nll_per_climb"]
                 rows.append({"model": "ar_transformer", "seed": seed, "group": "likelihood", "metric": "scratch",
                              "split": split, "value": scratch})
     output.mkdir(parents=True, exist_ok=True)
-    for filename, table in (("all_metrics.csv", rows), ("epochs.csv", epochs), ("samples_by_grade.csv", by_grade)):
+    for filename, table in (("all_metrics.csv", rows), ("epochs.csv", epochs)):
         if table:
             with (output / filename).open("w", newline="") as file:
                 writer = csv.DictWriter(file, fieldnames=list(table[0]))
@@ -326,7 +312,6 @@ def common_arguments(parser):
     parser.add_argument("--split-manifest", default="",
                         help="Split manifest path relative to the repository, built by kilter/splits.py; "
                              "default is the historical UUID split")
-    parser.add_argument("--samples", type=int, default=50, help="Samples per grade/angle cell")
     parser.add_argument("--evaluate-jobs", type=int, default=6)
     parser.add_argument("--device", default="auto", help="Device for likelihood evaluation: cpu, cuda, or auto")
     parser.add_argument("--set", action="append", default=[], metavar="SECTION.KEY=VALUE",
@@ -361,12 +346,12 @@ def main():
                 found[key] = job.result()
     device = resolve_device(args.device)
     if args.collect_only:
-        stale = stale_evaluations(found, ("validation",), args.samples)
+        stale = stale_evaluations(found, ("validation",))
         if stale:
             raise SystemExit("--collect-only found evaluations to redo:\n  " + "\n  ".join(stale))
     else:
         with ThreadPoolExecutor(args.evaluate_jobs) as pool:
-            jobs = [pool.submit(evaluate, *key, directory, ("validation",), found, args.samples, device, logs)
+            jobs = [pool.submit(evaluate, *key, directory, ("validation",), found, device, logs)
                     for key, directory in found.items()]
             for job in jobs:
                 job.result()
@@ -374,7 +359,7 @@ def main():
     output = args.output or ROOT / "results" / "model_selection" / split
     collect(found, ("validation",), logs, output, {
         "stage": "model_selection", "split": split, "split_manifest": args.split_manifest or None,
-        "models": names, "seeds": args.seeds, "samples_per_cell": args.samples, "overrides": args.set})
+        "models": names, "seeds": args.seeds, "overrides": args.set})
     print(f"Saved {len(found)} runs to {output}", flush=True)
 
 

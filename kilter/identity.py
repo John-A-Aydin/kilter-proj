@@ -18,7 +18,7 @@ from pathlib import Path
 IDENTITY_VERSION = 1
 PACKAGE = Path(__file__).resolve().parent
 # Files training never runs. Changing them leaves what a run produces unchanged.
-NOT_TRAINING = {"kilter": {"__main__.py", "export_web.py", "identity.py", "quality.py", "baseline"},
+NOT_TRAINING = {"kilter": {"__main__.py", "export_web.py", "identity.py", "baseline_likelihood.py", "baseline"},
                 "kilter.baseline": {"__main__.py"}}
 
 

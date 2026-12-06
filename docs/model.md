@@ -16,13 +16,13 @@ These problems were measured on the baseline checkpoint:
 
 | Baseline problem | Change |
 | --- | --- |
-| Holds are sorted by board ID, so start holds plus feet can't be a prefix. The old web app used barrier decoding instead. Given a real climb's starts plus every other foot, only 11–17% of its completions had 1–2 starts. | Trains on `BOS <given> SEP <rest> EOS`, with a given set redrawn every epoch. Loss covers only the rest and EOS, so p(rest \| given, grade, angle) is learned directly. |
+| Holds are sorted by board ID, so start holds plus feet can't be a prefix. The old web app used barrier decoding instead. | Trains on `BOS <given> SEP <rest> EOS`, with a given set redrawn every epoch. Loss covers only the rest and EOS, so p(rest \| given, grade, angle) is learned directly. |
 | No geometry: 1,904 independent hold×role embeddings. | Token embedding = hold embedding + MLP(hold features) + role embedding. Output weights are tied to this composed table, plus a vocabulary bias. |
 | Underfit: 154k parameters, with training loss above validation and still falling at epoch 10. | 0.9M- and 2.9M-parameter models, learning rate 1e-3, betas (0.9, 0.98), 3% warmup, cosine decay to 5%. |
 | Grade enters through one linear layer. | Grade/16 and angle/90 go through sinusoidal features and an MLP, added at every position. |
 | Raw sampling: 20% of samples repeated a hold, and 9% had the wrong number of starts. | Decoding masks only what no training climb does (see below). Unconstrained sampling is still reported. |
 | Noisy rows, and duplicate hold sets under different UUIDs across splits. | Filtering and leakage removal (see below). |
-| Per-token loss only, which depends on the ordering. | Nats per climb for each given-hold mode, plus sample checks against real held-out climbs. |
+| Per-token loss only, which depends on the ordering. | Nats per climb for each given-hold mode. |
 
 ## Data
 
@@ -101,12 +101,8 @@ that no training climb has:
 - more than 40 holds.
 
 Everything else is left to the model. For every climb that ends with `EOS`, these rules
-guarantee what `kilter/quality.py` calls `schema_valid`: unique holds, 1–2 starts, 1–2
-finishes, and at most 40 holds, plus canonical order and any given holds kept in their
-roles. They do **not** guarantee that every start is below every finish, or that the
-climb has a foot-only hold. Those were part of the old `valid` check, so rules-on
-`valid` was never 100%. The unconstrained numbers below are the honest measure of
-what the model learned.
+guarantee unique holds, 1–2 starts, 1–2 finishes, at most 40 holds, canonical order, and
+any given holds kept in their roles.
 
 ## Commands
 
@@ -135,9 +131,9 @@ Don't use `python -I`: it breaks the package import from the root.
 .venv/bin/python -m kilter sample runs/<run>/best.pt --grade 5 --angle 40 \
   --given 1176:start --given 1192:start --given 1091:foot
 
-# Sample-quality report against the baseline (evaluator version 2). Writes quality_<split>.json.
-.venv/bin/python -m kilter quality runs/<run>/best.pt \
-  --baseline runs/<baseline run>/best.pt --samples 20
+# The original baseline's likelihood on the same rows. Writes baseline_<split>.json.
+.venv/bin/python -m kilter baseline-likelihood runs/<run>/best.pt \
+  --baseline runs/<baseline run>/best.pt
 
 # Completed-run summaries as CSV.
 .venv/bin/python -m kilter compare runs
@@ -170,35 +166,6 @@ are not bit-identical to CPU results.
 it can be compared with the baseline whatever the ordering. The baseline's value is
 its sequence NLL over `BOS <holds by ID> EOS`.
 
-The `quality` report samples 20 held-out climbs for each of V2, V5, V8, V11 and 20°,
-40°, 50° (207 validation and 211 test climbs, since some cells have fewer). It
-compares them with the model from scratch (with and without decoding rules), the
-baseline from scratch, and completions of each climb's starts plus every other foot
-by the model and by the baseline's barrier decoder.
-
-The report is versioned (`QUALITY_EVALUATOR_VERSION` in `kilter/quality.py`), and each
-one records its evaluation identity and the exact prompt rows it used. Version 2 reports
-each property separately:
-
-| Field | Meaning |
-| --- | --- |
-| `schema_valid` | No repeated hold, 1–2 starts, 1–2 finishes, within the hold budget. The decoding rules guarantee it. |
-| `constraint_satisfied` | Every given hold is in the climb, in its given role. |
-| `starts_below_finishes` | Every start is lower than every finish. Descriptive: usual, but not a rule. |
-| `explicit_feet_present` | At least one foot-only hold. Descriptive: campus climbs, and climbs that use hand holds for feet, are legitimate. |
-| `ended_with_eos` | The sampler finished the climb. |
-| `novel_vs_train` | The exact hold-and-role set is in no training row. |
-| `novel_vs_excluded_duplicates`, `novel_vs_all_rows` | The same, against rows removed from training for duplicating a held-out climb, and against every encoded row. |
-| `novel_hand_set_vs_train` | The hand holds (feet and start/hand/finish roles ignored) match no training climb. |
-| `legacy_valid_v1` | Version 1's `valid`: all of the first four checks except the budget, `starts_below_finishes`, and `explicit_feet_present`. Only for comparing with historical results. |
-
-None of them means a climb is climbable, enjoyable, or graded as requested.
-
-The results below, and every result under `results/compare_models/`, come from version
-1. Its **valid** is `legacy_valid_v1`. Its **novel** wrongly counted the excluded
-duplicates as training climbs, so it can call a held-out climb "seen in training" after
-that climb's training copies were removed.
-
 ## First results
 
 These are single-seed runs of the default and large models against the baseline.
@@ -207,8 +174,7 @@ Three-seed results and later changes are in [experiments](../experiments/README.
 The baseline was retrained from the same config and data on the same machine.
 Validation loss was 3.726 (originally 3.725) and test loss 3.748 (originally 3.745).
 The large run was chosen on validation `selection_nll` (37.86, vs 38.55 for the
-default). Its sample checks were equal or better, so test metrics were computed
-only for it.
+default), so test metrics were computed only for it.
 
 ### Likelihood (nats per climb, lower is better)
 
@@ -222,49 +188,9 @@ only for it.
 
 The baseline can't score the two conditional modes.
 
-### Samples
-
-| | Validation | Test |
-| --- | ---: | ---: |
-| Real held-out climbs, valid | 92.8% | 96.7% |
-| Model from scratch, with rules, valid | 95.7% | 96.2% |
-| **Model from scratch, unconstrained, valid** | **91.3%** | **87.7%** |
-| Model unconstrained, repeated a hold | 6.3% | 7.6% |
-| Baseline from scratch, valid | 90.3% | 89.1% |
-| Model completion of starts + feet, valid | 98.1% | 98.1% |
-| Baseline barrier completion of starts + feet, valid | 9.7% | 15.6% |
-| Baseline barrier completion, 1–2 starts | 11.1% | 16.6% |
-| Baseline barrier completion, mean holds | 23.7–25.9 | 22.4–25.9 |
-| Mean holds V2 → V11 drop: real | 2.07 | 2.05 |
-| … model with rules | 2.45 | 2.32 |
-| … model unconstrained | 1.35 | 0.65 |
-| … baseline | 1.47 | 1.70 |
-| Model samples not in training, all distinct | 100% | 100% |
-
-Real climbs are not 100% valid under these checks. Some have no foot holds, or a
-start at or above a finish.
-
-The baseline sampler in `quality.py` is the old web decoder: it only allows
-increasing hold IDs, so it can't repeat a hold. That is why its validity is higher
-than the 71% measured earlier with the raw `kilter.baseline sample` sampler (240 samples).
-
 ## Caveats
 
-- **Climbability isn't verified.** The checks are structural, plus summary
-  statistics such as hold count, feet, finish height, and the largest vertical gap
-  between hand holds. Nobody has climbed these.
-- **Lead with the unconstrained numbers** when saying what the model learned. With
-  the decoding rules, `schema_valid` is guaranteed by construction, but the
-  `valid` above is not: it also asks for starts below finishes and a foot. Without
-  the rules, the model still repeats a hold in about 7% of samples. On the test
-  split, its validity is slightly below the baseline's ID-ordered sampler.
-- **The grade effect on climb length is weak and noisy.** Each grade has only about
-  50 samples. The unconstrained model shows a smaller V2→V11 drop than real climbs
-  (0.65 on test), and every sampler produces slightly fewer holds than real climbs at
-  low grades. The likelihood gain is solid; grade fidelity is not established.
+- **Climbability isn't verified.** Nobody has climbed the generated climbs.
 - **"Given starts" means "these are all the starts."** In training, the starts mode
   always gives every start hold. A user who gives one start is out of distribution
   for that mode, though the 25% random-subset mode partly covers it.
-- The baseline barrier completions are poor mostly because they are a decoding
-  workaround on a model that never learned conditional completion, not because of
-  the baseline's size.

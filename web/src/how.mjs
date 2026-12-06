@@ -440,47 +440,16 @@ function ablationChart(rows) {
     })),
     ariaLabel: 'Validation and test nats per climb for each single change from the starting model.',
   });
-  table($('ablation-table'), ['Model', 'Validation', 'Test', 'Test scratch', 'Test starts', 'Test starts + feet', 'Pass v1 checks (rules on)'],
+  table($('ablation-table'), ['Model', 'Validation', 'Test', 'Test scratch', 'Test starts', 'Test starts + feet'],
     sorted.map(r => [r.model, `${r.validation.mean.toFixed(2)} ± ${r.validation.std.toFixed(2)}`,
       `${r.test.mean.toFixed(2)} ± ${r.test.std.toFixed(2)}`, r.scratch.mean.toFixed(2), r.starts.mean.toFixed(2),
-      r.starts_feet.mean.toFixed(2), percent(r.valid.mean)]), row => row[0] === 'null_rule_16');
+      r.starts_feet.mean.toFixed(2)]), row => row[0] === 'null_rule_16');
 }
 
 function nullTable(rows) {
   table($('null-table'), ['Grade during training / at test', 'Scratch', 'Starts', 'Starts + feet'],
     rows.map(r => [r.label, r.scratch.mean.toFixed(2), r.starts.mean.toFixed(2), r.starts_feet.mean.toFixed(2)]));
   $('null-table').querySelector('table').classList.add('data-table');
-}
-
-function validityChart(rows) {
-  const color = r => (r.label.startsWith('Real') ? COLOR.ink : r.label.startsWith('Baseline') ? COLOR.s2 : COLOR.s1);
-  legend($('validity-legend'), [{ name: 'v2', color: COLOR.s1, kind: 'rect' }, { name: 'Baseline', color: COLOR.s2, kind: 'rect' },
-    { name: 'Real climbs', color: COLOR.ink, kind: 'rect' }]);
-  rowChart($('validity-chart'), {
-    domain: [0, 1], ticks: [0, 0.25, 0.5, 0.75, 1], format: v => `${v * 100}%`, valueFormat: percent,
-    rows: rows.map(r => ({ label: r.label.replace(' (large, no rule loss)', ''), sub: r.label.includes('no rules') ? 'large model, trained without rule loss' : undefined,
-      marks: [{ name: `valid · ${percent(r.starts_1_2.mean)} have 1–2 starts`, value: r.valid.mean, color: color(r) }] })),
-    ariaLabel: 'Share of structurally valid samples for real climbs, v2 and the baseline.',
-  });
-  table($('validity-table'), ['Sampler', 'Pass v1 checks', '1–2 starts'],
-    rows.map(r => [r.label, `${percent(r.valid.mean)} ± ${percent(r.valid.std)}`, percent(r.starts_1_2.mean)]));
-}
-
-function gradeChart(samples) {
-  const defs = [['real', 'Real climbs', COLOR.ink], ['v2_scratch', 'v2 from nothing', COLOR.s1],
-    ['v2_given_starts_feet', 'v2 completing starts + feet', COLOR.s2], ['baseline_scratch', 'Baseline from nothing', COLOR.s3]];
-  const series = defs.map(([key, name, color]) => ({ name, color, markers: true,
-    points: Object.entries(samples[key]).map(([g, v]) => [Number(g), v]).sort((a, b) => a[0] - b[0]) }));
-  legend($('grade-legend'), series.map(s => ({ name: s.name, color: s.color })));
-  const values = series.flatMap(s => s.points.map(p => p[1]));
-  const lo = Math.floor(Math.min(...values)) - 0.5, hi = Math.ceil(Math.max(...values)) + 0.5;
-  lineChart($('grade-chart'), {
-    series, xDomain: [1.5, 11.5], yDomain: [lo, hi], xTicks: [2, 5, 8, 11], yTicks: niceTicks(lo, hi, 4),
-    xFormat: v => `V${v}`, yFormat: fixed(0), valueFormat: fixed(1), yLabel: 'holds', endLabels: false, sortTooltip: true,
-    ariaLabel: 'Mean holds per climb at V2, V5, V8 and V11 for real climbs and three samplers.',
-  });
-  table($('grade-table'), ['Grade', ...series.map(s => s.name)],
-    [2, 5, 8, 11].map(g => [`V${g}`, ...series.map(s => s.points.find(p => p[0] === g)?.[1].toFixed(2) ?? '–')]));
 }
 
 function gradingChart(grading) {
@@ -518,8 +487,6 @@ fetch('./training.json').then(response => {
   $('stat-epochs').textContent = `best at epoch ${best.min}–${best.max} across seeds, picked on validation`;
   ablationChart(data.ablations);
   nullTable(data.null_grade);
-  validityChart(data.validity);
-  gradeChart(data.samples_by_grade);
   gradingChart(data.grading);
   document.body.dataset.chartsReady = 'true';
 }).catch(error => {

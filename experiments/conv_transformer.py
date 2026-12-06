@@ -8,8 +8,8 @@ role from the transformer's state. experiments/conv_transformer_model.py has the
 derivation of the picture and the kernel size, and the training loop.
 
 Everything except the model is the transformer's (experiments/generators.py has the protocol and the
-scoring): ``null_rule_16``'s rows, split, task and recipe, nats per climb with and without the
-decoding rules, and samples checked by kilter.quality.
+scoring): ``null_rule_16``'s rows, split, task and recipe, and nats per climb with and without the
+decoding rules.
 
 - **Control**: ``transformer`` is the same model with no convolution (exactly ``ClimbTransformer``),
   trained by the same loop, so a difference from it is the convolution's.
@@ -118,7 +118,7 @@ def main():
         return
     run_dir, summary = train_run(TRAINER, CONTROL, SEARCH_SEED, data, device, RUNS)
     control = {**TRAINER.config_dict(CONTROL), "parameters": summary["parameters"], "best_epoch": summary["best_epoch"],
-               **likelihood_row(evaluate_run(TRAINER, run_dir, "validation", data, device, likelihood_only=True)["likelihood"]),
+               **likelihood_row(evaluate_run(TRAINER, run_dir, "validation", data, device)["likelihood"]),
                "training_minutes": summary["training_minutes"]}
     chosen, rows = sweep(TRAINER, SWEEP, data, device, RUNS, OUTPUT)
     if args.stage == "all":

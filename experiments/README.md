@@ -48,7 +48,7 @@ and a section below. New model settings go in [`configs/`](../configs/) or as
 
 `compare_models.py` trains the baseline, the default and large models, the null-grade
 models, and the variants below on seeds 42, 43 and 44. It scores each on **validation
-only**, and samples 50 climbs per grade and angle cell. `--models`, `--skip`, and
+only**. `--models`, `--skip`, and
 `--seeds` choose what to run. `--set section.key=value` applies to every model, for
 example a few batches to check the pipeline; it changes the identity, so such runs are
 never reused for real ones. The baseline supports only the historical split.
@@ -58,7 +58,7 @@ never reused for real ones. The baseline supports only the historical split.
 the dataset fingerprint (input contents, preprocessing code, filters, and split), the
 label and tag files, and the device type. A run is reused only when that identity
 matches the request exactly. Each evaluation file records an `"evaluation"` identity: the
-checkpoint hash, evaluator version and code, split, dataset, and every sampling setting.
+checkpoint hash, evaluator version and code, split, dataset, and settings.
 It is rerun when that identity does not match. `--status` lists what differs. Runs made
 before identities existed have none, so they are never reused.
 
@@ -70,28 +70,18 @@ again without `--reopen`.
 
 Outputs go to `results/model_selection/<split>/` and `results/final_test/<split>/`:
 `all_metrics.csv` (every number for every run), `summary.csv` (mean, standard deviation,
-minimum and maximum over seeds), `epochs.csv`, `samples_by_grade.csv`, `runs.json` (run
+minimum and maximum over seeds), `epochs.csv`, `runs.json` (run
 and evaluation identities), and `sweep.json`.
 
 ### Historical results
 
 Everything below and in [`results/compare_models/`](../results/compare_models/) was
-made before this workflow existed. It used the historical split, quality evaluator
-version 1, and scored validation and test together. Variants were then chosen with test
-results available, so treat its test numbers as **development evidence**, not a sealed
-benchmark. Version 1's `valid` is the conjunction now called `legacy_valid_v1`. It
-requires starts below finishes and at least one foot, which the decoding rules do not
-guarantee, so campus-style climbs fail it. Its `novel` counted rows removed from
-training (split 255) as training climbs ([details](../docs/model.md#evaluation-modes)).
+made before this workflow existed. It used the historical split and scored validation and
+test together. Variants were then chosen with test results available, so treat its test
+numbers as **development evidence**, not a sealed benchmark.
 
 The baseline's three-seed means are 3.721 validation and 3.740 test loss per token,
 and 50.59 validation and 50.45 test nats per climb.
-
-Real climbs get shorter as they get harder. From V2 to V11, real held-out climbs
-lose 2.2 holds on average. The large model's samples lose 2.2 with decoding rules
-and 1.9 without, and the baseline's lose 0.9. Each grade has about 50 samples per seed:
-
-<!-- chart: holds-by-grade -->
 
 ### Null grade
 
@@ -111,9 +101,9 @@ both. Knowing the grade is worth only about 0.5 nats per climb.
 ### Improving the 50% null model
 
 The first three-seed runs always picked their last epoch, so the learning rate ran
-out before the model did. About 10% of samples with rules off repeated a hold, and
-42% of training rows have a single ascent. Each change below tests one of those
-findings, from `climb_v2_null_grade`:
+out before the model did, and 42% of training rows have a single ascent. Each change
+below, from `climb_v2_null_grade`, tests one of those findings or the size of the model,
+or applies the decoding rules inside the loss:
 
 | Model | Change |
 | --- | --- |
@@ -127,22 +117,19 @@ findings, from `climb_v2_null_grade`:
 Rule-loss models are scored with the same mask (`nll_rules`), which is how all of them
 are compared here. Mean nats per climb over seeds 42, 43 and 44, with rules applied:
 
-"Rules-on valid" is version 1's `valid` (`legacy_valid_v1`), not schema validity, which the rules guarantee.
-
-| Model | Validation mean | Test scratch | Test starts | Test starts + feet | Test mean | Rules-on valid (test) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `climb_v2_null_grade` | 37.60 | 45.06 | 37.83 | 29.50 | 37.46 | 96.1% |
-| `null_ascent_weighted` | 38.14 | 45.67 | 38.41 | 30.00 | 38.03 | 96.9% |
-| `null_d256` | 37.44 | 44.90 | 37.68 | 29.34 | 37.31 | 95.9% |
-| `null_16_epochs` | 37.37 | 44.83 | 37.66 | 29.26 | 37.25 | 94.1% |
-| `null_rule_loss` | 37.36 | 44.75 | 37.54 | 29.24 | 37.18 | 95.3% |
-| `null_rule_16_d256` | 37.30 | 44.77 | 37.58 | 29.16 | 37.17 | 95.9% |
-| `null_rule_16` | 37.14 | 44.58 | 37.43 | 29.01 | 37.01 | 94.0% |
+| Model | Validation mean | Test scratch | Test starts | Test starts + feet | Test mean |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `climb_v2_null_grade` | 37.60 | 45.06 | 37.83 | 29.50 | 37.46 |
+| `null_ascent_weighted` | 38.14 | 45.67 | 38.41 | 30.00 | 38.03 |
+| `null_d256` | 37.44 | 44.90 | 37.68 | 29.34 | 37.31 |
+| `null_16_epochs` | 37.37 | 44.83 | 37.66 | 29.26 | 37.25 |
+| `null_rule_loss` | 37.36 | 44.75 | 37.54 | 29.24 | 37.18 |
+| `null_rule_16_d256` | 37.30 | 44.77 | 37.58 | 29.16 | 37.17 |
+| `null_rule_16` | 37.14 | 44.58 | 37.43 | 29.01 | 37.01 |
 
 `null_rule_16` was chosen on validation, and the website served its best validation
 seed, 43, until it moved to the same recipe with [style tags](#style-tags-from-climb-names-and-descriptions)
-(`null_rule_16_tags`, also seed 43). It scores 0.46 nats better than `climb_v2_null_grade` on test, but about 2
-points fewer of its samples pass the validity checks. Most of its runs stopped
+(`null_rule_16_tags`, also seed 43). It scores 0.46 nats better than `climb_v2_null_grade` on test. Most of its runs stopped
 improving between epochs 12 and 15, so more epochs alone are unlikely to help much.
 `null_rule_16_d256` stopped early at 11 or 12 epochs, with its best at 9 or 10. It
 fits worse than the smaller model, so the extra size stops helping once training is
@@ -170,17 +157,16 @@ validation. Test scratch comes from the [style tag experiment](#tags-make-real-c
 which scores the historical test split (development numbers). Mean over seeds 42, 43 and 44,
 nats per climb, with rules applied:
 
-| Model | Grip labels | Validation mean | Scratch | Starts | Starts + feet | Rules-on valid | Test scratch |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `null_rule_16` | none | 37.14 | 44.70 | 37.60 | 29.14 | 95.0% | 44.58 |
-| `null_rule_16_labels` | several directions (old) | 37.12 | 44.67 | 37.57 | 29.12 | 94.3% | 44.56 |
-| `null_rule_16_labels` | one direction (2026-11-26) | 37.13 | 44.68 | 37.58 | 29.13 | 94.2% | 44.56 |
+| Model | Grip labels | Validation mean | Scratch | Starts | Starts + feet | Test scratch |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `null_rule_16` | none | 37.14 | 44.70 | 37.60 | 29.14 | 44.58 |
+| `null_rule_16_labels` | several directions (old) | 37.12 | 44.67 | 37.57 | 29.12 | 44.56 |
+| `null_rule_16_labels` | one direction (2026-11-26) | 37.13 | 44.68 | 37.58 | 29.13 | 44.56 |
 
 The labels make no measurable difference, with either grip scheme. The validation mean
 improves by 0.01 nats per climb (0.03 with the old labels). Seed for seed, it is 0.01 and
 0.03 worse on seeds 42 and 43 and 0.08 better on seed 44, whose `null_rule_16` run is the
-weakest of the three. The spread between seeds is 0.02 to 0.05. Validity is 0.8 points
-lower, and its sign changes from seed to seed. Best epochs are the same, 12 to 15. A likely reason is that every hold
+weakest of the three. The spread between seeds is 0.02 to 0.05. Best epochs are the same, 12 to 15. A likely reason is that every hold
 already has its own learned embedding, trained on about 300,000 climb rows, so anything
 fixed about a hold, such as its type or grip, can already be learned from how it is used.
 Labels like these would matter more for holds with few climbs, or for a board
@@ -205,12 +191,7 @@ change only the model. Everything else is the transformer's:
   with a null grade.
 - **Decoding constraints and scoring.** Each baseline is a next-token model over the transformer's
   vocabulary, `model(tokens, conditions) → logits`, so kilter's own code scores it unchanged:
-  `kilter.experiment.evaluate` for nats per climb, with the decoding rules (`nll_rules`) and without,
-  and `kilter.sampling.generate`, whose decoding rules are `allowed_tokens`, for samples, checked by
-  `kilter.quality`. The samples use the grade and angle cells and prompts of the quality report,
-  50 per cell. To check that the sampling loop is the same one, `generation_baselines.py` scores
-  `null_rule_16` with it and requires that every check of every sample method equals its run's own
-  `quality_validation.json`. All three seeds match exactly.
+  `kilter.experiment.evaluate` for nats per climb, with the decoding rules (`nll_rules`) and without.
 - **Protocol.** As for the [grading baselines](#models-trained-for-grading): every configuration in
   the script's sweep is trained on seed 42, the one with the lowest validation
   `selection_nll_rules` (the criterion `null_rule_16` was chosen by) is trained on seeds 43 and 44,
@@ -288,34 +269,9 @@ to carry them in its state. With a null grade the gap is 0.34.
 **The trees are 3.4 nats per climb behind the transformer.** From nothing and without rules they
 score 48.36, 2.1 better than the [original baseline](../docs/baseline.md) (50.45). Their features
 say where the climb is, but likely too little about how its holds relate, beyond the bag of tokens. Trained without the
-rules, they need them less: the rules improve their test mean by only 0.3 nats (40.68 without),
-and 91% of their samples from nothing are schema-valid without rules. The transformer and the
-LSTM are trained with the rules in the loss, so their rules-off scores (64 and 69 nats) and
-rules-off samples (under 1% schema-valid) mean nothing.
-
-Samples on test, 50 per grade and angle cell (459 climbs per seed), with the decoding rules. Shares
-are means over seeds; "Holds drop" is mean holds at V2 minus at V11:
-
-| | Real test climbs | Transformer | LSTM | XGBoost |
-| --- | ---: | ---: | ---: | ---: |
-| From nothing: `legacy_valid_v1` | 96.1% | 94.0% | 94.4% | 96.3% |
-| From nothing: starts below finishes | 99.2% | 99.1% | 98.9% | 99.6% |
-| From nothing: a foot-only hold | 96.7% | 94.5% | 95.3% | 96.5% |
-| From nothing: hand holds new to training | 95.2% | 98.8% | 98.3% | 99.8% |
-| From nothing: holds drop, V2 to V11 | 2.18 | 2.68 | 2.71 | 1.45 |
-| Completing starts + feet: `legacy_valid_v1` | | 97.6% | 96.7% | 97.7% |
-
-Every sample of all three is schema-valid and finished with EOS, which the decoding rules
-guarantee, and almost every one (99.9% or more) is new to training. On the structural checks the
-three are alike, and close to real climbs. Where they differ is how the climb responds to the
-grade. Real climbs lose 2.2 holds from V2 to V11; the neural models' samples lose 2.7 and the
-trees' 1.5, varying from 1.1 to 2.0 between seeds. The largest vertical gap between hand holds
-behaves the same way: from V2 to V11 it grows from 0.17 to 0.23 of the board's height in real
-climbs, 0.16 to 0.22 for both neural models, and only 0.18 to 0.21 for the trees.
-
-<!-- chart: generation-holds-by-grade -->
-
-<!-- chart: generation-feet-by-grade -->
+rules, they need them less: the rules improve their test mean by only 0.3 nats (40.68 without).
+The transformer and the LSTM are trained with the rules in the loss, so their rules-off scores
+(64 and 69 nats) mean nothing.
 
 So the transformer's lead over the LSTM is small and consistent, and both are well ahead of a
 model that sees the context only through hand-made features. Most of what `null_rule_16` gets
@@ -329,8 +285,6 @@ transformer's architecture adds the last 0.4 nats per climb, with fewer paramete
 | Transformer (`null_rule_16`) | | 25 minutes (16 epochs) |
 | LSTM | 2.3 hours (12 runs, four at a time on the GPU) | 7 to 11 minutes (10 epochs, two or four at a time) |
 | XGBoost | 2.4 hours (4 runs, one failed), one at a time | 50 minutes, almost all of it the hold head (about 2,200 rounds) |
-
-Scoring one seed on one split, likelihood and samples together, takes 1 to 3 minutes for each model.
 
 ### GenClimb, a published generator, retrained on this split
 
@@ -372,18 +326,16 @@ finish, at most 40 holds, and the same lookahead that keeps a missing start or f
 that no training climb has. GenClimb cannot be given part of a climb, so only the from-nothing mode
 is scored.
 
-Test, from nothing, mean ± standard deviation over seeds 42, 43 and 44. Likelihood is nats per
-climb; the samples are 459 per seed at kilter.quality's grade and angle cells, with the decoding
-rules except in the last column. "Holds drop" is mean holds at V2 minus at V11:
+Test nats per climb from nothing, mean ± standard deviation over seeds 42, 43 and 44, with and
+without the decoding rules:
 
-| Model | With rules | Without rules | `legacy_valid_v1` | Starts below finishes | A foot-only hold | Holds drop | Schema-valid without rules |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Real test climbs | | | 96.1% | 99.2% | 96.7% | 2.18 | |
-| Transformer (`null_rule_16`) | 44.58 ± 0.07 | — | 94.0% | 99.1% | 94.5% | 2.68 | — |
-| LSTM | 44.96 ± 0.02 | — | 94.4% | 98.9% | 95.3% | 2.71 | — |
-| XGBoost | 48.01 ± 0.02 | 48.36 ± 0.03 | 96.3% | 99.6% | 96.5% | 1.45 | 91.1% |
-| GenClimb, as published | 55.66 ± 0.26 | 58.18 ± 0.47 | 93.3% | 97.1% | 95.7% | 0.57 | 59.7% |
-| GenClimb with the angle | 55.91 ± 0.49 | 58.46 ± 0.60 | 95.3% | 97.5% | 97.4% | 0.01 | 61.0% |
+| Model | With rules | Without rules |
+| --- | ---: | ---: |
+| Transformer (`null_rule_16`) | 44.58 ± 0.07 | — |
+| LSTM | 44.96 ± 0.02 | — |
+| XGBoost | 48.01 ± 0.02 | 48.36 ± 0.03 |
+| GenClimb, as published | 55.66 ± 0.26 | 58.18 ± 0.47 |
+| GenClimb with the angle | 55.91 ± 0.49 | 58.46 ± 0.60 |
 
 The transformer and the LSTM are trained with the rules in the loss, so their rules-off numbers
 mean nothing (see [above](#results)).
@@ -391,13 +343,9 @@ mean nothing (see [above](#results)).
 **GenClimb is far behind every other generator here.** With the decoding rules it scores 55.7 nats
 per climb, 11.1 behind the transformer and 7.7 behind the trees. Without them it scores 58.2, also
 behind the original small [baseline](../docs/baseline.md) (50.45 without rules), which reads holds in
-the same order. Its samples are structurally sound with the rules: 93% to 95% pass the version 1
-checks, against 96% of real climbs. Without them, 89% are well formed and 60% schema-valid; its own
-site rejects such climbs and samples again.
+the same order.
 
-**It barely responds to the grade.** Real climbs lose 2.2 holds from V2 to V11; the transformer's
-samples lose 2.7, GenClimb's 0.6, and the version with the angle none. The model does read its
-source: on 6,000 validation climbs (seed 43), giving every climb a grade 6 off costs 0.9 nats per
+**It reads its conditions.** On 6,000 validation climbs (seed 43), giving every climb a grade 6 off costs 0.9 nats per
 climb (1.2 with the angle), and the encoder's output differs strongly between V2 and V11. A wrong
 angle costs only 0.15 nats, which is why adding the angle changes nothing.
 
@@ -493,15 +441,6 @@ scores 37.01 ± 0.04 and the style-tag model 37.06 on validation, which this mod
 seed 42), and its 0.06 behind the body-sized one is about the spread between seeds. Doubling the
 channels did not help either. Some of the gain may be the kernel's sense of which holds are near
 each other, at any size up to half a body.
-
-**Samples look the same.** On test, 50 per grade and angle cell, the structural checks are within
-seed noise of the control (from nothing: `legacy_valid_v1` 94.1% against 93.5%, a foot-only hold
-94.9% against 93.9%). The largest vertical gap between hand holds at V11 is 0.23 of the board's
-height for this model on every seed, as for real climbs (0.23), against 0.21-0.23 for the control.
-Completing starts and feet, its climbs lose 2.5 holds from V2 to V11 on every seed, against 2.0-2.3
-for the control and 2.2 for real climbs. A likelihood gain of this size (about 0.016 nats per scored
-token) was not expected to show in these checks: the LSTM is 0.38 nats behind the transformer and
-its samples look the same too.
 
 **Cost.** The convolution adds 92,448 parameters (3%) and makes a training step about 3x slower
 (0.067 s against 0.021 s alone on an RTX A4500): 51-63 minutes per seed, sharing the GPU, against
@@ -1213,12 +1152,6 @@ a typical untagged climb. The hand-labeled hold features add nothing on top of t
 With the five tags removed, the tagged climbs are fewer (1,415, from 1,484) and the gain
 is the same (1.35 nats, from 1.34).
 
-On validation, every sample from `null_rule_16_tags` is schema-valid, and 96.7% pass the
-version 1 checks (`legacy_valid_v1`, which also needs a foot-only hold), against 95.0% for
-`null_rule_16`. `tag_conditioning.py` records `schema_valid`, `starts_below_finishes`
-and `explicit_feet_present` for each tag separately. That matters most for `campus`,
-whose climbs legitimately have no feet.
-
 The gain depends on the tag. Campus (3.8 nats), traverse (2.0) and pinch (1.5) help
 most. Tags with fewer than 20 test climbs are left out, and ones with few more give noisy
 numbers, including the slightly negative ones for `jug` and `heel_hook`.
@@ -1270,10 +1203,6 @@ correlation of 0.84 (0.84 for `null_rule_16_tags_labels` too).
   about half as much as in real climbs (1.0 standard deviations against 2.1).
 - Movement tags such as high feet and body tension cannot be checked from holds alone.
   The model may follow them, but neither test can tell.
-- Turning a tag on costs some version 1 validity: 91.9% of samples pass with one tag on,
-  against 96.9% with all tags off. Every sample stays schema-valid. Most of the drop is
-  `campus` climbs without foot holds, which is what the tag asks for, and most of the rest
-  is `traverse` climbs whose starts are not below their finishes.
 - The tags come from free text with simple rules, so each carries some noise.
 
 `summary.json` in [`results/tag_conditioning/`](../results/tag_conditioning/) has every

@@ -10,7 +10,6 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "experiments"))
 
 from kilter.data import BOS, EOS, FINISH, FOOT, HAND, PAD, SEP, START, Board  # noqa: E402
-from kilter.quality import climb_checks  # noqa: E402
 from kilter.sampling import generate  # noqa: E402
 from lstm_model import ClimbLSTM, LSTMConfig  # noqa: E402
 try:  # XGBoost is in the optional "experiments" extra.
@@ -20,7 +19,6 @@ except ImportError:
     xgboost = None
 
 BOARD = Board.from_csv(ROOT / "data" / "training" / "hold_vocabulary.csv")
-Y_OF = {h: float(BOARD.y[i]) for i, h in enumerate(BOARD.holds)}
 
 
 def token(dense, role):
@@ -47,13 +45,12 @@ class LSTMTest(unittest.TestCase):
         self.assertFalse(torch.allclose(real, null))
         self.assertFalse(torch.allclose(real[:, -1], no_given[:, -1]))
 
-    def test_kilter_sampler_with_rules_gives_schema_valid_climbs(self):
+    def test_sampler_with_rules_ends_its_climbs(self):
         generator = torch.Generator().manual_seed(0)
         for grade in (None, 3):
             climb = generate(self.model, BOARD, grade, 40, given=[(BOARD.holds[3], START)], generator=generator)
             self.assertTrue(climb["ended_with_eos"])
-            checks, _ = climb_checks(climb["holds"], Y_OF, [(BOARD.holds[3], START)], 40)
-            self.assertTrue(checks["schema_valid"] and checks["constraint_satisfied"])
+            self.assertEqual(climb["holds"][0]["hold_token"], BOARD.holds[3])
 
 
 @unittest.skipIf(xgboost is None, "xgboost is not installed (uv pip install --python .venv/bin/python -e '.[experiments]')")
@@ -124,11 +121,10 @@ class TreeGeneratorTest(unittest.TestCase):
         mask = torch.tensor([[False, False, True, True]])
         torch.testing.assert_close(self.model(tokens, conditions, output_mask=mask), whole[mask])
 
-    def test_kilter_sampler_with_rules_gives_schema_valid_climbs(self):
+    def test_sampler_with_rules_ends_its_climbs(self):
         generator = torch.Generator().manual_seed(0)
         climb = generate(self.model, BOARD, 5, 40, generator=generator)
-        checks, _ = climb_checks(climb["holds"], Y_OF, max_holds=40)
-        self.assertTrue(climb["ended_with_eos"] and checks["schema_valid"])
+        self.assertTrue(climb["ended_with_eos"])
 
 
 if __name__ == "__main__":
