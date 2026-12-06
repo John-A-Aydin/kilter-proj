@@ -75,7 +75,7 @@
 
 % conditions
 \node[box, fill=white, minimum width=2.5cm, inner sep=1.5pt] (cin) at (6.2, 3.5)
-  {grade $g/16$ (or null flag),\\ angle $a/90$, sin/cos of both\\ at 4 frequencies; board $\ell$};
+  {grade $g/16$ (or null flag),\\ angle $a/90$, sin/cos of both\\ at 4 frequencies, board $\ell$};
 \pic (cnd) at (6.2, 2.05) {mlp};
 \node[dimlab, anchor=east] at (cnd-a) {19 (+8)};
 \node[dimlab, anchor=east] at (cnd-b) {192, GELU};
@@ -84,7 +84,7 @@
 \draw[->] (cin.south) -- (cnd-in);
 \draw[->] (cnd-out) |- (s2.east);
 
-\node[dimlab, anchor=south west] at (3.4, 0.5) {added at every position; dropout 0.1};
+\node[dimlab, anchor=south west] at (3.4, 0.5) {added at every position, then dropout 0.1};
 \draw[->] (s2.south) -- (3.3, 0.45) -- node[dimlab, above, pos=0.8] {$T \times 192$} (10.6, 0.45) -- (10.6, 0.95);
 
 \begin{scope}[xshift=2.0cm]
