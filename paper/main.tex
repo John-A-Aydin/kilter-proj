@@ -91,7 +91,7 @@ user. The second is \emph{grading}: predict the grade that the community would a
 Both are of practical use to climbers and route setters, and both have been studied
 \citep{dobles2017,duh2021,petashvili2023,stotz2026}. Existing work, however, treats the two tasks
 separately, mostly on a single MoonBoard edition, and evaluates generators by inspecting a few
-dozen samples rather than with a quantitative held-out measure.
+dozen samples, with no quantitative held-out measure.
 
 This project asks whether a single model, trained generatively on climbs from several boards, can
 serve as a general-purpose model for the domain, in the sense used for foundation models in language
@@ -223,7 +223,7 @@ problems are set at only two angles. The multi-board training split contains 7.1
 9.12M with the three special tokens of each climb, so the 16-epoch schedule processes about 146M
 tokens: about 43 per parameter of the 3.42M-parameter model, twice the compute-optimal ratio of about
 20 \citep{hoffmann2022}. Because these are repeated passes over 9.1M unique tokens, the model is
-limited by data rather than compute, where repetition beyond a few epochs yields diminishing returns
+data-limited, a regime where repetition beyond a few epochs yields diminishing returns
 \citep{muennighoff2023}; we therefore choose model size and schedule on validation (Section~\ref{sec:multiboard}).
 
 \begin{table}[t]
@@ -437,7 +437,7 @@ completing a climb around given holds (0.49 nats), where attention can refer dir
 hold while the LSTM must carry them in its state. The trees trail by 3.4 nats, which suggests that
 hand-crafted features of the context miss much of how holds relate. GenClimb is 11.1 nats behind the
 transformer from scratch. Its validation loss stops improving by epoch 3 or 4 with training loss level
-with it, so the gap is not due to under-training; likely causes are its constant learning rate, its
+with it, so it has converged; likely causes of the gap are its constant learning rate, its
 two-token encoding of each hold and role, and the absence of hold geometry. Most of the transformer's
 advantage over the original baseline therefore comes from the formulation and training recipe shared
 with the LSTM; the attention architecture contributes the final 0.4 nats with fewer parameters.
@@ -573,8 +573,8 @@ Not every ablation run converged. The single-board models train for 16 epochs of
 between 103 steps per epoch (MoonBoard 2024) and 1,186 (Kilter), against 2,575 for the full model,
 which trains on every board's rows. For 10 of the 24 single-board models the best validation score was
 at the final epoch, and for 19 it was at epoch 15 or 16, so their validation loss was most likely
-still falling. Part of the gap between the full model and the single-board models may therefore be
-under-training rather than the absence of other boards, and the gains from sharing in
+still falling. Part of the gap between the full model and the single-board models may therefore come
+from under-training of the single-board models, and the gains from sharing in
 Table~\ref{tab:ablations} are probably overestimates, by an amount we did not measure. The other
 ablations reached their best epoch before the end of the schedule (epochs 8--15), apart from one
 seed without the rule mask (epoch 16).
@@ -591,8 +591,8 @@ grade. When completing a real climb's start holds plus every other foot, 97.6\% 
 completions pass the full structural check, compared with 10--16\% for the original baseline, which was
 never trained for conditional completion and can only be constrained at decoding time. The likelihood gains from the convolution and multi-board
 training (about 0.016 nats per token) do not produce visible changes in these statistics; the LSTM,
-0.38 nats behind, also produces samples with the same statistics. We regard these checks as
-sanity tests rather than measures of quality.
+0.38 nats behind, also produces samples with the same statistics. We regard these checks only as
+sanity tests.
 
 \subsection{What the hold representations encode}
 \label{sec:probes}
@@ -655,7 +655,7 @@ Table~\ref{tab:probes} shows that hold type is linearly decodable from every tra
 vectors at 71--82\% balanced accuracy, far above the controls; usage counts alone reach 53\%, so the
 models encode substantially more than how often a hold is used in each role. The convolution model
 improves both the static and the in-context representations, even though the convolution's weights
-describe offsets between cells rather than holds: one interpretation, not tested here, is that with
+describe only offsets between grid cells: one interpretation, not tested here, is that with
 spatial relations supplied by the convolution, the hold embeddings carry more of the hold's identity.
 The LSTM's embeddings encode grip direction best (19\textdegree), a result we cannot yet explain.
 Multi-board training improves the in-context type read-out on every seed (0.74 against 0.70 for all
@@ -705,8 +705,7 @@ the subset of 1,247 rows whose climb has more than 25 ascents at that angle.}
 
 Table~\ref{tab:grading} summarizes the results. Read with a frozen MLP head, the generator beats the
 bag-of-holds baseline by 0.12 grades of RMSE ($p < 0.001$ in every ascent subset), and beats the same
-architecture with random weights by 0.24, so the gain comes from generative pretraining rather than the
-architecture. The Bayes read-out, which uses no trained head at all, also improves on the baseline on
+architecture with random weights by 0.24, so the gain comes from generative pretraining. The Bayes read-out, which uses no trained head at all, also improves on the baseline on
 the full test set. Fine-tuning closes most of the remaining gap: the fine-tuned multi-board convolution
 model reaches 1.242 RMSE, better than the BERT-style encoder (1.265, $p = 0.0002$), LightGBM (1.295)
 and the CNN of prior work (1.318). Differences among the fine-tuned generators are small (0.004--0.010)
@@ -780,9 +779,8 @@ untrained and only the shared position network, convolution and transformer tran
 every board including MoonBoard 2016, with every MoonBoard 2016 climb whose holds and roles match a
 validation or test problem removed (4,987 rows, at any angle), because the generator is conditioned on
 grade and would otherwise see held-out grades; and a random initialization. The two pretrained
-starting points are new generators trained for this comparison, not the multi-board model used
-elsewhere in this paper. Their pretraining keeps our own multi-board split, which partitions MoonBoard
-2016 differently from \citet{duh2021}, so the removal above is what keeps PointGrade's validation and
+starting points are new generators trained for this comparison. Their pretraining keeps our own multi-board split, which partitions MoonBoard
+2016 differently from \citet{duh2021}, so the removal above keeps PointGrade's validation and
 test problems out; the multi-board model used elsewhere was trained without it and has seen many of
 those problems with their grades, so we do not evaluate it on this split. Only fine-tuning and
 evaluation use PointGrade's partition, exactly as published. Each starting point is fine-tuned on the
@@ -842,10 +840,10 @@ the lowest validation MSE. The dotted line marks the lowest validation MSE reach
 \section{Limitations}
 %% ===========================================================================
 
-\emph{Likelihood is not quality.} No climber has rated the generated climbs in a controlled
+\emph{Likelihood and quality.} No climber has rated the generated climbs in a controlled
 comparison, and the structural checks do not change for gains of the size reported here. The
-improvements in Table~\ref{tab:generation} show that the model predicts real climbs better, not that
-it sets better climbs. \emph{Test overlap.} About 4\% of Kilter test rows share their hand holds with
+improvements in Table~\ref{tab:generation} show that the model predicts real climbs better; whether
+it also sets better climbs is untested. \emph{Test overlap.} About 4\% of Kilter test rows share their hand holds with
 a training climb, which may flatter every model's test score slightly.
 \emph{Labels.} Grades are consensus labels, often from a single ascent, and the highest grades have
 very few climbs. \emph{Single seeds} were used for the model-size sweep and the cross-board
@@ -853,7 +851,7 @@ regularizers, so small effects there cannot be excluded. \emph{Unconverged ablat
 single-board models in Table~\ref{tab:ablations} took far fewer training steps than the full model,
 and many were still improving at the end of their schedule, so the benefit of training on every board
 is probably overstated. A comparison at an equal number of steps was not run. \emph{Approximate geometry.} MoonBoard holds
-are placed on the Kilter grid only approximately, and the model sees hold positions but not their
+are placed on the Kilter grid only approximately, and the model sees only hold positions, without their
 three-dimensional shape.
 
 %% ===========================================================================
