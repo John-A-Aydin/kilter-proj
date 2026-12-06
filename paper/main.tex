@@ -214,6 +214,43 @@ are removed and not counted.}
 \label{tab:boards}
 \end{table}
 
+\paragraph{Statistics.}
+Table~\ref{tab:stats} summarizes the climbs by board family. Kilter climbs are the longest, with 12.6
+holds on average, and MoonBoard problems the shortest (8.2), since they have no foot holds; hands make
+up two thirds of MoonBoard tokens. Median grades are V4--V5 on every family. MoonBoard grades rest on
+more ascents (a median of five; 18\% of rows have a single ascent, against 42\% on Kilter), and MoonBoard
+problems are set at only two angles. The multi-board training split contains 7.14M hold tokens, or
+9.12M with the three special tokens of each climb, so the 16-epoch schedule processes about 146M
+tokens: about 43 per parameter of the 3.42M-parameter model, twice the compute-optimal ratio of about
+20 \citep{hoffmann2022}. Because these are repeated passes over 9.1M unique tokens, the model is
+limited by data rather than compute, where repetition beyond a few epochs yields diminishing returns
+\citep{muennighoff2023}; we therefore choose model size and schedule on validation (Section~\ref{sec:multiboard}).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{lrrrr}
+\toprule
+& Kilter & Tension & MoonBoard & All \\
+\midrule
+Layouts & 1 & 3 & 4 & 8 \\
+Rows & 337,380 & 179,363 & 215,728 & 732,471 \\
+Holds/climb (sd) & 12.6 (4.4) & 10.7 (3.4) & 8.2 (2.0) & 10.8 (4.1) \\
+Hand / foot (\%) & 42 / 35 & 43 / 31 & 67 / 0 & 48 / 26 \\
+Start / finish (\%) & 14 / 9 & 16 / 10 & 20 / 13 & 16 / 10 \\
+Median grade & V5 & V4 & V5 & V5 \\
+Grade IQR & V3--V7 & V3--V6 & V4--V6 & V3--V6 \\
+Wall angles & 15 & 14 & 2 & 15 \\
+Single ascent & 42\% & 34\% & 18\% & 33\% \\
+Hold tokens & 4.24M & 1.91M & 1.77M & 7.93M \\
+\bottomrule
+\end{tabular}
+\caption{Climb statistics by board family, over all three splits. Rows are climb--angle rows; roles
+are shares of hold tokens; \emph{single ascent} is the share of rows whose grade comes from one ascent.}
+\label{tab:stats}
+\end{table}
+
 \paragraph{Hold labels.}
 For analysis only, every Kilter hold was labelled by hand with a type (edge, jug, pinch, sloper or
 foot chip) and one grip direction on a 16-point compass. The 476 holds comprise 195 edges, 170 foot
@@ -416,6 +453,7 @@ grade is worth only about 0.5 nats per climb relative to a null grade, and a sin
 50\% null grades nearly matches both specialists.
 
 \subsection{Convolution and multi-board training}
+\label{sec:multiboard}
 
 The lower half of Table~\ref{tab:generation} shows a $2\times2$ design. The body-sized convolution
 improves test likelihood by 0.22 nats and validation by 0.25, in every mode and on every seed (test
