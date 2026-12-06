@@ -41,7 +41,7 @@ uv sync --frozen            # or use an existing .venv
 #    should end with a line like {"smoke": "ok", ...}; it writes nothing to results/
 
 # 2. The real run: all three variants, three seeds
-.venv/bin/python experiments/pointgrade_comparison.py 2>&1 | tee pointgrade.log
+mkdir -p logs && .venv/bin/python experiments/pointgrade_comparison.py 2>&1 | tee logs/pointgrade.log
 ```
 
 **Expected time:** about 13 hours on one RTX A4500. Most of it is the 6 pretraining runs at about

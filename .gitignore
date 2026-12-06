@@ -10,3 +10,6 @@ data/.kilter-export-*/
 
 # Local secrets (Google service-account key)
 .env
+
+# Local run logs
+/logs/

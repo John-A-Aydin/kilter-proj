@@ -1,10 +1,10 @@
 """Validation curves for fine-tuning on PointGrade's MoonBoard 2016 split, from pretrained and random starts.
 
-Reads the per-epoch log lines of ``pointgrade_comparison.py --plateau`` (pointgrade_plateau.log), saves them to
+Reads the per-epoch log lines of ``pointgrade_comparison.py --plateau`` (logs/pointgrade_plateau.log), saves them to
 results/pointgrade_comparison/curves_plateau.json, and plots validation MSE and within-one accuracy against
 epoch for every variant and seed. A dot marks each run's best epoch (lowest validation MSE, the checkpoint kept).
 
-    .venv/bin/python experiments/plot_pointgrade_curves.py [--log pointgrade_plateau.log]
+    .venv/bin/python experiments/plot_pointgrade_curves.py [--log logs/pointgrade_plateau.log]
 """
 import argparse
 from collections import defaultdict
@@ -42,7 +42,7 @@ def read_curves(log):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--log", default=str(ROOT / "pointgrade_plateau.log"))
+    parser.add_argument("--log", default=str(ROOT / "logs" / "pointgrade_plateau.log"))
     args = parser.parse_args()
     curves = read_curves(args.log)
     (OUTPUT / "curves_plateau.json").write_text(json.dumps(curves, indent=1) + "\n")
