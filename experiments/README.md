@@ -12,6 +12,7 @@ repository root.
 | [`final_test.py`](final_test.py) | How do the models chosen on validation score on test? Opens a test set once, on record. | `results/final_test/` |
 | [`lstm_generator.py`](lstm_generator.py) | How well does an LSTM generate climbs, with the transformer's task, data, recipe and decoding rules? | [`results/lstm_generator/`](../results/lstm_generator/) |
 | [`xgboost_generator.py`](xgboost_generator.py) | How well do gradient-boosted trees generate climbs, on the same task and data and with the same decoding rules? | [`results/xgboost_generator/`](../results/xgboost_generator/) |
+| [`random_policy.py`](random_policy.py) | How likely are held-out Kilter climbs under a policy that picks uniformly among the tokens the decoding rules allow? | [`results/random_policy/`](../results/random_policy/) |
 | [`genclimb_baseline.py`](genclimb_baseline.py) | How does GenClimb, a published Kilter climb generator, do when retrained on the same split and scored the same way? | [`results/genclimb_baseline/`](../results/genclimb_baseline/) |
 | [`conv_transformer.py`](conv_transformer.py) | Does adding body-sized convolutions over a picture of the board to the transformer help it generate climbs? | [`results/conv_transformer/`](../results/conv_transformer/) |
 | [`conv_finetune_grader.py`](conv_finetune_grader.py) | Fine-tuned end to end for grading, does the convolution model still grade better than the same transformer without it? | [`results/conv_finetune_grader/`](../results/conv_finetune_grader/) |

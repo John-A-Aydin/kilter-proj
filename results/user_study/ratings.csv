@@ -1,0 +1,16 @@
+participant,board,angle,requested_grade,participant_grade,quality
+1,kilter,45,3,5,3.25
+1,kilter,45,4,6,3.75
+1,kilter,45,5,5,4
+1,kilter,45,6,6,4.25
+1,kilter,45,7,7,4.5
+2,kilter,45,2,3,1
+2,kilter,45,3,3,4
+2,kilter,45,4,9,1
+2,kilter,45,5,5,4
+2,kilter,45,6,8,3
+3,kilter,45,4,6,3
+3,kilter,45,5,7,3.5
+3,kilter,45,6,5,5
+3,kilter,45,7,9,2
+3,kilter,45,8,8,4
