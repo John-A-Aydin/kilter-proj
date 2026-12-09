@@ -35,7 +35,7 @@
 
 \newcommand{\model}[1]{\texttt{#1}}
 
-\title{Board-FM: a Foundation Model for Standardized Climbing Boards}
+\title{A Pretrained Model for Generating and Grading Climbs on Standardized Climbing Boards}
 \author{
     John A. Aydin
 }
@@ -407,7 +407,11 @@ context features plus a bag of the context's tokens, factored as $p(\text{role})
 \mid \text{role})$. \emph{GenClimb} \citep{genclimb} is a published Kilter generator, a 26.8M-parameter
 encoder--decoder transformer, which we reimplemented from its training script and retrained on our
 split with its published configuration. It cannot condition on given holds, so only the scratch mode is
-scored. The \emph{random policy} picks uniformly among the tokens that the decoding rules allow at each
+scored. \emph{Boardsesh climbgen} \citep{boardseshclimbgen} is a small decoder-only transformer (0.47M
+parameters) that writes the angle and grade, then the climb's (hold, role) tokens from bottom to top. We
+reimplemented it from its training script and retrained it on our split with its published configuration,
+without its style tags, some of which are computed from the climb itself. Its order places feet among the
+start holds, so it is also scored only from scratch, with the decoding rules adapted to its order. The \emph{random policy} picks uniformly among the tokens that the decoding rules allow at each
 step and ignores grade and angle, so it shows how likely the held-out climbs are under the rules alone.
 
 \begin{table*}[t]
@@ -422,6 +426,7 @@ Model & Params & Scratch & Starts & Mean & Mean \\
 Random policy & -- & 84.66 & 73.05 & 78.86 & 79.28 \\
 GenClimb, retrained \citep{genclimb} & 26.8M & 55.66 & -- & -- & -- \\
 XGBoost & -- & 48.01 & 40.73 & 44.37 & 44.46 \\
+Boardsesh climbgen, retrained \citep{boardseshclimbgen} & 0.47M & 46.93 & -- & -- & -- \\
 LSTM & 4.05M & 44.96 & 37.71 & 41.34 & 41.46 \\
 Transformer & 2.86M & 44.58 & 37.43 & 41.00 & 41.15 \\
 \midrule
@@ -432,7 +437,7 @@ Transformer & 2.86M & 44.58 & 37.43 & 41.00 & 41.15 \\
 \end{tabular}
 \caption{Negative log-likelihood of held-out Kilter climbs (lower is better), with the decoding rules
 applied, mean over three seeds. Seed standard deviations are 0.01--0.07 for every model except
-GenClimb (0.26). GenClimb cannot score the conditional modes. The random policy has no parameters or seed.}
+GenClimb (0.26). GenClimb and Boardsesh climbgen cannot score the conditional modes. The random policy has no parameters or seed.}
 \label{tab:generation}
 \end{table*}
 
@@ -445,6 +450,8 @@ with it, so it has converged. Likely causes of the gap are its constant learning
 two-token encoding of each hold and role, and the absence of hold placement. Most of the transformer's
 advantage over GenClimb is therefore shared with the LSTM, which uses the same formulation and
 training settings, and the attention architecture contributes the final 0.3 nats with fewer parameters.
+Boardsesh climbgen, a sixth of the transformer's size, is 2.35 nats behind it from scratch, between
+XGBoost and the LSTM.
 
 % The training settings were chosen on validation by varying one factor at a time, starting from the large
 % model with a 50\% null grade (41.58 nats per climb, validation mean). Training for 16 instead of 8 epochs (41.37) and
@@ -840,7 +847,7 @@ We trained a single autoregressive transformer over the holds of three families 
 and evaluated it as a general model for the domain. Writing climbs as canonically ordered token
 sequences made generation, completion and grading available from one network, and made generators
 comparable by exact held-out likelihood, a comparison that prior work in this area has lacked. The
-transformer outperforms an LSTM, gradient-boosted trees and a published generator on the same data. A
+transformer outperforms an LSTM, gradient-boosted trees and two open-source generators on the same data. A
 climber-sized convolution and training on Tension and MoonBoard climbs each improve it consistently, and
 the resulting model, fine-tuned, is the most accurate Kilter grader we tested. On PointGrade's
 MoonBoard 2016 split it matches or exceeds PointGrade without hold scans, although there most of the
