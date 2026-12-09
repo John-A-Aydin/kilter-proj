@@ -1,0 +1,298 @@
+{
+  "config": {
+    "batch_size": 256,
+    "dim": 96,
+    "epochs": 20,
+    "ff": 288,
+    "grad_clip": 1.0,
+    "hard_oversample": true,
+    "heads": 4,
+    "layers": 3,
+    "learning_rate": 0.002,
+    "name": "climbgen",
+    "warmup": 0.05,
+    "weight_decay": 0.05
+  },
+  "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+  "description": "Boardsesh climbgen v2 writer (huggingface.co/fisharmnic/boardsesh-climbgen) reimplemented and retrained on null_rule_16's rows and split, conditioned on angle and grade",
+  "runs": [
+    {
+      "run": "runs/climbgen_baseline/climbgen_s42_53b2a1dbdc8ccb83",
+      "run_id": "53b2a1dbdc8ccb83",
+      "seed": 42,
+      "test": {
+        "evaluation": {
+          "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+          "evaluation_id": "deb3b1718029c2eb",
+          "evaluator_version": 2,
+          "kind": "generation",
+          "model": "53b2a1dbdc8ccb83",
+          "settings": {
+            "likelihood_modes": [
+              "scratch",
+              "starts",
+              "starts_feet"
+            ],
+            "null_grade": true,
+            "rules": true
+          },
+          "sources": {
+            "experiments/climbgen_baseline.py": "0817b06bf8f0aefd8699f283ff6cfe507ac893e21dc7d6a0ea5693fdffb67f43",
+            "experiments/climbgen_model.py": "9e5c0fdf722447c6459dd54c67f2cd5247a7bacf6700b71fd40767c6366ef14d",
+            "experiments/generators.py": "e7e4437f328cbe474286aee7ab5dcede82cb3d45c1063b4d55ae643903241c60",
+            "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+            "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+            "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+            "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+          },
+          "split": "test"
+        },
+        "likelihood": {
+          "scratch": {
+            "nll_per_climb": 47.14791916985339,
+            "nll_rules": 46.95579888311696
+          }
+        },
+        "minutes": 0.01,
+        "split": "test"
+      },
+      "training": {
+        "best_epoch": 16,
+        "best_validation_nll_per_climb": 47.217108076453265,
+        "parameters": 470688,
+        "training_minutes": 4.72,
+        "training_rows": 364773
+      },
+      "validation": {
+        "evaluation": {
+          "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+          "evaluation_id": "8886f0829688eec8",
+          "evaluator_version": 2,
+          "kind": "generation",
+          "model": "53b2a1dbdc8ccb83",
+          "settings": {
+            "likelihood_modes": [
+              "scratch",
+              "starts",
+              "starts_feet"
+            ],
+            "null_grade": true,
+            "rules": true
+          },
+          "sources": {
+            "experiments/climbgen_baseline.py": "0817b06bf8f0aefd8699f283ff6cfe507ac893e21dc7d6a0ea5693fdffb67f43",
+            "experiments/climbgen_model.py": "9e5c0fdf722447c6459dd54c67f2cd5247a7bacf6700b71fd40767c6366ef14d",
+            "experiments/generators.py": "e7e4437f328cbe474286aee7ab5dcede82cb3d45c1063b4d55ae643903241c60",
+            "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+            "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+            "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+            "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+          },
+          "split": "validation"
+        },
+        "likelihood": {
+          "scratch": {
+            "nll_per_climb": 47.217108076453265,
+            "nll_rules": 47.02742949329461
+          }
+        },
+        "minutes": 0.01,
+        "split": "validation"
+      }
+    },
+    {
+      "run": "runs/climbgen_baseline/climbgen_s43_9e9fb3689a03acf6",
+      "run_id": "9e9fb3689a03acf6",
+      "seed": 43,
+      "test": {
+        "evaluation": {
+          "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+          "evaluation_id": "0d6f3b55ee5266eb",
+          "evaluator_version": 2,
+          "kind": "generation",
+          "model": "9e9fb3689a03acf6",
+          "settings": {
+            "likelihood_modes": [
+              "scratch",
+              "starts",
+              "starts_feet"
+            ],
+            "null_grade": true,
+            "rules": true
+          },
+          "sources": {
+            "experiments/climbgen_baseline.py": "0817b06bf8f0aefd8699f283ff6cfe507ac893e21dc7d6a0ea5693fdffb67f43",
+            "experiments/climbgen_model.py": "9e5c0fdf722447c6459dd54c67f2cd5247a7bacf6700b71fd40767c6366ef14d",
+            "experiments/generators.py": "e7e4437f328cbe474286aee7ab5dcede82cb3d45c1063b4d55ae643903241c60",
+            "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+            "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+            "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+            "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+          },
+          "split": "test"
+        },
+        "likelihood": {
+          "scratch": {
+            "nll_per_climb": 47.11678300979342,
+            "nll_rules": 46.925960097601056
+          }
+        },
+        "minutes": 0.01,
+        "split": "test"
+      },
+      "training": {
+        "best_epoch": 16,
+        "best_validation_nll_per_climb": 47.179222283523266,
+        "parameters": 470688,
+        "training_minutes": 4.65,
+        "training_rows": 364773
+      },
+      "validation": {
+        "evaluation": {
+          "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+          "evaluation_id": "9c9c450669a9fed6",
+          "evaluator_version": 2,
+          "kind": "generation",
+          "model": "9e9fb3689a03acf6",
+          "settings": {
+            "likelihood_modes": [
+              "scratch",
+              "starts",
+              "starts_feet"
+            ],
+            "null_grade": true,
+            "rules": true
+          },
+          "sources": {
+            "experiments/climbgen_baseline.py": "0817b06bf8f0aefd8699f283ff6cfe507ac893e21dc7d6a0ea5693fdffb67f43",
+            "experiments/climbgen_model.py": "9e5c0fdf722447c6459dd54c67f2cd5247a7bacf6700b71fd40767c6366ef14d",
+            "experiments/generators.py": "e7e4437f328cbe474286aee7ab5dcede82cb3d45c1063b4d55ae643903241c60",
+            "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+            "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+            "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+            "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+          },
+          "split": "validation"
+        },
+        "likelihood": {
+          "scratch": {
+            "nll_per_climb": 47.179222283523266,
+            "nll_rules": 46.99159577324191
+          }
+        },
+        "minutes": 0.01,
+        "split": "validation"
+      }
+    },
+    {
+      "run": "runs/climbgen_baseline/climbgen_s44_6ae2400b9f2e33ae",
+      "run_id": "6ae2400b9f2e33ae",
+      "seed": 44,
+      "test": {
+        "evaluation": {
+          "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+          "evaluation_id": "6e62308bfa4b5699",
+          "evaluator_version": 2,
+          "kind": "generation",
+          "model": "6ae2400b9f2e33ae",
+          "settings": {
+            "likelihood_modes": [
+              "scratch",
+              "starts",
+              "starts_feet"
+            ],
+            "null_grade": true,
+            "rules": true
+          },
+          "sources": {
+            "experiments/climbgen_baseline.py": "0817b06bf8f0aefd8699f283ff6cfe507ac893e21dc7d6a0ea5693fdffb67f43",
+            "experiments/climbgen_model.py": "9e5c0fdf722447c6459dd54c67f2cd5247a7bacf6700b71fd40767c6366ef14d",
+            "experiments/generators.py": "e7e4437f328cbe474286aee7ab5dcede82cb3d45c1063b4d55ae643903241c60",
+            "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+            "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+            "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+            "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+          },
+          "split": "test"
+        },
+        "likelihood": {
+          "scratch": {
+            "nll_per_climb": 47.1098146711206,
+            "nll_rules": 46.91672913255075
+          }
+        },
+        "minutes": 0.01,
+        "split": "test"
+      },
+      "training": {
+        "best_epoch": 15,
+        "best_validation_nll_per_climb": 47.204625536486624,
+        "parameters": 470688,
+        "training_minutes": 4.69,
+        "training_rows": 364773
+      },
+      "validation": {
+        "evaluation": {
+          "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+          "evaluation_id": "3e0f655dd9644505",
+          "evaluator_version": 2,
+          "kind": "generation",
+          "model": "6ae2400b9f2e33ae",
+          "settings": {
+            "likelihood_modes": [
+              "scratch",
+              "starts",
+              "starts_feet"
+            ],
+            "null_grade": true,
+            "rules": true
+          },
+          "sources": {
+            "experiments/climbgen_baseline.py": "0817b06bf8f0aefd8699f283ff6cfe507ac893e21dc7d6a0ea5693fdffb67f43",
+            "experiments/climbgen_model.py": "9e5c0fdf722447c6459dd54c67f2cd5247a7bacf6700b71fd40767c6366ef14d",
+            "experiments/generators.py": "e7e4437f328cbe474286aee7ab5dcede82cb3d45c1063b4d55ae643903241c60",
+            "kilter/data.py": "11a1d2a033c95bce6b484574ec3b295e4077fb4606db80cef2a3e4ef3947e1cb",
+            "kilter/experiment.py": "3a2e9ee621f8314126b60de42749a27f65ae761f0fa905835c21052b037ed6b8",
+            "kilter/model.py": "716e602a8f59a580392c8224c697fdb4f61a3b5eba40cde19a79ecbc3bb413b5",
+            "kilter/sampling.py": "2ab5e1ce126dcbb774712c42227207157d3302a13b26201ae051514a629fb5f5"
+          },
+          "split": "validation"
+        },
+        "likelihood": {
+          "scratch": {
+            "nll_per_climb": 47.204625536486624,
+            "nll_rules": 47.01397390820589
+          }
+        },
+        "minutes": 0.01,
+        "split": "validation"
+      }
+    }
+  ],
+  "scratch_rules": {
+    "test": {
+      "mean": 46.93282937108959,
+      "std": 0.016673362808618374,
+      "values": [
+        46.95579888311696,
+        46.925960097601056,
+        46.91672913255075
+      ]
+    },
+    "validation": {
+      "mean": 47.010999724914136,
+      "std": 0.014779449649057324,
+      "values": [
+        47.02742949329461,
+        46.99159577324191,
+        47.01397390820589
+      ]
+    }
+  },
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "selection": "epoch with the lowest validation nats per climb"
+}
