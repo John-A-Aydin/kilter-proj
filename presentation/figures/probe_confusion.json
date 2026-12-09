@@ -1,0 +1,103 @@
+{
+ "source": "experiments/hold_label_probes.py --model conv (hold_vector representation, hand types), rerun with hand_type_confusion saved; the hold_vector scores match results/hold_label_probes_conv/summary.json",
+ "types": [
+  "jug",
+  "edge",
+  "sloper",
+  "pinch"
+ ],
+ "seeds": [
+  42,
+  43,
+  44
+ ],
+ "hand_type_balanced_accuracy": {
+  "mean": 0.8164941077441078,
+  "std": 0.002023162536079204,
+  "values": [
+   0.8166826923076922,
+   0.8143832556332556,
+   0.8184163752913752
+  ]
+ },
+ "confusion_by_seed": {
+  "42": [
+   [
+    59.0,
+    13.6,
+    6.6,
+    0.8
+   ],
+   [
+    30.6,
+    155.2,
+    5.0,
+    4.2
+   ],
+   [
+    1.4,
+    0.6,
+    6.6,
+    0.4
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    22.0
+   ]
+  ],
+  "43": [
+   [
+    55.6,
+    15.4,
+    8.2,
+    0.8
+   ],
+   [
+    26.6,
+    154.8,
+    9.0,
+    4.6
+   ],
+   [
+    1.6,
+    0.2,
+    7.0,
+    0.2
+   ],
+   [
+    0.0,
+    0.0,
+    0.2,
+    21.8
+   ]
+  ],
+  "44": [
+   [
+    57.0,
+    14.4,
+    8.2,
+    0.4
+   ],
+   [
+    27.8,
+    150.2,
+    13.0,
+    4.0
+   ],
+   [
+    1.4,
+    0.4,
+    7.2,
+    0.0
+   ],
+   [
+    0.2,
+    0.0,
+    0.0,
+    21.8
+   ]
+  ]
+ }
+}

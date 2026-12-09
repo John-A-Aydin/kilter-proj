@@ -142,6 +142,45 @@ def figure_attention():
     save(fig, "attention.png", bbox_inches="tight", pad_inches=0.05)
 
 
+# The author's beta for Drawing the Priest: which hand moves at each step, and to which hold, in the
+# attention figure's hold names (holds 1-11 of board_order.png are S1, S2, H1-H8 and Fin1).
+BETA_START = {"Left": "S1", "Right": "S2"}
+BETA_MOVES = [("Left", "H1"), ("Left", "H2"), ("Right", "H3"), ("Left", "H5"), ("Right", "H4"),
+              ("Right", "H6"), ("Left", "H7"), ("Right", "H8"), ("Left", "Fin1"), ("Right", "Fin1")]
+
+
+def figure_beta():
+    """Each hand's hold after every move of the beta, one column per move."""
+    names = token_labels(json.loads(ATTENTION.read_text())["modes"]["scratch"]["tokens"])
+    assert all(hold in names for _, hold in BETA_MOVES) and set(BETA_START.values()) <= set(names)
+    hands = ("Left", "Right")
+    states = [dict(BETA_START)]
+    for hand, hold in BETA_MOVES:
+        states.append({**states[-1], hand: hold})
+    fig, ax = plt.subplots(figsize=(8.6, 1.15))
+    for column, state in enumerate(states):
+        moved = BETA_MOVES[column - 1][0] if column else None
+        for row, hand in enumerate(hands):
+            active = hand == moved
+            ax.add_patch(Rectangle((column - 0.42, row - 0.32), 0.84, 0.64, linewidth=0,
+                                   facecolor=GARNET if active else "#EFEFEF"))
+            ax.text(column, row, state[hand], ha="center", va="center", fontsize=10,
+                    color="white" if active else (INK if column == 0 else MUTED),
+                    fontweight="bold" if active else "normal")
+            if active:
+                ax.annotate("", xy=(column - 0.43, row), xytext=(column - 0.57, row),
+                            arrowprops=dict(arrowstyle="-|>", color=GARNET, lw=1.2, shrinkA=0, shrinkB=0))
+    ax.set_xticks(range(len(states)), ["start"] + [str(i) for i in range(1, len(states))], fontsize=9)
+    ax.set_yticks(range(len(hands)), [f"{h} hand" for h in hands], fontsize=10)
+    ax.set_xlim(-0.55, len(states) - 0.45)
+    ax.set_ylim(len(hands) - 0.5, -0.5)
+    ax.tick_params(length=0)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    fig.tight_layout()
+    save(fig, "beta.png", bbox_inches="tight", pad_inches=0.05)
+
+
 def figure_labels():
     """Every hold coloured by its hand-labelled type."""
     colors = {"jug": "#2ECC71", "edge": "#4DF5FD", "pinch": "#FF00FF", "sloper": "#FFD400", "foot": "#FF8A00"}
@@ -277,6 +316,33 @@ def figure_confusion():
                                                     "within_one": within, "rmse": rmse}, indent=1))
 
 
+def figure_probe_confusion():
+    """Hand-type confusion of logistic regression on the convolution transformer's hold vectors, mean of three seeds.
+
+    Reads figures/probe_confusion.json, written from experiments/hold_label_probes.py --model conv; the stored
+    results/hold_label_probes_conv/summary.json predates the hand_type_confusion field.
+    """
+    saved = json.loads((OUT / "probe_confusion.json").read_text())
+    counts = np.mean(list(saved["confusion_by_seed"].values()), 0)
+    share = counts / counts.sum(1, keepdims=True) * 100
+    names = [t.capitalize() for t in saved["types"]]
+    totals = counts.sum(1).round().astype(int)
+    fig, ax = plt.subplots(figsize=(4.4, 3.9))
+    ax.imshow(share, cmap="Greys", vmin=0, vmax=100)
+    for i in range(len(names)):
+        for j in range(len(names)):
+            ax.text(j, i, f"{share[i, j]:.0f}%", ha="center", va="center", fontsize=11,
+                    color="white" if share[i, j] > 55 else "black")
+    ax.set_xticks(range(len(names)), names, fontsize=11)
+    ax.set_yticks(range(len(names)), [f"{n} ({c})" for n, c in zip(names, totals)], fontsize=11)
+    ax.set_xlabel("Predicted type", fontsize=12)
+    ax.set_ylabel("Labelled type (holds)", fontsize=12)
+    ax.tick_params(length=0)
+    fig.tight_layout()
+    save(fig, "probe_confusion.png")
+    print(f"probe confusion: balanced accuracy {np.diag(share).mean():.1f}%")
+
+
 def figure_curves():
     """Kilter validation loss by epoch, mean over three seeds (paper Figure 2)."""
     curves = {
@@ -357,6 +423,7 @@ if __name__ == "__main__":
     figure_climb()
     figure_order()
     figure_attention()
+    figure_beta()
     figure_labels()
     figure_kernel()
     figure_layouts()
@@ -365,3 +432,4 @@ if __name__ == "__main__":
     figure_grading_curves()
     figure_user_study()
     figure_confusion()
+    figure_probe_confusion()

@@ -80,11 +80,11 @@ BOARD_SOURCE = caption("Board image: Boardsesh (Apache-2.0)")
 SLIDES = []
 
 SLIDES.append(f"""<section class="slide title-slide">
-<h1>Board-FM: A Foundation Model<br>for Standardized Climbing Boards</h1>
+<h1>A Pretrained Model for Generating and Grading<br>Climbs on Standardized Climbing Boards</h1>
 <div class="rule"></div>
-<p class="presenter">Presented by John Aydin</p>
+<p class="presenter">John Aydin</p>
 <div class="band">{image("usc_logo.png", "University of South Carolina")}<p>CSCE 883 Final Project</p></div>
-<aside class="notes">My project is Board-FM: one model for standardized climbing boards that can generate climbs,
+<aside class="notes">My project is one model for standardized climbing boards that can generate climbs,
 finish partial ones and grade them. I'll go through it in the order it happened, including what didn't work.</aside>
 </section>""")
 
@@ -133,40 +133,68 @@ SLIDES.append(content("Datasets", datasets_table()
     "fewer holds per climb, no foot holds and only two wall angles. All climbs come from the public Boardsesh "
     "snapshots. Each example is a climb at one wall angle with a consensus grade."))
 
-SLIDES.append(content("Related Work", """<div class="two" style="grid-template-columns:1fr 1fr"><div>
+SLIDES.append(content("Related Work", """<div class="two tight" style="grid-template-columns:1fr 1fr"><div>
 <h2>Grade prediction</h2>""" + bullets(
-    "Mostly on the MoonBoard",
+    "Mostly on MoonBoard 2016",
     "CNNs on the hold grid, LSTMs over move sequences, transformer encoders",
     "PointGrade adds 3D scans of every hold (54.2% exact accuracy)",
-    "Kilter: a two-branch CNN") + """</div><div><h2>Climb generation</h2>""" + bullets(
+    "One work on Kilter, using a two-branch CNN") + """</div><div><h2>Climb generation</h2>""" + bullets(
     "Much less work",
-    "LSTMs, VAEs, open-source Kilter transformers and diffusion models",
-    "Evaluated mostly by inspection",
-    "No held-out likelihood or shared comparison") + "</div></div>",
-    "Grading has had most of the attention, almost all on the MoonBoard. Generation has had much less, and the "
-    "generators are mostly judged by looking at samples. Nobody had one model doing both, across boards, or a "
+    "MoonBoard: LSTMs and a VAE",
+    "Kilter: open-source transformers, a VAE and diffusion models",
+    "No quantitative evaluation or comparison across methods") + "</div></div>"
+    + '<div class="figure">' + image("pointgrade_scanning.png",
+                                     "PointGrade's authors scanning MoonBoard holds on a rotating disc",
+                                     "height:150px; display:block; margin:4px auto 0")
+    + caption("PointGrade's authors 3D-scanned every MoonBoard hold (figure from Stotz et al. 2026)") + "</div>",
+    "Grading has had most of the attention, almost all on MoonBoard 2016. The best of it, PointGrade, scanned every hold in 3D, as in the picture. Generation has had much less: LSTMs and a VAE on "
+    "the MoonBoard, and open-source transformers, a VAE and diffusion models on Kilter, none evaluated "
+    "quantitatively or compared with each other. Nobody had one model doing both, across boards, or a "
     "number to compare generators with."))
 
 SLIDES.append(content("Problem Formulation", two(
-    bullets("A climb is a set of (hold, role) pairs",
-            "Sorted by role, then bottom to top, then left to right",
-            "Sequence: <code>BOS</code> given holds <code>SEP</code> remaining holds <code>EOS</code>",
-            "Conditioned on grade, wall angle and board",
-            "Metric: negative log-likelihood of held-out climbs, in nats per climb (lower is better)"),
-    image("board_order.png", "The climb with each hold numbered by its position in the sequence", "height:400px")
-    + caption("Numbers give each hold's position in the sequence") + BOARD_SOURCE, "1fr 400px"),
-    "I treat a climb like a sentence. Each hold-and-role pair is a token, and the climb is sorted into a fixed "
-    "order. The model predicts the next hold given the grade and angle. Every real climb then gets an exact "
-    "likelihood, so generators can be compared on held-out climbs. 0.5 nats less means a real climb is about "
-    "1.65 times as likely. Giving the model some holds before SEP lets it complete a climb."))
+    '<div class="tight">'
+    + "<h2>Formulation</h2>"
+    + bullets("A climb is a set of (hold, role) pairs in a fixed order",
+              "Generated hold by hold, given grade, angle and board")
+    + "<h2>Metrics</h2>"
+    + bullets("Generation: nats per held-out climb, from scratch and given the start holds")
+    + '<p class="formula">−log <i>p</i>(climb | grade, angle, board)</p>'
+    + caption("Lower is better; 0.5 nats lower means a real climb is 1.65× as likely")
+    + bullets("Grading: RMSE in V-grades (Kilter); exact and ±1 accuracy (MoonBoard 2016)")
+    + "</div>",
+    image("board_order.png", "The climb with each hold numbered by its position in the sequence", "height:360px")
+    + caption("Numbers give each hold's position in the sequence") + BOARD_SOURCE, "1fr 360px"),
+    "Each hold-and-role pair is a token, and the climb is written in a fixed order: by role, then bottom to top, "
+    "then left to right. The model predicts the next hold given the grade, angle and board. Holds placed "
+    "before a separator token are given, so it can also complete a climb. Because every climb has one sequence, every real climb "
+    "gets an exact likelihood, and that is the main metric: nats per held-out climb, lower is better, from "
+    "scratch and given the start holds. 0.5 nats less means a real climb is about 1.65 times as likely. For "
+    "grading I report RMSE in V-grades on Kilter, and exact and within-one accuracy on MoonBoard 2016, to match "
+    "prior work."))
 
-SLIDES.append(content("Transformer", bullets(
-    "Causal transformer decoder: 6 layers, width 192, 2.86M parameters",
-    "Each hold's embedding includes its position on the wall",
-    "Given holds redrawn every epoch: none, the start holds, or a random subset",
-    "Decoding rules mask what no training climb does, such as repeating a hold or adding a third start hold",
-    "The same mask is applied in the training loss",
-    "Grade replaced by a null value for half of the rows, so it can also generate without a grade"),
+SLIDES.append(content("Transformer", two(
+    '<div class="small fill">' + table(
+        ["Architecture", ""],
+        [["Type", "Causal decoder"],
+         ["Layers", "6"],
+         ["Width", "192"],
+         ["Attention heads", "6"],
+         ["Parameters", "2.86M"]]) + "</div>"
+    + caption("Each hold's embedding includes its position on the wall"),
+    '<div class="small fill">' + table(
+        ["Training rows", "Share"],
+        [group("Given holds, redrawn every epoch"),
+         ["None (from scratch)", "30%"],
+         ["Start holds", "45%"],
+         ["Random subset", "25%"],
+         RULE,
+         group("Grade, drawn independently"),
+         ["Given", "50%"],
+         ["Null (no grade)", "50%"]]) + "</div>",
+    "1fr 1fr")
+    + '<div style="margin-top:14px">' + bullets("Decoding rules mask what no training climb does, such as repeating a hold or a third start hold",
+              "The same mask is applied in the training loss") + "</div>",
     "The model is a 6-layer transformer decoder with 2.86 million parameters. Each hold's embedding includes "
     "where it is on the wall. During training the given holds are redrawn every epoch, so one model learns to "
     "generate from nothing, from the start holds, or from any partial climb. A few decoding rules rule out things "
@@ -183,52 +211,95 @@ SLIDES.append(content("Architecture", image("architecture.png", "The network: in
     "the embedding table to score every hold and role, and the decoding rules mask anything illegal before the "
     "softmax. The pink branch is the body-sized convolution, which I'll come back to."))
 
-SLIDES.append(content("Comparison of Generators", table(
-    ["Model", "Parameters", "Scratch", "Starts", "Mean"],
-    [["Random policy", "–", "84.66", "73.05", "78.86"],
-     ["GenClimb, retrained", "26.8M", "55.66", "–", "–"],
-     ["XGBoost", "–", "48.01", "40.73", "44.37"],
-     ["LSTM", "4.05M", "44.96", "37.71", "41.34"],
-     RULE,
-     ["Transformer", "2.86M", best("44.58"), best("37.43"), best("41.00")]])
-    + caption("Test negative log-likelihood of held-out Kilter climbs, nats per climb, mean of three seeds")
-    + bullets("Same split and scoring code for every model",
+def nll_sum(low):
+    """−Σ from `low` to n+1 of log p(s_t | s_<t, g, a), with the limits stacked on the sigma."""
+    return (f'−<span class="sum"><small>n+1</small>∑<small>{low}</small></span> '
+            'log <i>p</i>(<i>s<sub>t</sub></i> | <i>s</i><sub>&lt;<i>t</i></sub>, <i>g</i>, <i>a</i>)')
+
+
+METRICS = f"""<div class="metrics">
+<p class="formula">{nll_sum("<i>t</i>=1")}</p>
+<p class="caption"><i>s<sub>t</sub></i>: the <i>t</i>-th hold; <i>s</i><sub><i>n</i>+1</sub>: end of climb<br>
+<i>g</i>: grade, <i>a</i>: wall angle</p>
+</div>"""
+
+SLIDES.append(content("Comparing Climb Generators", two(
+    '<div class="small">' + table(["Model", "Parameters", "Scratch", "Starts", "Mean"],
+          [["Random policy", "–", "84.66", "73.05", "78.86"],
+           ["GenClimb, retrained", "26.8M", "55.66", "–", "–"],
+           ["XGBoost", "–", "48.01", "40.73", "44.37"],
+           ["Boardsesh climbgen, retrained", "0.47M", "46.93", "–", "–"],
+           ["LSTM", "4.05M", "44.96", "37.71", "41.34"],
+           RULE,
+           ["Transformer", "2.86M", best("44.58"), best("37.43"), best("41.00")]]) + "</div>"
+    + caption("Test negative log-likelihood of held-out Kilter climbs, nats per climb, mean of three seeds"),
+    METRICS, "auto 1fr")
+    + '<div class="tight">' + bullets("Same split and scoring code for every model",
               "Random policy: picks uniformly among the holds the decoding rules allow",
-              "GenClimb is a published Kilter generator; it cannot condition on given holds",
-              "Every transformer seed is better than every LSTM seed"),
+              "GenClimb and Boardsesh climbgen cannot condition on the start holds",
+              "Every transformer seed is better than every LSTM seed") + "</div>",
     "Because every model gives a likelihood, I could compare against other generators on the same split with the "
     "same scoring code. The random policy knows only the decoding rules, so it shows how much the models learn "
-    "beyond them: the transformer is about 38 nats per climb better. GenClimb was retrained on my split. The LSTM is close, but every transformer seed beats "
+    "beyond them: the transformer is about 38 nats per climb better. GenClimb and Boardsesh's climbgen are open-source Kilter generators, both retrained on my split; neither can be given the start holds, so they have only a scratch score. The LSTM is close, but every transformer seed beats "
     "every LSTM seed."))
 
-SLIDES.append(content("Hold Labels", two(
+SLIDES.append(content("Adding Hold Labels", two(
     bullets("Labelled all 476 Kilter holds by hand",
             "Type: jug, edge, pinch, sloper or foot",
             "Grip direction on a 16-point compass",
             "Added as input features and retrained",
-            "Test: 40.77 → 40.76 nats per climb (−0.01 ± 0.04), no improvement"),
+            "Validation: 40.91 → 40.91 nats per climb (0.00 ± 0.03), <b>no improvement</b>"),
     image("board_labels.png", "Every Kilter hold coloured by its labelled type", "height:400px") + BOARD_SOURCE,
     "1fr 400px"),
     "To give the model more information, I labelled every Kilter hold with a type and a grip direction and fed "
     "them in as features. It made no difference: the change is smaller than the noise between seeds."))
 
-SLIDES.append(content("Linear Probes", two(
-    table(["Representation", "Type acc.", "Grip err."],
+LIGHTBULB = """<svg class="bulb" viewBox="0 0 200 240" role="img" aria-label="A cartoon lightbulb">
+<g stroke="#F2B705" stroke-width="7" stroke-linecap="round">
+<line x1="100" y1="8" x2="100" y2="26"/><line x1="30" y1="38" x2="43" y2="51"/><line x1="170" y1="38" x2="157" y2="51"/>
+<line x1="6" y1="100" x2="24" y2="100"/><line x1="194" y1="100" x2="176" y2="100"/>
+</g>
+<path d="M100 40 C62 40 40 68 40 100 C40 124 54 138 64 152 C70 160 72 168 72 176 L128 176 C128 168 130 160 136 152
+C146 138 160 124 160 100 C160 68 138 40 100 40 Z" fill="#FFE066" stroke="#222" stroke-width="5"/>
+<path d="M72 84 C74 66 86 56 100 54" fill="none" stroke="#FFF7CC" stroke-width="8" stroke-linecap="round"/>
+<path d="M86 176 L86 140 C86 128 114 128 114 140 L114 176" fill="none" stroke="#222" stroke-width="4"/>
+<rect x="72" y="176" width="56" height="14" rx="4" fill="#9A9A9A" stroke="#222" stroke-width="4"/>
+<rect x="74" y="190" width="52" height="14" rx="4" fill="#B5B5B5" stroke="#222" stroke-width="4"/>
+<rect x="78" y="204" width="44" height="14" rx="4" fill="#9A9A9A" stroke="#222" stroke-width="4"/>
+<path d="M88 218 L112 218 L106 230 L94 230 Z" fill="#555" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+</svg>"""
+
+SLIDES.append(content("Why Didn't the Labels Help?",
+    '<div class="idea">' + LIGHTBULB
+    + "<p>Maybe the model already learned the hold types from the climbs.</p></div>",
+    "The labels made no difference, which made me wonder: maybe the model had already worked out the hold types "
+    "on its own, just from which holds setters use together. The next slide checks that."))
+
+SLIDES.append(content("Predicting Hold Labels from Embeddings", two(
+    '<div class="small">' + table(["Representation", "Type acc.", "Grip err."],
           [["Position features", "21.6%", "40.8°"],
            ["Usage counts", "52.9%", "38.0°"],
            ["Untrained network", "22.4%", "40.5°"],
            RULE,
            ["LSTM", "71.2%", best("19.4°")],
            ["Transformer", "78.2%", "30.4°"],
-           ["Transformer + convolution", best("81.6%"), "25.0°"]])
-    + caption("Hold vectors, mean of three seeds. Chance accuracy is 25%."),
-    bullets("Linear probe on each hold's learned vector",
-            "Hold type: balanced accuracy over edge, jug, pinch and sloper",
-            "Grip direction: mean angular error",
-            "None of the models saw the labels"), "1.25fr 1fr"),
-    "The labels didn't help, so I checked whether the model already knew them. A linear probe on each hold's "
-    "learned vector recovers the hold type at 71 to 82 percent, against 22 percent for position alone and 53 "
-    "percent for usage counts. The model learned the hold types from the climbs."))
+           ["Transformer + convolution", best("81.6%"), "25.0°"]]) + "</div>"
+    + caption("Learned hold embeddings, mean of three seeds. Type: balanced accuracy over jug, edge, sloper and pinch "
+              "(chance 25%). Grip: mean angular error.")
+    + '<div class="tight compact">' + bullets("Type: logistic regression",
+                                      "Grip: ridge regression on (cos, sin)",
+                                      "5-fold cross-validation, repeated 5 times",
+                                      "None of the models saw the labels") + "</div>",
+    image("probe_confusion.png", "Confusion matrix of hold types predicted from the transformer with convolution's embeddings",
+          "height:360px")
+    + caption("Transformer + convolution: % of each labelled type, mean of three seeds"),
+    "500px 1fr"),
+    "The labels didn't help, so I checked whether the model already knew them. Logistic regression on each "
+    "hold's learned embedding recovers the hold type at 71 to 82 percent, against 22 percent for position alone and 53 "
+    "percent for usage counts, and ridge regression recovers the grip direction to within 19 to 30 degrees. "
+    "Both are scored with 5-fold cross-validation over the holds, repeated five times, and the penalty "
+    "is chosen inside each training fold. The model learned the hold types from the climbs. For the transformer with "
+    "convolution, almost every pinch is recognised; most mistakes are jugs and edges confused with each other."))
 
 SLIDES.append(content("Attention and Beta", two(
     bullets("Beta: the sequence of moves used to climb a problem",
@@ -237,11 +308,16 @@ SLIDES.append(content("Attention and Beta", two(
             "Layer 6: mostly <code>BOS</code> and <code>SEP</code>",
             "No visible move structure"),
     image("attention.png", "Head-averaged attention for Drawing the Priest in layers 1 and 6", "width:100%")
-    + caption("Drawing the Priest, generated from scratch; mean over the six heads"), "0.8fr 1.4fr"),
+    + caption("Drawing the Priest, generated from scratch; mean over the six heads")
+    + image("beta.png", "A beta for Drawing the Priest: which hand moves to which hold at each move",
+            "width:100%; margin-top:4px")
+    + caption("My beta for the same climb: each move takes one hand to the next hold"),
+    "0.8fr 1.4fr"),
     "Climbers talk about beta, the order you actually use the holds. I hoped attention would show something like "
     "it. In the first layer each token mostly attends to the previous token in my sorted order; by the last layer "
     "most weight is on BOS and SEP. Nothing looks like a sequence of moves, which suggested giving the model a more "
-    "direct sense of space."))
+    "direct sense of space. The strip below is how I climb it: each move takes one hand from its hold to "
+    "the next, so I expected a hold's token to attend to the holds the hands were on just before it."))
 
 SLIDES.append(content("Body-Sized Convolution", two(
     bullets("Convolution over an image of the partial climb",
@@ -287,7 +363,11 @@ SLIDES.append(content("Grading on MoonBoard 2016", two(
     bullets("PointGrade, the best prior work, scanned every MoonBoard hold in 3D",
             "We use only the holds' positions",
             "Pretrained on all boards, we beat it in exact and ±1 accuracy",
-            "F1 is level (0.274 against 0.275)"),
+            "F1 is level (0.274 against 0.275)")
+    + '<div class="figure">' + image("pointgrade_scanning.png",
+                                     "PointGrade's authors scanning MoonBoard holds on a rotating disc",
+                                     "width:88%; display:block; margin:0 auto")
+    + caption("PointGrade's hold scanning (figure from Stotz et al. 2026)") + "</div>",
     '<div class="small">' + table(
         ["Model", "Exact", "±1", "F1"],
         [group("Reported by PointGrade's authors"),
@@ -336,10 +416,11 @@ SLIDES.append(content("Ablations", table(
               "single-board runs were "
               "still improving when training stopped.")
     + bullets("Training on completions matters most",
-              "Joint training helps the smaller boards most"),
+              "The convolution helps least on the smaller MoonBoard walls (+0.07 against +0.20 on Kilter)"),
     "Removing one part at a time: training on completions matters most. Training each board alone is next, though "
     "those runs were undertrained, so that is probably overstated. The convolution and hold positions help a "
-    "little everywhere, and hiding half the grades costs nothing."))
+    "little everywhere, but the convolution helps least on the MoonBoards, whose walls are smaller and whose "
+    "holds sit on the grid only approximately. Hiding half the grades costs nothing."))
 
 SLIDES.append(content("User Study", two(
     bullets("3 participants, 5 generated climbs each, Kilter at 45°",
@@ -353,16 +434,22 @@ SLIDES.append(content("User Study", two(
     "participants each tried five generated climbs. It's only three people, so this is descriptive, but the model "
     "tends to set climbs harder than requested."))
 
-SLIDES.append(content("Conclusions / Takeaways", """<div class="paragraphs">
-<p>One transformer generates, completes and grades climbs across eight board layouts.</p>
-<p>Writing climbs as token sequences gives an exact likelihood, which makes generators comparable.</p>
-<p>The model learns hold types without labels, so adding hand labels did not help.</p>
-<p>A body-sized convolution and training on all boards each improved likelihood; a larger model and longer
-training did not.</p>
-<p>Next step: a larger, blind study with real climbers.</p></div>""",
-    "To wrap up: one network does generation, completion and grading; the likelihood makes generators comparable; "
-    "the model learns hold types on its own; spatial context and more data helped. The next step is a real study "
-    "with climbers."))
+SLIDES.append(content("Conclusions", '<div class="tight">'
+    + bullets("Trained one transformer on climbs from eight board layouts",
+              "Used it to generate, complete and grade climbs",
+              "Compared generators by how likely they find held-out climbs; mine scored best",
+              "Fine-tuned it to grade MoonBoard climbs about as well as PointGrade")
+    + "<h2>Limitations</h2>"
+    + bullets("Likelihood shows the model predicts real climbs, not that its own climbs are good",
+              "The user study had only three participants and 15 climbs",
+              "Generated climbs tend to be harder than the requested grade",
+              "Grading is the only other task I tested")
+    + "</div>",
+    "To sum up: I trained one transformer on climbs from eight layouts and used it to generate, complete and "
+    "grade climbs. It gave held-out climbs the highest likelihood of the generators I compared, and after "
+    "fine-tuning it graded MoonBoard climbs about as well as PointGrade. The main limitation is that likelihood "
+    "does not tell you whether a generated climb is good, and the user study was too small to answer that. "
+    "Grading is also the only other task I tried."))
 
 SLIDES.append(f"""<section class="slide closing">
 <div class="left"><h1>THANK<br>YOU ALL</h1><div class="line"></div>
@@ -397,6 +484,20 @@ code { font-family: "Courier New", monospace; font-size: 0.9em; }
 .figure { text-align: center; }
 .figure img { max-width: 100%; display: block; margin: 0 auto; }
 .figure ul { text-align: left; }
+.tight h2 { margin-top: 0; }
+.tight h2 + ul { margin-top: 2px; }
+.tight ul + h2 { margin-top: 14px; }
+.formula { font-size: 20px; margin: 4px 0 0 30px; }
+.metrics { text-align: left; }
+.metrics h2 { margin: 0; }
+.metrics .formula { font-size: 24px; margin: 0 0 8px; }
+.figure .metrics .caption { text-align: left; line-height: 1.35; margin: 0; }
+.sum { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1; font-size: 1.5em; }
+.sum small { font-size: 0.45em; }
+.tight .formula + .caption { margin: 2px 0 12px 30px; text-align: left; }
+.tight li { margin-bottom: 6px; }
+.compact li { margin-bottom: 2px; }
+.tight ul { margin-bottom: 0; }
 .caption { font-size: 15px; color: var(--muted); margin: 6px 0 10px; }
 .figure .caption { text-align: center; }
 table { border-collapse: collapse; font-size: 22px; margin: 4px 0 6px; }
@@ -417,6 +518,10 @@ table.layouts tr.pictures td { padding: 6px 6px 4px; vertical-align: bottom; }
 table.layouts .layout img { display: block; }
 td.group { font-style: italic; padding-top: 8px; text-align: left; }
 .small table { font-size: 19px; }
+.fill table { width: 100%; }
+.idea { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 28px; }
+.idea .bulb { height: 300px; }
+.idea p { font-size: 30px; margin: 0; text-align: center; }
 .paragraphs p { margin: 0 0 18px; line-height: 1.35; }
 .title-slide h1 { position: absolute; left: 100px; top: 150px; margin: 0; font-family: Poppins, Arial, sans-serif;
   font-weight: 400; font-size: 44px; line-height: 1.25; }
@@ -486,7 +591,7 @@ def main():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Board-FM: A Foundation Model for Standardized Climbing Boards</title>
+<title>A Pretrained Model for Generating and Grading Climbs on Standardized Climbing Boards</title>
 <style>{CSS}</style>
 </head>
 <body>
