@@ -16,6 +16,8 @@ The ablations:
   applies the rules.
 - ``scratch_only``: every training row starts from an empty board (``p_scratch`` 1); never given holds.
 - ``no_hold_geometry``: the transformer's hold features are all zero (experiments/ablation_models.py).
+- ``no_position``: the position embedding is zeroed and frozen; the segment embedding stays
+  (experiments/no_position_model.py).
 - ``each_board_alone``: one model per layout, trained on that layout's rows only, its checkpoint chosen on
   that layout's validation rows (experiments/ablation_models.py). Seed s of the ablation is the 8 models
   trained on seed s.
@@ -41,6 +43,7 @@ from multiboard import CONV_CONFIG, OUTPUT as MULTIBOARD
 from multiboard_model import LAYOUT_NAMES, LAYOUTS, TRAINER, MultiLegal, layout_key, load_data, score
 from conv_transformer import generation_data
 from ablation_models import ALONE, NO_GEOMETRY, alone, without_geometry
+from no_position_model import NO_POSITION
 
 RUNS = ROOT / "runs" / "ablations"
 OUTPUT = ROOT / "results" / "ablations"
@@ -53,7 +56,7 @@ RECIPE = {
     "scratch_only": {"p_scratch": 1.0, "p_starts": 0.0, "p_random": 0.0},
 }
 # Ablations with their own trainer (experiments/ablation_models.py).
-CUSTOM = ("no_hold_geometry", "each_board_alone")
+CUSTOM = ("no_hold_geometry", "each_board_alone", "no_position")
 NAMES = (*RECIPE, *CUSTOM)
 # Ablations already trained elsewhere: name -> their multi-board summary.
 EXISTING = {
@@ -66,6 +69,7 @@ DESCRIPTIONS = {
     "scratch_only": "Training never gives holds (p_scratch 1, p_starts 0, p_random 0)",
     "no_hold_geometry": "Transformer hold features zeroed: a learned identity per hold, no position",
     "each_board_alone": "One model per layout, trained on that layout alone",
+    "no_position": "No position embedding (zeroed and frozen); the segment embedding stays",
 }
 METRICS = ("selection_nll_rules", "scratch", "starts", "starts_feet")
 
@@ -86,6 +90,8 @@ def ablated(name, data):
         return [(TRAINER, config, {**data, "config": replace(data["config"], train=train)})]
     if name == "no_hold_geometry":
         return [(NO_GEOMETRY, config, without_geometry(data))]
+    if name == "no_position":
+        return [(NO_POSITION, config, data)]
     return [(ALONE, replace(config, name=f"ablation_alone_{layout_key(*key)}"), alone(data, i)) for i, key in enumerate(LAYOUTS)]
 
 
