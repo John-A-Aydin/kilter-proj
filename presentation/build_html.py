@@ -80,7 +80,7 @@ BOARD_SOURCE = caption("Board image: Boardsesh (Apache-2.0)")
 SLIDES = []
 
 SLIDES.append(f"""<section class="slide title-slide">
-<h1>A Pretrained Model for Generating and Grading<br>Climbs on Standardized Climbing Boards</h1>
+<h1>A Model for Generating and Grading<br>Climbs on Standardized Climbing Boards</h1>
 <div class="rule"></div>
 <p class="presenter">John Aydin</p>
 <div class="band">{image("usc_logo.png", "University of South Carolina")}<p>CSCE 883 Final Project</p></div>
@@ -618,7 +618,7 @@ def main():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A Pretrained Model for Generating and Grading Climbs on Standardized Climbing Boards</title>
+<title>A Model for Generating and Grading Climbs on Standardized Climbing Boards</title>
 <style>{CSS}</style>
 </head>
 <body>
