@@ -211,7 +211,8 @@ SLIDES.append(content("Transformer", two(
          ["Null (no grade)", "50%"]]) + "</div>",
     "1fr 1fr")
     + '<div style="margin-top:14px">' + bullets("Decoding rules mask invalid tokens, such as repeating a hold or a third start hold",
-              "The same mask is applied in the training loss") + "</div>",
+              "The same mask is applied in the training loss",
+              "90/5/5 split") + "</div>",
     "Each hold-and-role pair is a token, and a climb is written in a fixed order: by role, then bottom to top, "
     "then left to right, so every climb has exactly one sequence and an exact likelihood. "
     "The model is a 6-layer transformer decoder with 2.86 million parameters. Each hold's embedding includes "
