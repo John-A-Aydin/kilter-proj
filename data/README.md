@@ -78,7 +78,7 @@ Downloads are checked for byte size, SQLite integrity, table counts, and SHA-256
    physical board geometry and role meanings. Its public `climb_stats` also retain
    historical ascent evidence. This run uses BoardLib **0.15.1** and the APK database's
    January 31, 2026 climb/stat synchronization cursors.
-2. [Boardsesh's published dataset](https://github.com/boardsesh/boardsesh/blob/main/docs/board-snapshots-dataset.md)
+2. [Boardsesh's published dataset](https://github.com/boardsesh/boardsesh/blob/main/docs/data/board-snapshots-dataset.md)
    supplies the newer complete Kilter Original climb catalogue and aggregate ascent
    statistics, plus a matching separate grade artifact. The pinned snapshot was
    built **October 21, 2026, 12:37:33 UTC** and
