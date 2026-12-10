@@ -88,21 +88,6 @@ SLIDES.append(f"""<section class="slide title-slide">
 finish partial ones and grade them. I'll go through it in the order it happened, including what didn't work.</aside>
 </section>""")
 
-SLIDES.append(content("Background", two(
-    bullets("A climbing board is a steep wall of LED-lit holds",
-            "<b>Standardized</b>: every copy of a layout has the same holds in the same places",
-            "A climb is a set of holds, each with a role: start, hand, finish or foot",
-            "The app lights up the climb, so it can be repeated on any copy, anywhere",
-            "Each climb is logged with its wall angle, ascents and community grade"),
-    image("board_climb.png", "Drawing the Priest, V6 at 40 degrees, on the Kilter board", "height:380px")
-    + caption("Drawing the Priest (V6, 40°): start green, hand cyan, finish magenta, foot orange") + BOARD_SOURCE,
-    "1fr 400px"),
-    "A climbing board is a steep wall covered in holds, with an LED at each hold. What makes it standardized is "
-    "that every copy of a layout, like the Kilter Board Original, has exactly the same holds in exactly the same "
-    "places. A climb is a set of those holds, each with a role, and the app lights them up, so a climb set in one "
-    "gym can be climbed on any copy of the board in the world. Each climb is logged with its wall angle, how many "
-    "people have climbed it and a community grade. This is Drawing the Priest, a V6 at 40 degrees."))
-
 def datasets_table():
     """Per-layout statistics laid out like the paper's ablation table: board families over their layouts."""
     stats = json.loads((FIGURES / "datasets.json").read_text())
@@ -126,12 +111,41 @@ def datasets_table():
             f'<tbody><tr class="pictures">{pictures}</tr>{body}</tbody></table>')
 
 
-SLIDES.append(content("Datasets", datasets_table()
-    + caption("A row is a climb at one wall angle with a consensus grade."),
-    "There are three board families and eight layouts. Kilter is the main board of the project, with the most "
-    "climbs on a single layout. Tension has three layouts and the MoonBoard four editions, which are smaller, have "
-    "fewer holds per climb, no foot holds and only two wall angles. All climbs come from the public Boardsesh "
-    "snapshots. Each example is a climb at one wall angle with a consensus grade."))
+def grade_scale():
+    """V0 to V17 as a row of coloured chips, easy green to hard black, with a few landmarks underneath."""
+    stops = [(0, (46, 160, 67)), (5, (240, 190, 30)), (9, (226, 90, 30)), (13, (190, 20, 40)), (17, (25, 25, 25))]
+    chips = []
+    for v in range(18):
+        (a, ca), (b, cb) = next((s, t) for s, t in zip(stops, stops[1:]) if s[0] <= v <= t[0])
+        f = (v - a) / (b - a)
+        r, g, bl = (round(x + (y - x) * f) for x, y in zip(ca, cb))
+        ink = "#222" if 3 <= v <= 6 else "#fff"
+        chips.append(f'<span style="background:rgb({r},{g},{bl});color:{ink}">V{v}</span>')
+    marks = [(0, "beginner", "left"), (5, "a few years of climbing", "center"),
+             (10, "elite", "center"), (17, "a handful of people", "right")]
+    notes = "".join(
+        f'<span style="left:{(v + 0.5) / 18 * 100:.2f}%;'
+        + {"left": "transform:translateX(-30px)", "center": "transform:translateX(-50%)",
+           "right": "transform:translateX(calc(-100% + 30px))"}[where] + f'">{label}</span>'
+        for v, label, where in marks)
+    return f'<div class="vscale"><div class="chips">{"".join(chips)}</div><div class="marks">{notes}</div></div>'
+
+
+SLIDES.append(content("Background",
+    '<p style="margin:0 0 26px">I am training a model to <b>generate</b> and <b>grade</b> climbs on standardized climbing boards, '
+    "where a climb is a set of lit-up holds, each with a role: start, finish, hand or foot.</p>"
+    + datasets_table()
+    + caption("A row is a climb at one wall angle with a consensus grade.")
+    + grade_scale(),
+    "A climbing board is a steep wall of holds with an LED at each one. It is standardized: every copy of a layout "
+    "has the same holds in the same places, so a climb, a set of holds each lit as start, hand, finish or foot, can "
+    "be repeated on any copy of the board. I am training one model to generate and grade these climbs. There are "
+    "three board families and eight layouts. Kilter is the main board of the project, with the most climbs on a "
+    "single layout. Tension has three layouts and the MoonBoard four editions, which are smaller, have fewer holds "
+    "per climb, no foot holds and only two wall angles. All climbs come from the public Boardsesh snapshots. Each "
+    "example is a climb at one wall angle with a consensus grade. Grades are on the V-scale, from V0, "
+    "where most people start, to V17, which only a handful of people have ever climbed. The V is for Vermin, "
+    "the nickname of John Sherman, who made the scale up at Hueco Tanks."))
 
 SLIDES.append(content("Related Work", """<div class="two tight" style="grid-template-columns:1fr 1fr"><div>
 <h2>Grade prediction</h2>""" + bullets(
@@ -154,21 +168,22 @@ SLIDES.append(content("Related Work", """<div class="two tight" style="grid-temp
 
 SLIDES.append(content("Problem Formulation", two(
     '<div class="tight">'
-    + "<h2>Formulation</h2>"
-    + bullets("A climb is a set of (hold, role) pairs in a fixed order",
-              "Generated hold by hold, given grade, angle and board")
+    + "<h2>Tasks</h2>"
+    + bullets("Generate: given a board, wall angle and grade, produce a climb",
+              "Grade: given a climb and its wall angle, predict its V-grade")
     + "<h2>Metrics</h2>"
-    + bullets("Generation: nats per held-out climb, from scratch and given the start holds")
+    + bullets("Generation: NLL of held-out climbs, from scratch and given the start holds (measured in nats)")
     + '<p class="formula">−log <i>p</i>(climb | grade, angle, board)</p>'
     + caption("Lower is better; 0.5 nats lower means a real climb is 1.65× as likely")
     + bullets("Grading: RMSE in V-grades (Kilter); exact and ±1 accuracy (MoonBoard 2016)")
     + "</div>",
-    image("board_order.png", "The climb with each hold numbered by its position in the sequence", "height:360px")
-    + caption("Numbers give each hold's position in the sequence") + BOARD_SOURCE, "1fr 360px"),
-    "Each hold-and-role pair is a token, and the climb is written in a fixed order: by role, then bottom to top, "
-    "then left to right. The model predicts the next hold given the grade, angle and board. Holds placed "
-    "before a separator token are given, so it can also complete a climb. Because every climb has one sequence, every real climb "
-    "gets an exact likelihood, and that is the main metric: nats per held-out climb, lower is better, from "
+    image("board_climb.png", "Drawing the Priest, V6 at 40 degrees, on the Kilter board", "height:360px")
+    + caption("Drawing the Priest (V6, 40°): start green, hand cyan, finish magenta, foot orange") + BOARD_SOURCE,
+    "1fr 360px"),
+    "There are two tasks. Generation: given a board, a wall angle and a grade, produce a climb, which is a set "
+    "of holds each with a role, like Drawing the Priest here. "
+    "Grading goes the other way: given a climb and its angle, predict the grade. "
+    "For generation the main metric is the likelihood of real held-out climbs: nats per climb, lower is better, from "
     "scratch and given the start holds. 0.5 nats less means a real climb is about 1.65 times as likely. For "
     "grading I report RMSE in V-grades on Kilter, and exact and within-one accuracy on MoonBoard 2016, to match "
     "prior work."))
@@ -193,8 +208,10 @@ SLIDES.append(content("Transformer", two(
          ["Given", "50%"],
          ["Null (no grade)", "50%"]]) + "</div>",
     "1fr 1fr")
-    + '<div style="margin-top:14px">' + bullets("Decoding rules mask what no training climb does, such as repeating a hold or a third start hold",
+    + '<div style="margin-top:14px">' + bullets("Decoding rules mask invalid tokens, such as repeating a hold or a third start hold",
               "The same mask is applied in the training loss") + "</div>",
+    "Each hold-and-role pair is a token, and a climb is written in a fixed order: by role, then bottom to top, "
+    "then left to right, so every climb has exactly one sequence and an exact likelihood. "
     "The model is a 6-layer transformer decoder with 2.86 million parameters. Each hold's embedding includes "
     "where it is on the wall. During training the given holds are redrawn every epoch, so one model learns to "
     "generate from nothing, from the start holds, or from any partial climb. A few decoding rules rule out things "
@@ -285,14 +302,15 @@ SLIDES.append(content("Predicting Hold Labels from Embeddings", two(
            ["Transformer", "78.2%", "30.4°"],
            ["Transformer + convolution", best("81.6%"), "25.0°"]]) + "</div>"
     + caption("Learned hold embeddings, mean of three seeds. Type: balanced accuracy over jug, edge, sloper and pinch "
-              "(chance 25%). Grip: mean angular error.")
+              "(chance 25%). Grip: mean absolute error.")
     + '<div class="tight compact">' + bullets("Type: logistic regression",
                                       "Grip: ridge regression on (cos, sin)",
                                       "5-fold cross-validation, repeated 5 times",
                                       "None of the models saw the labels") + "</div>",
     image("probe_confusion.png", "Confusion matrix of hold types predicted from the transformer with convolution's embeddings",
           "height:360px")
-    + caption("Transformer + convolution: % of each labelled type, mean of three seeds"),
+    + caption("Transformer + convolution: % of each labelled type, mean of three seeds")
+    + '<p style="font-size:19px; margin:10px 0 0">Jugs, edges and slopers are often subjective and can change with wall angle</p>',
     "500px 1fr"),
     "The labels didn't help, so I checked whether the model already knew them. Logistic regression on each "
     "hold's learned embedding recovers the hold type at 71 to 82 percent, against 22 percent for position alone and 53 "
@@ -324,13 +342,13 @@ SLIDES.append(content("Body-Sized Convolution", two(
             "Kernel: 23 × 23 cells of 4 in (2.34 m), about one body's reach",
             "Motivation: recognise common positions and moves",
             "Output added to each hold's logits; +3% parameters",
-            "Test: 41.00 → 40.78 nats per climb, better on all three seeds",
+            "Test: 41.00 → 40.78 nats per climb (25% better), an improvement on all three seeds",
             "An 11 × 11 kernel obtained most of the gain"),
     image("board_kernel.png", "The 23 by 23 and 11 by 11 kernels drawn on the board", "height:400px")
-    + BOARD_SOURCE, "1fr 400px"),
+    + caption("Faded: not generated yet. Dot: the next hold") + BOARD_SOURCE, "1fr 400px"),
     "At each step the climb so far is drawn as an image and convolved with a kernel about the reach of a 1.75 "
     "metre climber. The idea was that it could learn common positions and moves. It improved likelihood by 0.22 "
-    "nats on every seed, with 3 percent more parameters. A half-size kernel got most of the gain, so it is the "
+    "nats on every seed, so real climbs are about 25 percent more likely, with 3 percent more parameters. A half-size kernel got most of the gain, so it is the "
     "spatial context that helps rather than the exact size."))
 
 SLIDES.append(content("Multi-Board Training", two(
@@ -362,7 +380,7 @@ SLIDES.append(content("Grading on Kilter", two(
 SLIDES.append(content("Grading on MoonBoard 2016", two(
     bullets("PointGrade, the best prior work, scanned every MoonBoard hold in 3D",
             "We use only the holds' positions",
-            "Pretrained on all boards, we beat it in exact and ±1 accuracy",
+            "Pretrained on all boards, we match it in exact accuracy and beat it in ±1",
             "F1 is level (0.274 against 0.275)")
     + '<div class="figure">' + image("pointgrade_scanning.png",
                                      "PointGrade's authors scanning MoonBoard holds on a rotating disc",
@@ -379,10 +397,13 @@ SLIDES.append(content("Grading on MoonBoard 2016", two(
          ["From scratch", "53.6%", "88.4%", "0.264"],
          ["Pretrained, MoonBoard 2016 held out", "52.5%", "89.7%", "0.254"],
          ["Pretrained, all boards", best("55.0%"), best("90.5%"), "0.274"]])
-        + caption("Ten classes (V4–V13), 2,497 test problems, PointGrade's split") + "</div>",
+        + caption("Ten classes (V4–V13), 2,497 test problems, PointGrade's split")
+        + caption("Pretrained on all boards vs PointGrade, two-sample z-test: exact p = 0.57, ±1 p = 0.004")
+        + "</div>",
     "1fr 1.35fr"),
     "PointGrade is the best published MoonBoard grader and 3D-scanned every hold. On their exact split, the "
-    "pretrained model reaches 55.0 percent exact and 90.5 within one grade. Trained from scratch the same network "
+    "pretrained model reaches 55.0 percent exact and 90.5 within one grade. The exact difference is within noise, "
+    "p 0.57, so we match it there; within one grade we are 2.5 points ahead, p 0.004. Trained from scratch the same network "
     "already gets 53.6, so pretraining adds little to the final numbers."))
 
 SLIDES.append(content("Pretraining as a Starting Point", two(
@@ -425,9 +446,10 @@ SLIDES.append(content("Ablations", table(
 SLIDES.append(content("User Study", two(
     bullets("3 participants, 5 generated climbs each, Kilter at 45°",
             "Each gave a grade and a quality score (0–5)",
-            "6 of 15 graded as requested; on average 1.1 grades harder",
+            "6 of 15 grades matched",
+            "On average, 1.1 grades harder than requested",
             "Mean quality 3.35",
-            "Climbs graded as requested were rated higher (4.1 vs 2.8)"),
+            "Climbs with matching grades were rated higher (4.1 vs 2.8)"),
     image("user_study.png", "Grades and quality ratings for the 15 generated climbs", "height:400px; display:block; margin:0 auto"),
     "1fr 400px"),
     "Likelihood says the model predicts real climbs well, not that its own climbs are good. As a first check, three "
@@ -519,6 +541,11 @@ table.layouts .layout img { display: block; }
 td.group { font-style: italic; padding-top: 8px; text-align: left; }
 .small table { font-size: 19px; }
 .fill table { width: 100%; }
+.vscale { margin-top: 4px; }
+.vscale .chips { display: grid; grid-template-columns: repeat(18, 1fr); gap: 3px; }
+.vscale .chips span { font-size: 15px; font-weight: 700; text-align: center; padding: 3px 0; border-radius: 4px; }
+.vscale .marks { position: relative; height: 22px; font-size: 15px; color: var(--muted); font-style: italic; }
+.vscale .marks span { position: absolute; top: 4px; white-space: nowrap; }
 .idea { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 28px; }
 .idea .bulb { height: 300px; }
 .idea p { font-size: 30px; margin: 0; text-align: center; }

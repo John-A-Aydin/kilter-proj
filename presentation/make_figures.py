@@ -207,9 +207,10 @@ def figure_kernel():
     py_per_inch = row_px / 4 if row_px > 0 else PX_PER_INCH
     fig, ax = board_axes(dim=0.45)
     steps = climb()["holds"]
-    for h in steps:
-        ring(ax, holds[h["hold"]], ROLE_COLORS[h["role"]])
-    cx, cy = holds[steps[6]["hold"]]                 # a hand hold in the middle of the climb
+    nxt = 6                                          # the kernel is centred on the 7th hold, the next to be placed
+    for i, h in enumerate(steps):                    # holds from the 7th on are not generated yet: faded
+        ring(ax, holds[h["hold"]], ROLE_COLORS[h["role"]], alpha=1.0 if i < nxt else 0.25)
+    cx, cy = holds[steps[nxt]["hold"]]               # a hand hold in the middle of the climb
     for cells, style, label in ((23, "-", "23 × 23 cells, 2.34 m"), (11, "--", "11 × 11 cells")):
         w, h = cells * 4 * PX_PER_INCH, cells * 4 * py_per_inch
         ax.add_patch(Rectangle((cx - w / 2, cy - h / 2), w, h, fill=False, edgecolor="white", linewidth=2.2,
