@@ -18,6 +18,12 @@ await cp(path.join(root, 'public'), path.join(root, 'dist'), { recursive: true, 
 await cp(path.join(root, 'src'), path.join(root, 'dist/src'), { recursive: true });
 for (const page of ['index.html', 'how.html', 'label.html']) await cp(path.join(root, page), path.join(root, 'dist', page));
 await buildExperimentsPage(path.join(root, 'dist/experiments.html'));
+// The talk's slides at /presentation/, as a fallback if nothing else works on the day. The HTML
+// inlines its figures, so it is the only file the page needs; the PowerPoint export sits beside it.
+await mkdir(path.join(root, 'dist/presentation'), { recursive: true });
+for (const name of ['index.html', 'presentation.pptx']) {
+  await cp(path.join(root, '../presentation', name), path.join(root, 'dist/presentation', name));
+}
 for (const name of ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) {
   await cp(path.join(root, 'node_modules/onnxruntime-web/dist', name), path.join(root, 'dist/vendor/ort', name));
 }
