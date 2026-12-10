@@ -1,4 +1,4 @@
-# Kilter Climb Lab
+# Kilter Climb Generator
 
 A static browser interface for the climb transformer ([docs/model.md](../docs/model.md)).
 Pick your start holds and maybe some feet, or nothing at all. Choose a numeric V
