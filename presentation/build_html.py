@@ -466,19 +466,17 @@ SLIDES.append(content("User Study", two(
 SLIDES.append(content("Conclusions", '<div class="tight">'
     + bullets("Trained one transformer on climbs from eight board layouts",
               "Used it to generate, complete and grade climbs",
-              "Compared generators by how likely they find held-out climbs; mine scored best",
+              "Compared generators by how likely they find held-out climbs; my approach scored best",
               "Fine-tuned it to grade MoonBoard climbs about as well as PointGrade")
     + "<h2>Limitations</h2>"
     + bullets("Likelihood shows the model predicts real climbs, not that its own climbs are good",
               "The user study had only three participants and 15 climbs",
-              "Generated climbs tend to be harder than the requested grade",
-              "Grading is the only other task I tested")
+              "Generated climbs tend to be harder than the requested grade")
     + "</div>",
     "To sum up: I trained one transformer on climbs from eight layouts and used it to generate, complete and "
     "grade climbs. It gave held-out climbs the highest likelihood of the generators I compared, and after "
     "fine-tuning it graded MoonBoard climbs about as well as PointGrade. The main limitation is that likelihood "
-    "does not tell you whether a generated climb is good, and the user study was too small to answer that. "
-    "Grading is also the only other task I tried."))
+    "does not tell you whether a generated climb is good, and the user study was too small to answer that."))
 
 SLIDES.append(f"""<section class="slide closing">
 <div class="left"><h1>THANK<br>YOU ALL</h1><div class="line"></div>
