@@ -19,7 +19,8 @@ OUTPUT = HERE / "index.html"
 
 def image(name, alt, style=""):
     data = base64.b64encode((FIGURES / name).read_bytes()).decode()
-    return f'<img src="data:image/png;base64,{data}" alt="{html.escape(alt)}" style="{style}">'
+    mime = "jpeg" if name.endswith(".jpg") else "png"
+    return f'<img src="data:image/{mime};base64,{data}" alt="{html.escape(alt)}" style="{style}">'
 
 
 def bullets(*items):
@@ -83,6 +84,7 @@ SLIDES.append(f"""<section class="slide title-slide">
 <h1>A Model for Generating and Grading<br>Climbs on Standardized Climbing Boards</h1>
 <div class="rule"></div>
 <p class="presenter">John Aydin</p>
+{image("title_photo.jpg", "A climber on a steep LED climbing board")}
 <div class="band">{image("usc_logo.png", "University of South Carolina")}<p>CSCE 883 Final Project</p></div>
 <aside class="notes">My project is one model for standardized climbing boards that can generate climbs,
 finish partial ones and grade them. I'll go through it in the order it happened, including what didn't work.</aside>
@@ -550,11 +552,12 @@ td.group { font-style: italic; padding-top: 8px; text-align: left; }
 .idea .bulb { height: 300px; }
 .idea p { font-size: 30px; margin: 0; text-align: center; }
 .paragraphs p { margin: 0 0 18px; line-height: 1.35; }
-.title-slide h1 { position: absolute; left: 100px; top: 150px; margin: 0; font-family: Poppins, Arial, sans-serif;
+.title-slide h1 { position: absolute; left: 100px; top: 64px; margin: 0; font-family: Poppins, Arial, sans-serif;
   font-weight: 400; font-size: 44px; line-height: 1.25; }
-.title-slide .rule { position: absolute; left: 110px; top: 395px; width: 130px; height: 3px; background: var(--garnet); }
-.title-slide .presenter { position: absolute; left: 112px; top: 405px; font-size: 20px; }
+.title-slide .rule { position: absolute; left: 110px; top: 300px; width: 130px; height: 3px; background: var(--garnet); }
+.title-slide .presenter { position: absolute; left: 112px; top: 310px; font-size: 20px; }
 .title-slide .band { position: absolute; left: 0; right: 0; bottom: 0; height: 159px; background: var(--garnet); }
+.title-slide > img { position: absolute; right: 0; bottom: 159px; width: 576px; height: 360px; object-fit: cover; }
 .title-slide .band img { position: absolute; left: 100px; top: 52px; width: 317px; }
 .title-slide .band p { position: absolute; right: 40px; top: 48px; margin: 0; color: #fff; font-size: 20px; }
 .title-slide::after, .closing::after { display: none; }
