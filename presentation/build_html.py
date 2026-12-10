@@ -121,8 +121,8 @@ def grade_scale():
         r, g, bl = (round(x + (y - x) * f) for x, y in zip(ca, cb))
         ink = "#222" if 3 <= v <= 6 else "#fff"
         chips.append(f'<span style="background:rgb({r},{g},{bl});color:{ink}">V{v}</span>')
-    marks = [(0, "beginner", "left"), (5, "a few years of climbing", "center"),
-             (10, "elite", "center"), (17, "a handful of people", "right")]
+    marks = [(0, "beginner", "left"), (5, "intermediate", "center"),
+             (10, "advanced", "center"), (17, "a handful of people", "right")]
     notes = "".join(
         f'<span style="left:{(v + 0.5) / 18 * 100:.2f}%;'
         + {"left": "transform:translateX(-30px)", "center": "transform:translateX(-50%)",
