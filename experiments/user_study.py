@@ -2,7 +2,7 @@
 
 Each row of results/user_study/ratings.csv is one generated climb: the grade requested from the model,
 the grade the participant gave it after trying it, and the participant's quality rating from 0 to 5. This
-script prints summary statistics and draws paper/figures/user_study.pdf: the participant's grade against
+script prints summary statistics and draws results/user_study/user_study.pdf: the participant's grade against
 the requested grade (top) and the quality rating (bottom). Each participant's points are offset
 horizontally so that equal values stay visible.
 
@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RATINGS = ROOT / "results" / "user_study" / "ratings.csv"
-FIGURE = ROOT / "paper" / "figures" / "user_study.pdf"
+FIGURE = ROOT / "results" / "user_study" / "user_study.pdf"
 # Fixed order, as in plot_pointgrade_curves.py: identity follows the participant, never its rank.
 COLORS = ("#257de0", "#f47230", "#00b894")
 MARKERS = ("o", "s", "^")
