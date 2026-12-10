@@ -35,9 +35,9 @@ def best(value):
     return f"<b>{value}</b>"
 
 
-def group(label):
-    """A table row naming the group of rows below it, as in the paper's tables."""
-    return ("group", label)
+def group(label, small=False):
+    """A table row naming the group of rows below it, as in the paper's tables; small for a quieter label."""
+    return ("group", label, small)
 
 
 def table(header, rows, align=None):
@@ -52,7 +52,8 @@ def table(header, rows, align=None):
         cls = ' class="ruled"' if ruled else ""
         ruled = False
         if isinstance(row, tuple) and row[0] == "group":
-            body.append(f'<tr{cls}><td class="group" colspan="{len(header)}">{row[1]}</td></tr>')
+            kind = "group small" if row[2] else "group"
+            body.append(f'<tr{cls}><td class="{kind}" colspan="{len(header)}">{row[1]}</td></tr>')
             continue
         body.append(f"<tr{cls}>" + "".join(f'<td style="text-align:{a}">{c}</td>' for c, a in zip(row, align))
                     + "</tr>")
@@ -244,12 +245,15 @@ METRICS = f"""<div class="metrics">
 </div>"""
 
 SLIDES.append(content("Comparing Climb Generators", two(
-    '<div class="small">' + table(["Model", "Parameters", "Scratch", "Starts", "Mean"],
-          [["Random policy", "–", "84.66", "73.05", "78.86"],
-           ["GenClimb, retrained", "26.8M", "55.66", "–", "–"],
+    '<div class="small">' + table(["Model", "Parameters", "Scratch ↓", "Starts ↓", "Mean ↓"],
+          [group("Baselines", small=True),
+           ["Random policy", "–", "84.66", "73.05", "78.86"],
            ["XGBoost", "–", "48.01", "40.73", "44.37"],
-           ["Boardsesh climbgen, retrained", "0.47M", "46.93", "–", "–"],
            ["LSTM", "4.05M", "44.96", "37.71", "41.34"],
+           RULE,
+           group("Prior work", small=True),
+           ["GenClimb, retrained", "26.8M", "55.66", "–", "–"],
+           ["Boardsesh climbgen, retrained", "0.47M", "46.93", "–", "–"],
            RULE,
            ["Transformer", "2.86M", best("44.58"), best("37.43"), best("41.00")]]) + "</div>"
     + caption("Test negative log-likelihood of held-out Kilter climbs, nats per climb, mean of three seeds"),
@@ -296,7 +300,7 @@ SLIDES.append(content("Why Didn't the Labels Help?",
     "on its own, just from which holds setters use together. The next slide checks that."))
 
 SLIDES.append(content("Predicting Hold Labels from Embeddings", two(
-    '<div class="small">' + table(["Representation", "Type acc.", "Grip err."],
+    '<div class="small">' + table(["Representation", "Type acc. ↑", "Grip err. ↓"],
           [["Position features", "21.6%", "40.8°"],
            ["Usage counts", "52.9%", "38.0°"],
            ["Untrained network", "22.4%", "40.5°"],
@@ -368,7 +372,7 @@ SLIDES.append(content("Multi-Board Training", two(
 
 SLIDES.append(content("Grading on Kilter", two(
     bullets("Generator fine-tuned with a grade head")
-    + table(["Grader", "RMSE", "MAE"],
+    + table(["Grader", "RMSE ↓", "MAE ↓"],
             [["CNN (prior work)", "1.32", "0.97"], ["LightGBM", "1.29", "0.95"], ["BERT-style encoder", "1.26", "0.93"],
              RULE,
              ["Fine-tuned generator", best("1.24"), best("0.91")]])
@@ -390,7 +394,7 @@ SLIDES.append(content("Grading on MoonBoard 2016", two(
                                      "width:88%; display:block; margin:0 auto")
     + caption("PointGrade's hold scanning (figure from Stotz et al. 2026)") + "</div>",
     '<div class="small">' + table(
-        ["Model", "Exact", "±1", "F1"],
+        ["Model", "Exact ↑", "±1 ↑", "F1 ↑"],
         [group("Reported by PointGrade's authors"),
          ["GradeNet", "47.8%", "87.0%", "0.235"],
          ["PointNet++", "50.9%", "84.2%", "0.188"],
@@ -542,6 +546,7 @@ table.layouts thead tr:last-child th { border-top: none; border-bottom: 1px soli
 table.layouts tr.pictures td { padding: 6px 6px 4px; vertical-align: bottom; }
 table.layouts .layout img { display: block; }
 td.group { font-style: italic; padding-top: 8px; text-align: left; }
+td.group.small { font-size: 0.72em; color: var(--muted); padding-top: 6px; padding-bottom: 0; }
 .small table { font-size: 19px; }
 .fill table { width: 100%; }
 .vscale { margin-top: 4px; }
