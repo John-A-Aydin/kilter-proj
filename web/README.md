@@ -19,7 +19,8 @@ npm run build
 npm start
 ```
 
-Open **http://127.0.0.1:4173**; the experiments page is at `/experiments.html`.
+Open **http://127.0.0.1:4173**; the experiments page is at `/experiments.html` and the talk's slides
+(copied from `presentation/`) are at `/presentation/`.
 Node 20+ is supported. All runtime assets, including
 the model and WebAssembly, are served locally; inference makes no API calls and
 does not send holds to an inference server. A first hosted visit still downloads

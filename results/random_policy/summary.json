@@ -1,0 +1,19 @@
+{
+  "config": "configs/null_rule_16.toml",
+  "data_fingerprint": "40c48fee3a9a2445aa361136ada4e792e6a387497cc0bc7d390695d98c78d010",
+  "max_holds": 40,
+  "policy": "uniform over the tokens the decoding rules allow",
+  "test": {
+    "mean_rules": 78.85548101654206,
+    "rows": 16897,
+    "scratch_rules": 84.658484812297,
+    "starts_rules": 73.05247722078711
+  },
+  "validation": {
+    "mean_rules": 79.2811989763969,
+    "rows": 16936,
+    "scratch_rules": 85.06222567335298,
+    "starts_rules": 73.5001722794408
+  },
+  "vocab_size": 1908
+}

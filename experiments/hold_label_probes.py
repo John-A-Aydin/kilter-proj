@@ -372,6 +372,8 @@ def main():
                                                               for p in hand_runs])),
                 "hand_type_recall": {t: float(np.mean([(p.argmax(1)[kind[hand] == c] == c).mean() for p in hand_runs]))
                                      for c, t in enumerate(HAND_TYPES)},
+                "hand_type_confusion": np.mean([np.eye(len(HAND_TYPES))[kind[hand]].T @ np.eye(len(HAND_TYPES))[p.argmax(1)]
+                                                for p in hand_runs], 0).round(2).tolist(),
                 # F1 of each repeat's out-of-fold predictions, averaged over repeats.
                 "type_macro_f1": float(np.mean([macro_f1(kind, p.argmax(1), len(TYPES)) for p in type_runs])),
                 "type_f1": dict(zip(TYPES, np.mean([f1_scores(kind, p.argmax(1), len(TYPES)) for p in type_runs],
