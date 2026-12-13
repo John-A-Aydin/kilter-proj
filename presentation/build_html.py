@@ -304,6 +304,7 @@ SLIDES.append(content("Predicting Hold Labels from Embeddings", two(
           [["Position features", "21.6%", "40.8°"],
            ["Usage counts", "52.9%", "38.0°"],
            ["Untrained network", "22.4%", "40.5°"],
+           ["Always guess up", "—", "38.1°"],
            RULE,
            ["LSTM", "71.2%", best("19.4°")],
            ["Transformer", "78.2%", "30.4°"],
@@ -312,8 +313,7 @@ SLIDES.append(content("Predicting Hold Labels from Embeddings", two(
               "(chance 25%). Grip: mean absolute error.")
     + '<div class="tight compact">' + bullets("Type: logistic regression",
                                       "Grip: ridge regression on (cos, sin)",
-                                      "5-fold cross-validation, repeated 5 times",
-                                      "None of the models saw the labels") + "</div>",
+                                      "5-fold cross-validation, repeated 5 times") + "</div>",
     image("probe_confusion.png", "Confusion matrix of hold types predicted from the transformer with convolution's embeddings",
           "height:360px")
     + caption("Transformer + convolution: % of each labelled type, mean of three seeds")
@@ -321,7 +321,8 @@ SLIDES.append(content("Predicting Hold Labels from Embeddings", two(
     "500px 1fr"),
     "The labels didn't help, so I checked whether the model already knew them. Logistic regression on each "
     "hold's learned embedding recovers the hold type at 71 to 82 percent, against 22 percent for position alone and 53 "
-    "percent for usage counts, and ridge regression recovers the grip direction to within 19 to 30 degrees. "
+    "percent for usage counts, and ridge regression recovers the grip direction to within 19 to 30 degrees, "
+    "against 38 degrees for always guessing up, the most common grip. "
     "Both are scored with 5-fold cross-validation over the holds, repeated five times, and the penalty "
     "is chosen inside each training fold. The model learned the hold types from the climbs. For the transformer with "
     "convolution, almost every pinch is recognised; most mistakes are jugs and edges confused with each other."))
